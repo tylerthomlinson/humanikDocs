@@ -6,7 +6,7 @@ export const docsContentRoute = '/llms.mdx/docs';
 export const siteUrl = 'https://docs.humanik.io';
 
 export const gitConfig = {
-  user: 'humanikio',
+  user: 'tylerthomlinson',
   repo: 'humanik-docs',
   branch: 'main',
 };

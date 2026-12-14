@@ -100,11 +100,11 @@ Linux app.
 latest release on GitHub. If you cannot reach `app.humanik.io`, use the GitHub address directly:
 
 ```bash
-curl -fsSL https://github.com/humanikio/humanikd-dist/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/tylerthomlinson/humanikd-dist/releases/latest/download/install.sh | sh
 ```
 
 ```powershell
-irm https://github.com/humanikio/humanikd-dist/releases/latest/download/install.ps1 | iex
+irm https://github.com/tylerthomlinson/humanikd-dist/releases/latest/download/install.ps1 | iex
 ```
 
 The installer picks the build for your chip, and checks every file against the
@@ -197,7 +197,7 @@ The app is optional. humanikd runs the same with or without it.
 ## Download a file instead
 
 If you would rather not run a script, download humanikd from the
-[latest release](https://github.com/humanikio/humanikd-dist/releases/latest), make
+[latest release](https://github.com/tylerthomlinson/humanikd-dist/releases/latest), make
 it runnable (`chmod +x` on macOS and Linux), and put it on your PATH as
 `humanikd`. Then run `humanikd setup`.
 
@@ -254,7 +254,7 @@ since:
 ```bash
 cosign verify-blob humanikd-linux-amd64 \
   --bundle humanikd-linux-amd64.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/humanikio/humanikd/\.github/workflows/release\.yml@' \
+  --certificate-identity-regexp '^https://github.com/(humanikio|tylerthomlinson)/humanikd/\.github/workflows/release\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -267,10 +267,10 @@ the app. See [Updating](/docs/app/updating). To remove the app or humanikd, see
 ## Releases and the README
 
 Every release is published on GitHub at
-[humanikio/humanikd-dist](https://github.com/humanikio/humanikd-dist), with release
+[tylerthomlinson/humanikd-dist](https://github.com/tylerthomlinson/humanikd-dist), with release
 notes, the files for each system, and their checksums and signatures. The
-repository's [README](https://github.com/humanikio/humanikd-dist#readme) and its
-[docs folder](https://github.com/humanikio/humanikd-dist/tree/main/docs) cover
+repository's [README](https://github.com/tylerthomlinson/humanikd-dist#readme) and its
+[docs folder](https://github.com/tylerthomlinson/humanikd-dist/tree/main/docs) cover
 humanikd in more depth: how it connects, security, files and logs,
 notifications, the Humanik app, and troubleshooting.
 

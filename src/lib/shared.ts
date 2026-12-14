@@ -28,7 +28,7 @@ export const gitConfig = {
  *
  * The local default matches what the API listens on in development.
  */
-const PRODUCTION_FALLBACK = 'https://hos-api-1.onrender.com/api/v1';
+const PRODUCTION_FALLBACK = 'https://api.humanik.io/api/v1';
 const LOCAL_FALLBACK = 'http://localhost:6070/api/v1';
 
 export const apiConfig = {

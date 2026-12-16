@@ -39,7 +39,7 @@ There is more than one way to reach a huma from code. Choose by what you are bui
 
 | You are building | Use | Why |
 | --- | --- | --- |
-| **Your own software with a huma inside it**: a support chat on your site, an assistant in your app, an internal order desk | A service account key and HumaChat. See [Put a huma in your app](/docs/humachat/apps) | The main way. HumaChat already keeps the conversation, threads, history, a queue for messages sent while the huma works, and files, and it is the same chat your people use in the app. Your software builds none of it |
+| **Your own software with a huma inside it**: a support chat on your site, an assistant in your app, an internal order desk | A service account key and HumaChat. See [Put a huma in your app](/docs/humachat/apps), or on a TypeScript server the [TypeScript SDK](/docs/sdks) | The main way. HumaChat already keeps the conversation, threads, history, a queue for messages sent while the huma works, and files, and it is the same chat your people use in the app. Your software builds none of it |
 | **A link to an AI agent platform**, such as Grok Bot or Dots | [Connected agents](/docs/connected-agents) | The agent signs in with a code a person approves, and joins one workspace as a member |
 | **A job with no conversation**, such as a nightly task from your server or from CI | [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma), `POST /w/{workspaceId}/humas/{humaId}/run` | It starts one run and answers at once. There is no thread or queue to manage |
 | **A program that talks to Nova** | [Nova's API](/docs/api-reference/nova) with a key | Nova operates the platform with the key's roles |

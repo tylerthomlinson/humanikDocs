@@ -1,0 +1,348 @@
+---
+icon: pebble-integration
+title: The route handler
+description: "@humanikio/sdk/server: one route on your server that lets each signed-in user of your app chat with a huma in their own threads, with sign-in, ownership and limits."
+---
+
+The route handler is one route on your server that lets the people who use your app
+chat with a huma. Each signed-in user gets their own threads, cannot see anyone
+else's, and is held to limits you set. The browser calls your route with no key; the
+route calls HumaChat with your key through [the client](/docs/sdks/client).
+
+This page covers setting it up on Next.js, Express or any runtime with `Request` and
+`Response`, the settings, where thread ownership is kept, the routes your browser code
+calls, the limits, and the errors. Why an app has one direct message with threads
+inside it is on [Put a huma in your app](/docs/humachat/apps).
+
+## Why a route of your own
+
+An app takes part in HumaChat as itself, so every one of your users talks to the huma
+through the same direct message. Three things have to be added on your side, and the
+handler adds them:
+
+| The handler adds | Because |
+| --- | --- |
+| **Sign-in** | HumaChat knows your app, not your users. Your `auth()` says who is asking |
+| **Ownership** | Every thread is in the one direct message. The handler records which user made which thread, and answers `404` for any other, without calling HumaChat |
+| **Limits** | Every message starts the huma's work, which your account pays for. The handler limits each user's message length, messages per minute and messages per day |
+
+## Set it up
+
+### Next.js
+
+```ts
+// app/api/huma/[...path]/route.ts
+import { createHumaChatHandler, memoryOwnership } from '@humanikio/sdk/server';
+import { toNextRoute } from '@humanikio/sdk/server/next';
+import { getSession } from '@/lib/session';
+
+const handler = createHumaChatHandler({
+  humaId: process.env.HUMANIK_HUMA_ID!,
+  auth: async (req) => (await getSession(req))?.userId ?? null,
+  ownership: memoryOwnership(),
+});
+
+export const { GET, POST, PATCH, DELETE } = toNextRoute(handler);
+```
+
+The file must be a catch-all route (`[...path]`). The adapter reads the path under the
+mount from it, and works with Next.js 14 and 15.
+
+### Express
+
+```ts
+import express from 'express';
+import { createHumaChatHandler, memoryOwnership } from '@humanikio/sdk/server';
+import { toExpressRouter } from '@humanikio/sdk/server/express';
+import { requireSignIn } from './session';
+
+const handler = createHumaChatHandler<express.Request>({
+  humaId: process.env.HUMANIK_HUMA_ID!,
+  auth: (_request, req) => req?.user?.id ?? null,
+  ownership: memoryOwnership(),
+});
+
+const app = express();
+app.use('/api/huma', requireSignIn, toExpressRouter(handler));
+```
+
+`auth()` gets two things: the standard `Request`, and Express's own `req` second. So it can
+read what your sign-in middleware put on `req`, such as `req.user`. The type in
+`createHumaChatHandler<express.Request>` tells your editor what `req` is. The middleware works with or without a body parser in front
+of it, and when the browser goes away it lets go of a held long-poll at once. Express stays your
+own dependency: the SDK does not install it.
+
+### Any other runtime
+
+`handler.handle(request)` takes a standard `Request` and returns a standard
+`Response`, so it runs on Node 20 or later, Bun, Deno and edge runtimes. The handler
+matches the end of the path, so the mount path can be anything.
+
+```ts
+Bun.serve({ fetch: (req) => handler.handle(req) });
+```
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `humaId` | Required | The huma every thread talks to. Without it every route answers `503 not_configured` |
+| `auth(req)` | Required | Returns the signed-in user's ID, or `null` for "not signed in" (`401`). It is given the standard `Request`, and on Express also Express's own `req` as a second argument. If your users belong to accounts or tenants, return one string that holds both, such as `` `${tenantId}/${userId}` ``, and split it in your store |
+| `ownership` | Required | Where the handler keeps who owns which thread (see [Ownership](#ownership)) |
+| `client` | | A ready `Humanik` client. Or pass `apiKey`, `workspaceId` and `baseURL`, and the handler makes one, with the same environment defaults |
+| `limits.maxChars` | 4,000 | Characters in one message, and in a thread title |
+| `limits.perMinute` | 6 | Messages one user may send in any 60 seconds |
+| `limits.perDay` | 100 | Messages one user may send in one day (UTC) |
+| `limiter` | `memoryLimiter()` | Where the limit counts are kept (see [Limits](#limits)) |
+| `whenBusy` | `'refuse'` | A send to a thread where the huma is still working: `'refuse'` answers `409 run_in_progress`; `'queue'` lets HumaChat queue it |
+| `context(req, body)` | None | Text the huma should know about the page, sent above each message (see [Context](#context)) |
+| `maxWait` | 25 | The longest a long-poll is held, in seconds, from 1 to 50 |
+| `onError(err, req)` | None | Called with every error the handler answers for. For your logs: it never changes the answer |
+
+**Why `whenBusy` defaults to `'refuse'`.** HumaChat never refuses a message to a busy
+huma: it queues it, and the huma answers every waiting message in one reply. In a chat
+window that reads as messages the huma did not answer one by one. Refusing keeps one
+message waiting at a time in each thread, and the browser shows "still working". Set
+`'queue'` if your page shows a queue itself.
+
+## Ownership
+
+The handler keeps one record for each thread a user makes: the user's ID, the thread's
+ID, the title the user sees, when it was made and when the user last sent in it. The
+thread list is read from these records alone, with no HumaChat call. Every route about
+one thread checks the record first, and a thread the user does not own answers `404`
+as if it did not exist.
+
+**`memoryOwnership()` is for development only.** It keeps the records in the server's
+memory, so a restart loses them and each process of a server with several has its
+own. With `NODE_ENV=production` it writes a warning to the log. In production, give the
+handler a store backed by your database. A store is six methods:
+
+```ts
+interface OwnershipStore {
+  add(userId: string, thread: { id: string; title: string; createdAt: string }): Promise<void>;
+  owns(userId: string, threadId: string): Promise<boolean>;
+  list(userId: string): Promise<OwnershipEntry[]>;
+  rename(userId: string, threadId: string, title: string): Promise<void>;
+  touch(userId: string, threadId: string, at: string): Promise<void>;
+  remove(userId: string, threadId: string): Promise<void>;
+}
+```
+
+<Tabs items={['Postgres', 'Firestore']}>
+<Tab value="Postgres">
+
+```ts
+import type { Pool } from 'pg';
+import type { OwnershipStore } from '@humanikio/sdk/server';
+
+// CREATE TABLE huma_threads (user_id text, id text, title text,
+//   created_at timestamptz, last_sent_at timestamptz, PRIMARY KEY (user_id, id));
+export function postgresOwnership(pool: Pool): OwnershipStore {
+  return {
+    async add(userId, thread) {
+      await pool.query(
+        `INSERT INTO huma_threads (user_id, id, title, created_at) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, id) DO UPDATE SET title = EXCLUDED.title`,
+        [userId, thread.id, thread.title, thread.createdAt],
+      );
+    },
+    async owns(userId, threadId) {
+      const r = await pool.query('SELECT 1 FROM huma_threads WHERE user_id = $1 AND id = $2', [userId, threadId]);
+      return (r.rowCount ?? 0) > 0;
+    },
+    async list(userId) {
+      const r = await pool.query(
+        'SELECT id, title, created_at, last_sent_at FROM huma_threads WHERE user_id = $1',
+        [userId],
+      );
+      return r.rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        createdAt: new Date(row.created_at).toISOString(),
+        lastSentAt: row.last_sent_at ? new Date(row.last_sent_at).toISOString() : undefined,
+      }));
+    },
+    async rename(userId, threadId, title) {
+      await pool.query('UPDATE huma_threads SET title = $3 WHERE user_id = $1 AND id = $2', [userId, threadId, title]);
+    },
+    async touch(userId, threadId, at) {
+      await pool.query('UPDATE huma_threads SET last_sent_at = $3 WHERE user_id = $1 AND id = $2', [userId, threadId, at]);
+    },
+    async remove(userId, threadId) {
+      await pool.query('DELETE FROM huma_threads WHERE user_id = $1 AND id = $2', [userId, threadId]);
+    },
+  };
+}
+```
+
+</Tab>
+<Tab value="Firestore">
+
+```ts
+import type { Firestore } from 'firebase-admin/firestore';
+import type { OwnershipEntry, OwnershipStore } from '@humanikio/sdk/server';
+
+export function firestoreOwnership(db: Firestore): OwnershipStore {
+  const threads = (userId: string) => db.collection('humaUsers').doc(userId).collection('humaThreads');
+  return {
+    async add(userId, thread) {
+      await threads(userId).doc(thread.id).set({ ...thread });
+    },
+    async owns(userId, threadId) {
+      return (await threads(userId).doc(threadId).get()).exists;
+    },
+    async list(userId) {
+      const snap = await threads(userId).get();
+      return snap.docs.map((d) => d.data() as OwnershipEntry);
+    },
+    async rename(userId, threadId, title) {
+      await threads(userId).doc(threadId).update({ title });
+    },
+    async touch(userId, threadId, at) {
+      await threads(userId).doc(threadId).update({ lastSentAt: at });
+    },
+    async remove(userId, threadId) {
+      await threads(userId).doc(threadId).delete();
+    },
+  };
+}
+```
+
+</Tab>
+</Tabs>
+
+Dates are ISO 8601 strings. The list is sorted by the handler, newest activity first,
+so `list()` can return the records in any order. **Do not filter or sort by `lastSentAt`
+in the query:** it is empty until the user's first send in that thread, so a new thread
+would be left out of the list.
+
+## The routes
+
+Your browser code calls these, under the path you mounted the handler at, with the
+user's own sign-in (a cookie, for example). No Humanik key ever reaches the browser.
+
+| Route | Does | Answers |
+| --- | --- | --- |
+| `GET /threads` | The user's threads, newest activity first | `200`, a list of threads |
+| `POST /threads` `{ title? }` | A new thread owned by the user. No title: *New thread* | `201`, the thread |
+| `GET /threads/:id` | What the huma is doing in it now | `200`, `{ status, archived }` |
+| `PATCH /threads/:id` `{ title }` | Renames it, in HumaChat and in the user's list | `200`, the thread |
+| `DELETE /threads/:id` | Archives it in HumaChat and takes it off the user's list | `200`, `{ id, archived: true }` |
+| `GET /threads/:id/messages` | The newest 100 messages, oldest first | `200`, `{ messages, nextCursor }` |
+| `GET /threads/:id/messages?after=<id>&wait=<s>` | One long-poll for messages newer than `after` | `200`, `{ messages, timedOut }` |
+| `POST /threads/:id/messages` `{ text, page? }` | Sends. `:id` of `new` makes the thread first, named from the first line of the text, up to 60 characters | `202`, `{ threadId, messageId }` |
+| `POST /threads/:id/stop` | Stops the huma's answer in that thread. Right after a send, it tries again for about 5 seconds while the work starts | `200`, `{ stopped }`, or `409 run_not_started` |
+
+Every answer is `{ "success": true, "data": ... }` or
+`{ "success": false, "error": "<code>", "message": "..." }`. Branch on `error`, never on
+`message`.
+
+A thread is `{ id, title, createdAt, lastMessageAt, status }`. A message is
+`{ id, role, content, createdAt, answers, systemLine, stopped }`, where `role` is
+`user` (your user's own message), `assistant` (the huma or a connected agent) or
+`system` (a person in your workspace wrote in the thread). Sender IDs, your app's name
+and the service account never reach the browser.
+
+**In React, the [hooks](/docs/sdks/react) make these calls for you.** Without them, a
+chat window needs three calls. Send with `POST /threads/new/messages`, keep the
+returned `threadId` and `messageId`, then call
+`GET /threads/:id/messages?after=<messageId>` again each time it answers until a message
+with your `messageId` in its `answers` arrives. A message with `systemLine` set is the
+platform's line, not the huma's words: show the matching text from
+[step 7 of Put a huma in your app](/docs/humachat/apps#7-lines-that-are-not-the-humas-words).
+
+## Limits
+
+The limits count **sends only**, for each user, and are checked before the handler
+calls HumaChat, so a refused message costs nothing.
+
+| Limit | Default | Over it |
+| --- | --- | --- |
+| Characters in one message | 4,000 | `400 message_too_long` |
+| Messages in any 60 seconds | 6 | `429 rate_limited`, with `retryAfter` in seconds |
+| Messages in one day (UTC) | 100 | `429 daily_cap`, with `retryAfter` in seconds |
+
+**`memoryLimiter()` counts in the server's memory.** On a server with several
+processes, each counts on its own, so a user can send up to the limit once for each
+process. With `NODE_ENV=production` it writes a warning to the log. In production, pass
+a `limiter` backed by a shared store such as Redis. A limiter is one method:
+
+```ts
+interface RateLimiter {
+  // null: allowed. A number: refused, and the seconds to wait.
+  hit(key: string, limit: number, windowSeconds: number): Promise<number | null>;
+}
+```
+
+The handler calls it with two keys for each send: `<userId>:per-minute` with a 60 second
+window, and `<userId>:per-day:<YYYY-MM-DD>` (the UTC date) with a one day window. Count
+each key in its own window.
+
+A message the limiter refuses is not counted. A message it lets through is counted even if the send is then refused, for example with `run_in_progress`.
+
+## Context
+
+`context(req, body)` adds what the huma should know about where the user is, for
+example the page they are on. `body` is the send's own body, so the browser can send
+`page` with the message:
+
+```ts
+context: (req, body) => `Page: ${(body as { page?: { path?: string } }).page?.path ?? '/'}`,
+```
+
+The text is sent to HumaChat above the user's message, between a `[humanik-context]`
+line and a `[/humanik-context]` line. The handler removes it again from the user's own
+messages before they reach the browser, so your user sees only what they typed.
+
+**The huma, and people who read the thread in the console, see the context.** Put in
+it only what you are fine with both reading. Who the user is is not sent unless you
+put it in the context yourself.
+
+## Errors
+
+| Status | `error` | When |
+| --- | --- | --- |
+| `400` | `invalid_request` | The body or a parameter is wrong, or the browser gave up on the request |
+| `400` | `message_too_long` | Over `limits.maxChars` |
+| `401` | `unauthorized` | `auth()` returned `null` |
+| `404` | `not_found` | No such route, or a thread the user does not own |
+| `409` | `run_in_progress` | `whenBusy: 'refuse'` and the huma is still working in that thread |
+| `409` | `thread_archived` | The thread is archived |
+| `409` | `run_not_started` | A stop came before the huma's work started, even after 5 seconds of trying. Try the stop again in a moment |
+| `429` | `rate_limited`, `daily_cap` | Over a limit, or HumaChat itself is limiting. `retryAfter` says how many seconds to wait |
+| `500` | `internal_error` | Your `auth()`, `context()` or ownership store threw |
+| `502` | `huma_unavailable` | HumaChat answered with an error. The details go to `onError` only |
+| `503` | `not_configured` | No key, workspace or huma ID |
+
+**The busy check is a check, not a lock.** The handler reads the thread just before it
+sends. If the huma starts work in the same moment, the message is still sent and
+HumaChat queues it. A refused send is never lost: nothing was sent.
+
+**A send is never retried by the handler.** If it fails after it may have reached
+HumaChat, the message can already be in the thread. The browser keeps the copy it
+showed, and the next history read shows whether it arrived.
+
+## What is not guaranteed
+
+- **Older history through the routes.** `GET /threads/:id/messages` returns the newest
+  100 messages. For more, call [the client](/docs/sdks/client#reading-a-thread) on your
+  server.
+- **A limit on making threads.** `POST /threads` is not counted by the limits; only
+  sends are.
+- **Deleting a thread.** `DELETE` archives it in HumaChat: the history is kept, and the
+  people in your workspace can still read it. To delete it for everyone, call
+  `dm.threads.delete()` from your server with a key that holds `groupchat:manage`.
+- **Privacy from your own team.** Every thread is in your app's direct message with the
+  huma. Anyone in your workspace with `huma:use` on that huma can read them all in the
+  console. See [Who can read your app's conversation](/docs/humachat/apps#who-can-read-your-apps-conversation).
+- **Each user's status in the thread list.** The list says `idle` for every thread; ask
+  `GET /threads/:id` for one thread's status.
+
+## Next steps
+
+<Cards>
+  <Card title="The client" href="/docs/sdks/client" description="The calls the handler makes, for work on your own server." />
+  <Card title="Put a huma in your app" href="/docs/humachat/apps" description="Every rule HumaChat applies to an app, as HTTP requests." />
+  <Card title="Who can read what" href="/docs/humachat/who-can-read" description="Who in your workspace can read the threads your app makes." />
+</Cards>

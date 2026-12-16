@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type * as PageTree from 'fumadocs-core/page-tree';
 import { SidebarItem as BaseSidebarItem, useFolderDepth } from 'fumadocs-ui/components/sidebar/base';
-import { ChevronRight, Layers } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import {
   SectionIcon,
@@ -165,8 +165,11 @@ function PageItem({ item }: { item: PageTree.Item }) {
 }
 
 /**
- * A link that opens another section's sidebar. It looks like a card on a stack of cards, with a
- * layers mark and a chevron, so it reads as "this goes a layer deeper" rather than "this is a page".
+ * A link that opens another section's sidebar. A run of these (with their child rows) is drawn as
+ * one panel on a stack of cards, so it reads as "these go a layer deeper" rather than "these are
+ * pages". The panel shape (border, corners, dividers, the stack edge under the last row) is in
+ * global.css under `data-section-card`, because it depends on the rows around this one
+ * (2026-12-15: ten separate cards, each with its own margin, edge and layers mark, read as scattered).
  */
 function SectionEntryItem({ item, section }: { item: PageTree.Item; section: Section }) {
   const depth = useFolderDepth();
@@ -187,20 +190,16 @@ function SectionEntryItem({ item, section }: { item: PageTree.Item; section: Sec
       onPointerEnter={() => router.prefetch(section.url)}
       title={`Opens the ${section.text} docs`}
       data-sidebar-row=""
+      data-section-card=""
       data-depth={depth}
-      className={cn(
-        ITEM,
-        'group my-1 border bg-fd-card text-fd-foreground',
-        // The card under this one: a second edge just below, so the row reads as a stack.
-        'shadow-[0_4px_0_-1px_var(--color-fd-card),0_4px_0_0_var(--color-fd-border)]',
-      )}
+      className={cn(ITEM, 'group bg-fd-card text-fd-foreground')}
       style={{ paddingInlineStart: offset(depth) }}
     >
       <span className="flex-1 truncate">{item.name}</span>
-      <span className="ms-auto inline-flex items-center gap-0.5 text-fd-muted-foreground" aria-hidden>
-        <Layers className="size-3.5!" />
-        <ChevronRight className="size-3.5! transition-transform group-hover:translate-x-0.5" />
-      </span>
+      <ChevronRight
+        className="ms-auto size-3.5! text-fd-muted-foreground transition-transform group-hover:translate-x-0.5"
+        aria-hidden
+      />
     </BaseSidebarItem>
   );
 }
@@ -214,9 +213,9 @@ function SectionEntryItem({ item, section }: { item: PageTree.Item; section: Sec
  * looking. Clicking one goes straight to that page and drills into the section, the same as
  * clicking the card, so the card stays the way in and these are shortcuts past it.
  *
- * Drawn as children, not peers: indented under the card, on the same hairline rule Fumadocs uses
- * inside a folder, and a size down. The card above keeps the layers mark, so the group still reads
- * as "another layer, and here is some of what is in it".
+ * Drawn as children, not peers: inside the same panel as the card, indented under it, on the same
+ * hairline rule Fumadocs uses inside a folder, and a size down. List them in meta.json straight
+ * after their own section's link, or they land under the wrong card.
  */
 function SectionChildItem({ item, section }: { item: PageTree.Item; section: Section }) {
   const router = useRouter();
@@ -236,10 +235,11 @@ function SectionChildItem({ item, section }: { item: PageTree.Item; section: Sec
       onPointerEnter={() => router.prefetch(href)}
       title={`${item.name}, in the ${section.text} docs`}
       data-sidebar-row=""
+      data-section-child=""
       data-depth={0}
       className={cn(
         ITEM,
-        'py-1.5 text-[0.8125rem]',
+        'bg-fd-card py-1.5 text-[0.8125rem]',
         // The rule down the left, matching SidebarFolderContent inside an open folder.
         "before:content-[''] before:absolute before:w-px before:inset-y-0 before:start-2.5 before:bg-fd-border",
       )}

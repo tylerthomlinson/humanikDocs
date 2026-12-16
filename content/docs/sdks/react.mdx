@@ -1,0 +1,247 @@
+---
+icon: pebble-integration
+title: React hooks
+description: "@humanikio/react: two hooks for a chat with a huma in your own React app, talking to your server's route handler. The message shows at once, the answer is matched to it, and every failure has a code."
+---
+
+`@humanikio/react` is two hooks, `useHumaChat` and `useHumaThreads`, for a chat with a huma
+inside your own React app. They talk only to [the route handler](/docs/sdks/route-handler)
+on your server, so your Humanik key never reaches the browser.
+
+This page covers installing the hooks, a chat panel, signing in, what each hook takes and
+returns, how a message travels from the input to the answer, threads, stopping, and the
+errors. Mount the route handler first: the hooks have nothing to talk to without it.
+
+```
+your user's browser             your server                              Humanik
+@humanikio/react   ──HTTP──▶      @humanikio/sdk/server   ──▶  @humanikio/sdk  ──HTTPS──▶  HumaChat
+useHumaChat,                    sign-in, who owns which
+useHumaThreads                  thread, limits
+```
+
+The hooks hold the chat's state; you draw it. There are no components, no styles and no
+markdown rendering in the package.
+
+## Install
+
+```bash
+npm install @humanikio/react
+```
+
+| | |
+| --- | --- |
+| **React** | 18 or 19, as a peer dependency. The package has no other dependency |
+| **Formats** | ES modules and CommonJS, each with its own types |
+| **Next.js** | The package is marked `"use client"`, so it works from the app router without a wrapper |
+| **Your server** | The route handler, mounted at a path such as `/api/huma` |
+
+## A chat panel
+
+```tsx
+'use client';
+import { useState } from 'react';
+import { useHumaChat } from '@humanikio/react';
+
+export function HelpChat() {
+  const { messages, send, stop, status, error } = useHumaChat({ api: '/api/huma' });
+  const [text, setText] = useState('');
+
+  return (
+    <div>
+      {messages.map((m) => (
+        <p key={m.id} className={m.role}>
+          {m.systemLine ? 'The huma could not answer that one.' : m.content}
+          {m.stopped && ' (stopped)'}
+        </p>
+      ))}
+      {status === 'waiting' && <p>Thinking...</p>}
+      {error && <p role="alert">{error.code === 'rate_limited' ? `Wait ${error.retryAfter}s` : error.message}</p>}
+      <form onSubmit={(e) => { e.preventDefault(); void send(text); setText(''); }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} />
+        {status === 'idle'
+          ? <button>Send</button>
+          : <button type="button" onClick={() => void stop()}>Stop</button>}
+      </form>
+    </div>
+  );
+}
+```
+
+`api` is where the handler is mounted: a path on the same site (`/api/huma`), or a full URL
+on another one.
+
+## Signing in
+
+The handler's `auth()` decides who the user is, so the hooks only need to send what your
+sign-in already uses.
+
+- **A cookie on the same site** works with no setting: the browser sends it.
+- **A token** goes in `headers`. Pass an object, or a function (it can be async) that is
+  called before every request, so a token that refreshes is always current:
+
+```ts
+useHumaChat({
+  api: 'https://api.example.com/huma',
+  headers: async () => ({ Authorization: `Bearer ${await user.getIdToken()}` }),
+});
+```
+
+- **Anything else**, such as cookies sent to another site, goes through a custom `fetch`
+  (for example one that sets `credentials: 'include'`).
+
+When `auth()` returns `null`, the hooks set `error.code` to `unauthorized`. They do not
+retry: send the user to sign in again.
+
+## `useHumaChat`
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `api` | Required | The handler's mount path or URL |
+| `threadId` | `null` | A thread to open. `null` starts a new thread on the first send |
+| `headers` | None | An object, or a function called before every request |
+| `page` | None | `{ path }`, sent with every message for the handler's `context()` |
+| `wait` | 25 | Seconds each long-poll asks the server to hold. The handler caps it at its `maxWait` |
+| `answerTimeout` | 10 minutes | Milliseconds to wait for an answer before `answer_timeout` |
+| `onAnswer(message)` | None | Called once for each line that ends a wait: an answer, a stopped answer or a platform line |
+| `onError(error)` | None | Called for every failure |
+| `fetch` | The global one | A custom fetch |
+
+| Returns | What it is |
+| --- | --- |
+| `messages` | The thread, oldest first, including the user's own message from the moment it is sent |
+| `send(text, { page })` | Resolves to `{ threadId, messageId }`, or `null` when the send was refused (see `error`). It never rejects |
+| `stop()` | Stops the huma's answer. Returns `{ stopped }`, where `stopped` is `false` when nothing was running, or `null` when the stop failed (see `error`). It never rejects |
+| `status` | `loading`, `idle`, `sending`, `waiting` or `stopping` |
+| `error` | The last failure, or `null`. Cleared on the next send |
+| `threadId` | The thread on screen. Set after the first send when the hook started with none |
+
+A message is the route handler's message (`id`, `role`, `content`, `createdAt`,
+`answers`, `systemLine`, `stopped`) plus `pending`.
+
+## How a message travels
+
+1. **It shows at once.** `send` adds the user's message with a temporary `local_...` ID
+   and `pending: true`, before the server answers. When the server has stored it, the hook
+   swaps in the real ID in the same place, and `pending` turns `false`. If the send is
+   refused, the hook takes the message back out; `error` says why, and you can put the text
+   back in the input.
+2. **The hook waits for the answer.** It holds a long-poll on
+   `GET /threads/:id/messages?after=<id>`, and asks again each time the poll ends with
+   nothing new.
+3. **The answer is matched by `answers`, never by position.** A line that answers a
+   different message does not end the wait. When the huma answers several waiting messages
+   in one reply, that one line ends each of their waits.
+4. **It ends with an answer, a stopped answer or a platform line.** `onAnswer` is called,
+   and `status` goes back to `idle`.
+
+**A send is never retried.** A second send would add a second message and start the
+huma's work again. If `send` fails with `network_error`, the message may still have
+arrived: the next read of the thread shows it.
+
+**A lost connection is tried again; a refusal is not.** When a poll fails because the
+connection dropped or the server answered `5xx`, the hook tries again after 1 second,
+doubling up to 15 seconds. On `429` it waits the `retryAfter` the server gave. On `400`,
+`401`, `403` or `404` the wait ends with `error` set.
+
+## Platform lines and stopped answers
+
+When the huma's work could not start, or failed, the platform posts a line in the huma's
+name with `systemLine` set to `{ kind, code }`. The hook keeps it in `messages` like any
+other line and ends the wait. **Branch on `systemLine.code`, never on `content`**, which
+can change. The codes, and what to show your user for each, are on
+[Put a huma in your app, step 7](/docs/humachat/apps#7-lines-that-are-not-the-humas-words).
+A platform line has `role: 'assistant'`, so check `systemLine` before you draw a line as
+the huma's words.
+
+## Threads
+
+```tsx
+const [threadId, setThreadId] = useState<string | null>(null);
+const list = useHumaThreads({ api: '/api/huma' });
+const chat = useHumaChat({ api: '/api/huma', threadId });
+
+async function onSend(text: string) {
+  const sent = await chat.send(text);
+  if (sent && sent.threadId !== threadId) {
+    setThreadId(sent.threadId);   // follow the thread the first send made
+    void list.refresh();          // and show it in the list
+  }
+}
+```
+
+- **The first send makes the thread.** With no `threadId`, `send` calls
+  `POST /threads/new/messages`, and the hook's `threadId` changes from `null` to the new
+  ID. If you pass `threadId` yourself, pass that new ID back, as above. The hook sees it is
+  the thread already on screen and does not load it again.
+- **Opening a thread the huma is still answering waits again.** When a thread opens, the
+  hook asks `GET /threads/:id` what the huma is doing. If it is still working, the hook
+  waits for the answer, so a page reloaded in the middle of an answer still shows it.
+
+`useHumaThreads` takes the same `api`, `headers` and `fetch`, plus `enabled`:
+
+| Returns | What it is |
+| --- | --- |
+| `threads` | The user's threads, newest activity first. Every `status` in the list is `idle`, because the list comes from your ownership store, not HumaChat |
+| `create({ title })` | A new thread. Resolves to it, or `null` with `error` set |
+| `rename(id, title)` | Resolves to the renamed thread, or `null` |
+| `archive(id)` | Archives the thread in HumaChat and takes it off the list. Resolves to `true` or `false`. It does not delete the history |
+| `refresh()` | Reads the list again |
+| `status`, `error` | `loading` or `idle`, and the last failure |
+
+`enabled: false` makes no request until it turns `true`, for a list in a panel that is
+closed when the page loads.
+
+## Stopping
+
+`stop()` calls `POST /threads/:id/stop` and returns `{ stopped: true }` when it stopped an
+answer, `{ stopped: false }` when nothing was running, or `null` when it failed, with the
+reason in `error`. Right after a send, the huma's work may not have
+started yet. The route handler tries again for about 5 seconds; if the work still has not
+started, it answers `409 run_not_started`, and the hook tries again every second, up to 5
+more times. `status` stays `stopping` until the cut-short answer arrives with
+`stopped: true` and what the huma had written by then.
+
+## Errors
+
+`error` is a `HumaRouteError`, an `Error` with `code`, `status` and `retryAfter`. Branch on
+`code`, never on `message`.
+
+| `code` | Status | When |
+| --- | --- | --- |
+| `invalid_request` | 400 | Empty text, or a body the handler refused |
+| `message_too_long` | 400 | Over the handler's `limits.maxChars` |
+| `unauthorized` | 401 | Your `auth()` returned `null`: sign the user in again |
+| `not_found` | 404 | Not one of this user's threads |
+| `run_in_progress` | 409 | The huma is still answering in this thread (the handler's `whenBusy: 'refuse'`) |
+| `thread_archived` | 409 | The thread is archived: start a new one |
+| `run_not_started` | 409 | A stop came too early, after every retry |
+| `rate_limited`, `daily_cap` | 429 | Too many messages. `retryAfter` is in seconds |
+| `internal_error` | 500 | Your `auth()`, `context()` or ownership store threw |
+| `huma_unavailable` | 502 | HumaChat failed |
+| `not_configured` | 503 | The handler has no key, workspace or huma ID |
+| `network_error` | 0 | No answer reached the browser |
+| `invalid_response` | Any | The answer was not the handler's JSON. Check `api` |
+| `answer_timeout` | 0 | No answer within `answerTimeout`. The huma may still answer later |
+
+## Clean-up
+
+Every request is aborted when the component unmounts and when `threadId` changes, so a
+long-poll never outlives the chat that started it. Each `useHumaChat` keeps at most one
+long-poll open. The hooks are safe under React StrictMode.
+
+## What is not guaranteed
+
+- **Text as it is written.** The answer arrives whole, when the huma finishes. There is
+  no streaming.
+- **Files.** The hooks send text only.
+- **That a failed send did not arrive.** After `network_error` on a send, the message can
+  be in the thread.
+- **A status in the thread list.** Every thread from `useHumaThreads` says `idle`.
+
+## Next steps
+
+<Cards>
+  <Card title="The route handler" href="/docs/sdks/route-handler" description="The routes these hooks call, the limits, and where ownership is kept." />
+  <Card title="The client" href="/docs/sdks/client" description="Talk to the huma from your own server code." />
+  <Card title="Put a huma in your app" href="/docs/humachat/apps" description="Every rule HumaChat applies to an app, as HTTP requests." />
+</Cards>

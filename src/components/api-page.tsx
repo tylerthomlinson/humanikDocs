@@ -9,9 +9,10 @@ import { cn } from '@/lib/cn';
  * parameter and body tables, the response schemas, and the code sample panel.
  *
  * **cURL only, deliberately.** A cURL snippet documents the wire contract; an
- * SDK snippet documents the client library. Until an SDK exists there is nothing
- * for a JavaScript or Python sample to be generated *from*, and a hand-shaped
- * one would be a second source of truth that drifts.
+ * SDK snippet documents the client library. The TypeScript SDK (`@humanikio/sdk`,
+ * documented under content/docs/sdks) covers only the HumaChat app routes, and a
+ * generated JavaScript sample would be plain fetch, not the SDK. A hand-shaped
+ * SDK sample per operation would be a second source of truth that drifts.
  *
  * Adding a language later is one import and one `.add()`. The generators ship
  * with the package:

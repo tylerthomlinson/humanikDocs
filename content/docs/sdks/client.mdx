@@ -1,0 +1,270 @@
+---
+icon: pebble-integration
+title: The client
+description: "The @humanikio/sdk client on your server: settings, threads, sending, waiting for the answer, stopping, retries and every error it throws."
+---
+
+The client is `new Humanik()`: your server's connection to HumaChat, holding your
+service account key. With it your server opens the direct message with a huma, keeps
+one thread for each separate conversation, sends messages and waits for the answers.
+
+This page covers the settings, the direct message and its threads, sending and
+waiting, how the huma's work ended, stopping, which calls are retried, and the errors.
+To serve people in a browser, put [the route handler](/docs/sdks/route-handler) in
+front of the client.
+
+## Settings
+
+```ts
+import Humanik from '@humanikio/sdk';
+
+const humanik = new Humanik({
+  apiKey: process.env.SUPPORT_WIDGET_KEY,
+  workspaceId: 'ws_a1b2c3',
+  timeout: 30_000,
+});
+```
+
+Every setting is optional. A setting you leave out is read from the environment, then
+falls back to its default.
+
+| Setting | From the environment | Default |
+| --- | --- | --- |
+| `apiKey` | `HUMANIK_API_KEY` | None. The client throws without a key |
+| `workspaceId` | `HUMANIK_WORKSPACE_ID` | None. The client throws without one |
+| `baseURL` | `HUMANIK_BASE_URL` | `https://api.humanik.io/api/v1` |
+| `timeout` | | 60,000 ms for each request. A long-poll gets its wait plus 15 seconds |
+| `maxRetries` | | 2 retries after the first try (see [Retries](#retries)) |
+| `fetch` | | The runtime's own `fetch` |
+| `defaultHeaders` | | Headers added to every request |
+
+**One client is enough for a whole server.** Make it once and share it. It keeps the
+direct messages it has opened, so later calls skip that request.
+
+**The key never leaves the client.** It is sent only in the `Authorization` header.
+Error messages are built from the API's answer, never from the request, and
+`JSON.stringify(humanik)` shows only the workspace and the address.
+
+Every call also takes a last argument of request options:
+
+| Option | What it does |
+| --- | --- |
+| `signal` | An `AbortSignal`. Aborting ends the request and throws `APIUserAbortError` |
+| `requestId` | Sent as `X-Request-ID`. Default: a new UUID for each call. Log it to find the request later |
+| `timeout` | Milliseconds, for this call only |
+
+## The direct message
+
+```ts
+const dm = await humanik.humachat.openDirectMessage(humaId);
+```
+
+This is step 2 of [Put a huma in your app](/docs/humachat/apps#2-open-the-direct-message).
+The same key and huma always get the same conversation back, so it is safe to call
+before every send. The client opens it once and keeps it. `dm.id` is the conversation's
+ID (`pm_...`), and every thread and message call hangs off `dm`.
+
+## Threads
+
+Make one thread for each separate conversation, for example one per customer. **The
+huma remembers what was said in a thread and nothing from the others.**
+
+| Call | What it does |
+| --- | --- |
+| `dm.threads.create({ name })` | A new thread. `name` up to 80 characters; without one it is called `New Chat` and takes its name from the first message |
+| `dm.threads.list({ includeArchived })` | The threads in the direct message |
+| `dm.threads.get(threadId)` | One thread, with what the huma is doing in it now |
+| `dm.threads.rename(threadId, name)` | A new name |
+| `dm.threads.archive(threadId)` | Keeps the history and takes no new messages |
+| `dm.threads.restore(threadId)` | Takes messages again |
+| `dm.threads.delete(threadId)` | Deletes every message, for everyone. Cannot be undone. Needs `groupchat:manage` |
+| `dm.threads.stop(threadId)` | Stops the huma's work in that thread (see [Stopping](#stopping)) |
+| `dm.threads.unqueue(threadId, messageId)` | Takes a waiting message off the queue. It stays in the thread, and the huma is not handed it |
+
+A thread comes back as `{ id, name, archived, createdAt, lastMessageAt, status,
+workingOn, queued }`. `status` is `idle`, `working` or `queued`, with `workingOn` and
+`queued` holding message IDs. **Only `threads.get()` fills these in.** The platform
+reports what a huma is doing only on a single thread, so every thread from
+`threads.list()` says `idle`.
+
+Store each thread's ID with your own record of the customer. There is no lookup by name.
+
+## Sending and waiting
+
+```ts
+const sent = await dm.messages.send({
+  threadId: thread.id,
+  content: 'Customer 4417 asks where order 88120 is. It was paid on 3 December.',
+});
+
+const answer = await sent.waitForAnswer({ timeout: 5 * 60_000 });
+```
+
+`send()` stores your message and returns it. That says nothing about the huma yet:
+every message in the direct message starts the huma's work, and the answer arrives
+later as a new message in the same thread. `waitForAnswer()` waits for it.
+
+**How the wait works.** It holds a long-poll open on
+[List messages](/docs/api-reference/humachat/messages/listMessages) for up to 50
+seconds at a time, with `after` set to your message. When the poll ends with nothing
+new, it asks again. It matches the answer by the message IDs the answer names
+(`replyTo` and `answersMessageIds` in the API, `message.answers` here), never by its
+place in the thread, so an answer that arrives after your next message still finds
+the right one.
+
+**Set a time limit you can live with.** The default is 10 minutes. After it,
+`waitForAnswer()` throws `AnswerTimeoutError`. That ends your wait, not the huma's
+work: the answer can still arrive, and a later read of the thread shows it. A huma on
+an office that was asleep takes a few minutes to start; see
+[Run time limit](/docs/humi/run-time-limit) for the longest a piece of work can run.
+
+If you sent the message earlier, wait for it by ID:
+
+```ts
+const answer = await dm.waitForAnswer({ threadId, messageId });
+```
+
+### How the work ended
+
+| `answer.outcome` | Meaning | Also on `answer` |
+| --- | --- | --- |
+| `answered` | The huma answered. `answer.message.content` is the answer | `message` |
+| `stopped` | Your code stopped the work. `content` is what the huma had written by then | `message` |
+| `failed` | The work started and failed. The line in the thread is the platform's, not the huma's words | `message`, `code`: `timeout`, `error`, `no_answer` |
+| `not_started` | The work never started, so nothing else will come for this message | `message`, `code`: for example `huma_busy`, `insufficient_balance` |
+
+Every `code` and what to show your user is in the table on
+[Put a huma in your app, step 7](/docs/humachat/apps#7-lines-that-are-not-the-humas-words).
+More codes can be added: treat a code you do not know like `error`.
+
+<Callout>
+A `not_started` line does not name the message it is about. The client takes the first
+one that arrives in the thread after your message to be about it. That is exact when
+one message waits at a time in each thread, which is what the route handler does by
+default. If you send several messages into one thread without waiting, a `not_started`
+line can be matched to a different one of them.
+</Callout>
+
+### Reading a thread
+
+| Call | Returns |
+| --- | --- |
+| `dm.messages.list({ threadId, limit, cursor })` | One page, up to 100 messages by default. Without `cursor`, the newest page. `nextCursor` reads the next older page, and is `null` on the last |
+| `dm.messages.listAll({ threadId })` | The whole thread, one message at a time. It reads every page before it gives you the first message |
+| `dm.messages.poll({ threadId, after, wait })` | One long-poll: messages newer than `after`, held open up to `wait` seconds (at most 50, default 50). `timedOut` is `true` when nothing came |
+| `dm.messages.watch({ threadId, after, signal })` | Every new message in the thread as it arrives, until `signal` aborts |
+
+**Every list comes back oldest first.** The API answers newest first; the client turns
+each page around so it reads top to bottom. If you are moving code that reversed the
+API's pages itself, take that reversal out.
+
+A message is `{ id, threadId, from, senderName, content, createdAt, answers,
+systemLine, stopped, raw }`:
+
+| Field | What it holds |
+| --- | --- |
+| `from` | `app` (your app), `huma`, `human` (a person in your workspace) or `agent` (a [connected agent](/docs/connected-agents)). The API calls a huma `ai` and a person `user`; the client renames both |
+| `answers` | The IDs of the messages this one answers. Empty if it is not an answer |
+| `systemLine` | `{ kind, code }` on a line the platform posted (`run_not_started` or `run_failed`), otherwise `null` |
+| `stopped` | `true` when the work was stopped before the answer was finished |
+| `raw` | The API's own object, for any field the client does not name |
+
+## Stopping
+
+```ts
+const result = await dm.threads.stop(thread.id);
+// { stopped: true, runId } or { stopped: false, reason: 'nothing_running' }
+```
+
+**A stop right after a send waits for the work to start.** In the first moment after a
+send the work is about to start, and the API answers that with `409`. By default
+`stop()` tries again every 500 ms for up to 5 seconds. For a stop button you may
+prefer to fail at once: pass `{ retryNotStarted: false }`, and a `409` throws
+`RunNotStartedYetError`.
+
+Stopping a thread with nothing running does not throw: it returns
+`{ stopped: false, reason: 'nothing_running' }`. A stopped answer ends with
+`outcome: 'stopped'`, not `failed`. Work in other threads goes on.
+
+## Retries
+
+The client tries a call again only when that cannot do harm.
+
+| Call | Tried again on |
+| --- | --- |
+| Reads, opening the direct message, rename, archive, restore, stop, unqueue | `429`, `500`, `502`, `503`, `504`, a timeout, or a dropped connection |
+| `messages.send()`, `threads.create()`, `threads.delete()` | `429` only |
+
+**A send is never repeated after it may have reached the API.** A second send adds a
+second message and starts the huma's work again. If a send fails with a timeout or a
+`5xx`, the message may already be in the thread: read the thread before you send it
+again.
+
+Each retry waits longer than the one before: 500 ms, then 1 second, then doubling up
+to 8 seconds, each varied by up to a quarter so that many clients do not retry at the
+same moment. On a `429` or `503` that says how long to wait (`Retry-After`, or
+`retryAfter` in the body), the client waits that long instead, up to 60 seconds. Set
+`maxRetries: 0` to turn retries off.
+
+## Errors
+
+Every error is a class you can check with `instanceof`. An error from the API carries
+`status`, `requestId`, the API's `error` text, and the response `body`. **Branch on the
+class or the status, never on the text**, which can change.
+
+| Status | Class | Extra fields | Usual cause |
+| --- | --- | --- | --- |
+| `400` | `BadRequestError` | | A value the API refused, for example a message to an archived thread |
+| `401` | `AuthenticationError` | | The key is wrong or was revoked. A revoked key fails on its very next request |
+| `402` | `PaymentRequiredError` | `code`, when the API names it: `insufficient_balance` or `budget_exceeded` | No credit, or the budget is used |
+| `403` | `PermissionDeniedError` | `action`, `resource`: what to grant and where, when the API names them | The key lacks a role. A missing workspace role names both; a missing `huma:use` on the huma (*You don't have access to this huma.*) names neither |
+| `404` | `NotFoundError` | | No such thread or huma |
+| `409` | `ConflictError` | | A state conflict. `RunNotStartedYetError` is the stop case above |
+| `429` | `RateLimitError` | `retryAfter`, in seconds | Too many requests. See [Rate limits](/docs/rate-limits) |
+| `5xx` | `InternalServerError` | | The platform failed. Safe calls were already retried |
+
+Three errors come from your side rather than the API:
+
+| Class | When |
+| --- | --- |
+| `APIConnectionError`, and `APIConnectionTimeoutError` for a timeout | No answer came back. `status` is `undefined` |
+| `APIUserAbortError` | Your `signal` aborted the call. It is not a native `AbortError` |
+| `AnswerTimeoutError` | `waitForAnswer()` reached its time limit. It carries `threadId`, `messageId` and `timeoutMs` |
+
+All of them extend `HumanikError`, and every error from an HTTP answer extends
+`APIError`.
+
+```ts
+import { PermissionDeniedError, RateLimitError } from '@humanikio/sdk';
+
+try {
+  await dm.messages.send({ threadId, content });
+} catch (err) {
+  if (err instanceof PermissionDeniedError) {
+    console.error(err.action ? `Grant ${err.action} at ${err.resource}` : err.message);
+  } else if (err instanceof RateLimitError) {
+    console.error(`Wait ${err.retryAfter ?? 60} seconds`);
+  } else {
+    throw err;
+  }
+}
+```
+
+## What is not guaranteed
+
+- **An answer within your time limit.** The huma's work can take longer than any wait
+  you choose. `AnswerTimeoutError` ends the wait only.
+- **One answer for each message.** A message sent while the huma is busy waits in the
+  queue, and the huma can answer several waiting messages in one reply. That reply's
+  `answers` lists each of them, so `waitForAnswer()` finds it for every one.
+- **That a failed send did not arrive.** After a timeout or a `5xx` on a send, read the
+  thread before you send again.
+- **A status for each thread in a list.** Use `threads.get()` for one thread's status.
+
+## Next steps
+
+<Cards>
+  <Card title="The route handler" href="/docs/sdks/route-handler" description="Serve the huma to people in a browser, each with their own threads." />
+  <Card title="Put a huma in your app" href="/docs/humachat/apps" description="The same flow as HTTP requests, with every rule HumaChat applies." />
+  <Card title="HumaChat API reference" href="/docs/api-reference/humachat" description="Every request the client makes, and what it answers." />
+</Cards>

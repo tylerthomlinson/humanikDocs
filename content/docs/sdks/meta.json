@@ -1,0 +1,9 @@
+{
+  "title": "TypeScript SDK",
+  "pages": [
+    "index",
+    "client",
+    "route-handler",
+    "react"
+  ]
+}

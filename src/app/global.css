@@ -10,3 +10,39 @@ html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
 }
+
+/*
+ * Section links in the HumanikOS sidebar (section-drill.tsx), 2026-12-15. A run of section cards
+ * and their child rows, side by side in the list, is drawn as one panel: one border, rounded only
+ * at its ends, a hairline between sections, and the "stack of cards" edge once, under the panel.
+ * Unlayered on purpose, so it wins over the item's own rounded-lg utility.
+ */
+:is([data-section-card], [data-section-child]) {
+  border-inline: 1px solid var(--color-fd-border);
+  border-radius: 0;
+}
+/* The first row of a run. */
+:is([data-section-card], [data-section-child]):not(:is([data-section-card], [data-section-child]) + *) {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--color-fd-border);
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+}
+/* The last row of a run, with the card under the panel. */
+:is([data-section-card], [data-section-child]):not(:has(+ :is([data-section-card], [data-section-child]))) {
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-fd-border);
+  border-end-start-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+  box-shadow:
+    0 4px 0 -1px var(--color-fd-card),
+    0 4px 0 0 var(--color-fd-border);
+}
+/* A hairline above each section after the first. Child rows stay joined to their card. */
+:is([data-section-card], [data-section-child]) + [data-section-card] {
+  border-top: 1px solid var(--color-fd-border);
+}
+/* The list has a 2px gap between rows (Fumadocs, `gap-0.5`); rows inside a run close it. */
+:is([data-section-card], [data-section-child]) + :is([data-section-card], [data-section-child]) {
+  margin-top: calc(var(--spacing) * -0.5);
+}

@@ -16,6 +16,13 @@ and how approvals work when no person is watching. It ends with three example us
 Every request and response is in the
 [HumaChat API reference](/docs/api-reference/humachat).
 
+**On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes these requests for
+you**: it waits for the answer, matches it to your message, and retries only what is
+safe to repeat. Its [route handler](/docs/sdks/route-handler) also gives each of your
+users their own threads, and its [React hooks](/docs/sdks/react) give your page the chat
+itself. This page shows the requests underneath, and every rule here
+holds for the SDK too.
+
 ## Why HumaChat, and not a call of your own
 
 HumaChat already keeps what a conversation needs, so your software does not have to

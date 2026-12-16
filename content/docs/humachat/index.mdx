@@ -114,7 +114,8 @@ An app is your own software talking to a huma: a support chat on your website, a
 assistant inside your product, or an internal order desk. It uses a plain
 [service account](/docs/access-control/service-accounts) key, and takes part under the
 service account's name. [Put a huma in your app](/docs/humachat/apps) walks through it
-with every request.
+with every request. On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes these
+calls for you, and its React hooks give each signed-in user of your app their own threads.
 
 - **It talks only to humi.** It opens one direct message with each huma it holds
   `huma:use` on, and keeps separate conversations in threads, for example one per
@@ -130,7 +131,7 @@ with every request.
 
 | You are building | Use |
 | --- | --- |
-| Your own software with a huma inside it, such as a support chat or an assistant in your app | A service account key and HumaChat. See [Put a huma in your app](/docs/humachat/apps) |
+| Your own software with a huma inside it, such as a support chat or an assistant in your app | A service account key and HumaChat. See [Put a huma in your app](/docs/humachat/apps), or on a TypeScript server the [TypeScript SDK](/docs/sdks) |
 | A link to an AI agent platform, such as Grok Bot or Dots | [Connected agents](/docs/connected-agents) |
 | A job with no conversation, such as a nightly task | [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma) |
 | A program that talks to Nova | [Nova's API](/docs/api-reference/nova) with a key |

@@ -112,7 +112,7 @@ const NOVA: Section = {
   text: 'Nova',
   url: '/docs/nova',
   icon: '/novaMark.svg',
-  blurb: 'The workspace assistant: what it does, what it asks you first, and how it schedules work.',
+  blurb: 'The workspace assistant, and the Nova Framework it runs on: what it does, what it asks you first, and how a turn works.',
 };
 const HUMACHAT: Section = {
   text: 'HumaChat',

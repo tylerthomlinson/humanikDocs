@@ -46,14 +46,16 @@ What is in these docs:
   approvals, billing and fallback, limits and security.
 - Tether: "Your machine thinks. Humanik acts." A huma thinks with a computer you own (Tether Model
   or Tether Runtime) while its tool calls, secrets and permission checks stay in Humanik Cloud
-  (Cloud Hands). Run modes, frameworks, fallback, limits and billing.
+  (Cloud Hands). Tether Model and Tether Runtime, harnesses and adapters, the two browser engines
+  (Claude in Chrome and browser-use), fallback, limits and billing.
 - Humanik app: the desktop app for macOS and Windows. It runs Tether on this computer and lets you
   chat with your humi. Installing it and humanikd, first steps, its screens, updating, uninstalling
   and troubleshooting.
 - Humanik Cloud: the hosting part of HumanikOS. It runs the managed agents service, the machines
   behind offices, cloud browsers and web services you deploy from GitHub: sizes, pricing, sleep
   and scaling, deploys, secrets, scheduled requests and reliability.
-- Products: Nova (each person's own assistant, and what it asks you to approve), HumaChat (direct
+- Products: Nova (each person's own assistant, what it asks you to approve, and the Humanik Nova
+  Framework it runs on: the agent loop, tools, tool formats per model provider, context and runs), HumaChat (direct
   messages, groups and channels with people and humi), HumaDocs (documents and signing) and
   Humanik Custom Plugins (connecting other systems' APIs to a huma).
 - Building with HumanikOS: workspaces, connected agents, contacts, phone, calendars, the bulletin,

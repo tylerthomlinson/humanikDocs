@@ -1,0 +1,184 @@
+---
+title: Harnesses and adapters
+description: "How a turn reaches the agent program on your machine, how its answer comes back, and why adding another agent program is a small change."
+---
+
+A **harness** is an agent program that runs its own loop on your machine: it reads
+the turn, decides what to do, calls tools, and answers. On a
+[Tether Runtime](/docs/devices#two-ways-a-machine-can-think) machine, the harness
+does the turn, and Humanik turns its output into the reply. This page explains the
+two edges every such turn crosses, the **adapter** that translates at the edge
+Humanik owns, how tools reach a harness, and what it takes to add another harness.
+
+Claude Code is the harness Humanik supports today. OpenClaw runs too, as an
+experiment. The design does not depend on either: a harness is a replaceable part,
+the same way an office's
+[agent framework is a replaceable part](/docs/cloud/inside-an-office#why-the-framework-is-a-replaceable-part).
+How the work reaches your machine in the first place is on
+[How work reaches your machine](/docs/devices/how-work-reaches-it).
+
+## Two edges, two translators
+
+A Tether Runtime turn crosses two edges. Each has its own translator, and they never
+mix.
+
+```
+  Humanik Cloud                 your machine                    the model
+ ┌──────────────┐  the turn   ┌──────────────┐  model calls   ┌──────────────┐
+ │  a huma,     │ ──────────▶ │   harness    │ ─────────────▶ │  model       │
+ │  an office   │             │  (Claude     │                │  provider    │
+ │  or Nova     │ ◀────────── │   Code)      │ ◀───────────── │              │
+ └──────────────┘  its events └──────────────┘  its replies   └──────────────┘
+        ▲
+        │ adapter: the events become one reply
+        │
+   Humanik edge                                  provider edge
+   (Humanik translates)                          (the harness speaks its own API)
+```
+
+| Edge | Between | Who translates | Where you set it |
+| --- | --- | --- | --- |
+| **Humanik edge** | Humanik Cloud and the harness | Humanik's **adapter** for that harness | Nothing to set. The adapter follows the machine's run mode |
+| **Provider edge** | The harness and the model it thinks on | The harness itself, in its own format | The harness's own settings, for example [a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers) for Claude Code |
+
+**Why it is split this way.** Humanik keeps every turn in one shape, whatever thinks
+it. A harness keeps speaking to its model the way it was built to. Neither side has
+to learn the other's format, so changing the model a harness uses never touches
+Humanik, and adding a harness never touches its model.
+
+## The Humanik edge: one shape, three adapters
+
+Inside Humanik, every reply is a message in the shape of the
+[Anthropic Messages API](https://docs.anthropic.com/en/api/messages): a list of
+content blocks, where text is a `text` block, a tool call is a `tool_use` block,
+and a tool's result goes back as a `tool_result` block. Humanik uses this shape
+whichever model or machine does the thinking. An adapter's only job is to turn
+what one kind of program emits into that shape. Why the blocks matter (a tool runs
+only from a `tool_use` block, and the turn goes on only while there is one) is on
+[Why the loop reads blocks, not text](/docs/nova/framework/tool-calls-and-formats#why-the-loop-reads-blocks-not-text).
+
+When humanikd connects, it tells Humanik Cloud which run mode the machine serves,
+as one value: `ollama`, `claude-cli` or `openclaw`. Humanik picks the adapter from
+that value. A machine serves one run mode, so there is never a choice to make per
+turn.
+
+The three adapters differ only in **how the program emits its turn**:
+
+| Run mode | Program | How it emits | What the adapter does |
+| --- | --- | --- | --- |
+| `claude-cli` | Claude Code | One JSON object per line. Each `assistant` line already carries a whole message in the Anthropic shape | **Passes it through.** Almost nothing to translate |
+| `openclaw` | OpenClaw (experimental) | Bare pieces of text while it works, then one final message in the Anthropic shape | **Accumulates.** It streams the pieces, then takes the final message as the reply |
+| `ollama` | Ollama ([Tether Model](/docs/devices/run-modes#ollama)) | Fragments of a chat reply, one JSON object per line | **Rebuilds.** It assembles an Anthropic-shaped message that the model never sent |
+
+Ollama is not a harness: it answers model calls and runs no loop of its own. It is
+in the table because it reaches Humanik through the same adapter step.
+
+One line of each, as the program emits it (shortened):
+
+```jsonc
+// Claude Code: a whole message, already in the shape
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","name":"crm_list_contacts","input":{}}],"stop_reason":"tool_use"}}
+
+// OpenClaw: a piece of text, then later one final message
+{"type":"event","event":"agent","payload":{"stream":"assistant","data":{"delta":"Looking at"}}}
+
+// Ollama: a fragment of a reply
+{"message":{"role":"assistant","content":"Look"},"done":false}
+```
+
+humanikd does not translate any of this. It starts the program, reads its output
+line by line, and sends each line to Humanik Cloud unchanged. The adapter runs in
+Humanik Cloud, so a change to an adapter needs no update on your machine.
+
+### What this means for another harness
+
+A harness Humanik does not support yet differs from these three mainly in how it
+emits events. One may stream tool calls in a different format, as many
+OpenAI-style programs do; another may send whole messages like Claude Code. The
+target never changes: the same Anthropic-shaped message. So supporting a new
+harness means writing one adapter with one of these strategies, or a small new one,
+not building a new system.
+
+## The provider edge: the harness speaks its own API
+
+The harness calls its model itself, in its own format. Humanik is not on this path.
+
+Claude Code speaks only the Anthropic Messages API. To think on a model other than
+its default, Claude Code needs an **Anthropic-compatible endpoint**: a service that
+accepts the same requests at a different address, such as OpenRouter's. You set
+that in the Claude Code setup on the machine, and the walk-through is
+[Connecting a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers).
+
+Two things follow:
+
+- **The model picked in Humanik is not used.** On Tether Runtime, the harness on the
+  machine decides the model, through its own settings
+  ([Claude Code › Model](/docs/devices/frameworks/claude-code#model)).
+- **The adapter does not change.** Pointing Claude Code at another model changes
+  only the provider edge. Claude Code still emits the same events, so Humanik reads
+  them the same way.
+
+## How tools reach a harness
+
+A harness gets tools in one of two ways, and humanikd can add a third kind.
+
+| Way | How it works | Today |
+| --- | --- | --- |
+| **Humanik's tools, over MCP** | humanikd serves the turn's Humanik tools as an MCP server named `hos`. The harness calls them like its own; each call runs in Humanik Cloud | Claude Code. See [Tool calls](/docs/devices/tool-calls) |
+| **The harness's own tools** | The harness brings its tools and runs them itself | OpenClaw, which gets no Humanik tools today |
+| **Tools that run on the machine** | humanikd adds an MCP server that runs on your machine to one job | [browser-use](/docs/devices/browser-use), when its switch is on |
+
+The first and third both use [MCP](/docs/plugins/mcp), the open standard agent
+programs use to find and call tools. That is why they are not tied to one harness:
+any harness that can use an MCP server could get them. The
+[tool ceiling](/docs/devices/frameworks/claude-code#the-tool-ceiling) on the
+machine still decides which of them a job may call.
+
+## Adding a harness
+
+Adding a harness is work we do, not a setting you change. It takes these parts,
+in this order:
+
+1. **The run mode value.** Humanik learns the new value first. A machine that
+   sends a value Humanik does not know yet is treated as an Ollama machine, so the
+   value comes before any machine sends it.
+2. **The adapter.** One of the strategies above, chosen by how the harness emits
+   its turn.
+3. **The job runner in humanikd.** How to start the harness for a turn, hand it
+   the prompt and the Humanik tools, and read its output.
+4. **Its setup.** A tab under [Frameworks](/docs/devices/frameworks) in the app,
+   and its checks in `humanikd verify`.
+
+Nothing else changes. The run, the history, the secrets, the permission checks and
+[Cloud Hands](/docs/devices/cloud-hands) are Humanik's, the same for every harness.
+
+## What is not guaranteed
+
+- **One harness is supported.** Claude Code is the only harness with Humanik's
+  tools today. OpenClaw is experimental and is offered only when humanikd's
+  experimental setting is on.
+- **Each harness keeps its own limits.** Its model, its context size and its own
+  tools are its own; Humanik does not add to them or check them.
+- **A harness's output format can change.** The adapters follow the formats of the
+  versions humanikd starts. A harness update that changes its output needs an
+  adapter change on Humanik's side.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Run modes"
+    href="/docs/devices/run-modes"
+    description="Which program a machine serves, and how to switch."
+  />
+  <Card
+    title="Tool calls"
+    href="/docs/devices/tool-calls"
+    description="How a harness calls Humanik's tools through the bridge."
+  />
+  <Card
+    title="Let jobs use your browser"
+    href="/docs/devices/browser"
+    description="The two browser engines, and which to choose."
+  />
+</Cards>

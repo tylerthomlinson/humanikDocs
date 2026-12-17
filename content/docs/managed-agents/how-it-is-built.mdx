@@ -25,7 +25,7 @@ the split keeps secrets out of reach is on [Security](/docs/managed-agents/secur
 
 | Part | What it does | What it holds |
 | --- | --- | --- |
-| **Agent loop** | Runs the Humanik Nova Framework: builds the prompt, calls the model, runs the tools the model picks, and repeats until the turn is done | The prompt, the conversation, and one run's session token. No model key and no plugin secret |
+| **Agent loop** | Runs the [Humanik Nova Framework](/docs/nova/framework): builds the prompt, calls the model, runs the tools the model picks, and repeats until the turn is done | The prompt, the conversation, and one run's session token. No model key and no plugin secret |
 | **LLM gateway** | Sends every model call, and adds the model key as the request leaves | The platform's model keys, and your own model key for the length of one run |
 | **Tool run layer** | Runs each plugin call in a fresh process that takes one call and exits | One plugin call's secrets, for that one call |
 | **Humanik API** | Opens each run, runs every Humanik tool, and checks every call against the huma's roles | Our own credentials, the huma's vault and your permission rules |
@@ -76,7 +76,7 @@ is going applies from the next run.
 
 | Kind | What it is | Where it runs |
 | --- | --- | --- |
-| **The framework's own tools** | Asking you a question, and posting a file into the chat | In the agent loop |
+| **The framework's own tools** | 13 for a huma: loading a skill, reading and saving memory, listing and applying protocols, opening and posting files, a to-do list, asking you a question, and summarizing. See [Tools](/docs/nova/framework/tools) | In the agent loop. Anything they save goes through the Humanik API |
 | **Humanik tools** | Workspace tools from the huma's native skills: contacts, chats, documents, workflows and more | On the Humanik API, checked against the huma's roles |
 | **Plugin tools** | The huma's own [plugins](/docs/plugins), one call at a time | In the tool run layer, each call in a fresh process |
 | **Web search** | Searching the web | Through the managed agents service. Offered when the huma's model is a Claude model; left out when its model runs through OpenRouter |
@@ -127,7 +127,7 @@ agent loop ◀── result, secret values removed ◀┘  then exits
 ```
 
 1. **The plugin tools are added by the managed agents service itself,** not by
-   the Humanik API, so a `tools/call` for one never leaves the service. The HTTP
+   the Humanik API, so a call to one never leaves the service. The HTTP
    MCP hop above is skipped.
 2. **The tool run layer starts a runner child process for the call.** Its
    environment is built from nothing: a short list of plain values such as the

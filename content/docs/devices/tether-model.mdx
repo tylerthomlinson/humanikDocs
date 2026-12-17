@@ -1,0 +1,83 @@
+---
+title: Tether Model
+description: "Your machine answers model calls with a local model in Ollama. Humanik Cloud runs the turn and every tool. What it does, how a call works, and when to choose it."
+---
+
+**Tether Model** (`tether`, mode `model`) lets a local model on your machine answer
+a huma's or Nova's model calls, while Humanik Cloud runs everything else: the turn,
+every tool and every secret. Your machine is used as a model, nothing more. This
+page explains what the machine does, how one call travels, when to choose it over
+[Tether Runtime](/docs/devices/tether-runtime), and where to set it up.
+
+A machine is a Tether Model machine when its [run mode](/docs/devices/run-modes) is
+**Ollama**.
+
+## What the machine does, and what it does not
+
+| | On a Tether Model machine |
+| --- | --- |
+| **Program** | [Ollama](https://ollama.com), which you run yourself. humanikd connects to it and does not start or manage it |
+| **Answers** | One model call at a time: the conversation so far, and the reply |
+| **Gets the tool list** | Yes. Humanik builds it in Ollama's own format, so the model can ask for a tool |
+| **Runs tools** | No. Every tool runs in Humanik Cloud, where the huma runs |
+| **Files, commands, connectors on the machine** | None. A model runs nothing itself |
+| **Picks the model** | You do, in Humanik: on the huma's **Thinks with** page, or in Nova's model picker |
+| **Costs** | $0 for each call the machine answers. See [What Tether costs](/docs/devices/billing) |
+
+**Why it is built this way.** A local model is good at answering and has nothing it
+can safely act with. Keeping every tool in Humanik Cloud means the machine never
+needs a credential, and a huma behaves the same whichever model answers it.
+
+## How one call travels
+
+1. **Humanik Cloud runs the turn**, as it does for any model.
+2. **It sends one model call to your machine**: the conversation and the tool list,
+   in the format of Ollama's `/api/chat`.
+3. **humanikd passes it to Ollama** on your machine, and streams Ollama's reply
+   back unchanged.
+4. **Humanik turns the reply into its own message shape** (the
+   [adapter](/docs/devices/harnesses#the-humanik-edge-one-shape-three-adapters)
+   for Ollama). If the model asked for a tool, Humanik Cloud runs it, with the
+   huma's credentials, and sends the next call with the result.
+5. **The turn ends** when the model answers without asking for a tool.
+
+Your machine sees the conversation and the tool names. It never sees a credential
+or a tool's secret. See [Tools your machine does not hold](/docs/devices/office-tools).
+
+## When to choose it
+
+**Choose Tether Model when** you want a model you run yourself to answer: for cost,
+for privacy of the conversation, or to use hardware you already have. Nothing on
+the machine can act, so it is the smaller decision.
+
+**Choose [Tether Runtime](/docs/devices/tether-runtime) when** the huma should also
+work on that computer (read files, run commands, use a browser), or you want an
+agent program such as Claude Code to run the whole turn.
+
+## Setting it up
+
+1. Install Ollama, start it, and pull the models you want to offer.
+2. Set the machine's run mode to **Ollama**: in the Humanik app under
+   **This machine › Run mode**, or in `config.yaml`
+   ([Run modes › Ollama](/docs/devices/run-modes#ollama)). The app lists the
+   models under **Models**.
+3. Pick the machine and a model on the huma's **Thinks with** page, or in Nova's
+   model picker. The full order is on [Set up a machine](/docs/devices/setup).
+
+## What is not guaranteed
+
+- **One call has 120 seconds.** A slow model or a long conversation can run out of
+  time. See [Limits and fixes](/docs/devices/limits).
+- **A small model may not use tools well.** The tool list reaches it, but whether
+  it asks for the right tool is up to the model.
+- **The machine must be on.** When it cannot answer, a run with a person waiting
+  fails, and a scheduled run moves to the huma's fallback model. See
+  [When the machine cannot answer](/docs/devices/fallback).
+
+## Next steps
+
+<Cards>
+  <Card title="Set up a machine" href="/docs/devices/setup" description="From a new computer to a huma that thinks with it." />
+  <Card title="Tether Runtime" href="/docs/devices/tether-runtime" description="When the machine should run the whole turn." />
+  <Card title="Tools your machine does not hold" href="/docs/devices/office-tools" description="Why every credentialed tool runs in Humanik Cloud." />
+</Cards>

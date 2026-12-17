@@ -1,0 +1,127 @@
+---
+title: Tool calls and model formats
+description: "The one shape a tool call has inside the Nova Framework, how the loop reads it, and exactly what each model provider receives: Anthropic directly, OpenRouter, Ollama on your machine, and Claude Code on your machine."
+---
+
+Inside the Humanik Nova Framework, every tool and every tool call has one shape:
+Anthropic's. Each model provider speaks its own format, so at the edge the Nova
+Framework translates to that provider's format and back. This page shows the
+internal shape, how the loop reads it, and exactly what each destination receives,
+with a link to each provider's own documentation.
+
+Where the tools come from is on [Tools](/docs/nova/framework/tools). The same idea
+for an agent program on your machine, which brings its own format, is on
+[Harnesses and adapters](/docs/devices/harnesses).
+
+## The one internal shape
+
+The Nova Framework stores tools, calls and results in the shape of the
+[Anthropic Messages API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works),
+whatever model answers.
+
+| Part | Shape |
+| --- | --- |
+| **A tool** | `{ "name", "description", "input_schema" }`, where `input_schema` is a JSON Schema for the inputs |
+| **A tool call**, in the model's reply | A `tool_use` content block: `{ "type": "tool_use", "id", "name", "input" }`, with `input` an object |
+| **A result**, sent back | A `tool_result` content block in the next user message: `{ "type": "tool_result", "tool_use_id", "content", "is_error" }` |
+| **Why the reply stopped** | `stop_reason`: `tool_use` when it asked for tools, `end_turn` when it is done |
+
+**Why one shape.** The loop, the tool checks, the history and the saved
+conversation are written once, against one format. Adding a model provider means
+writing one translator for its edge, not changing the loop.
+
+## How the loop reads a reply
+
+1. **Text blocks** are the visible answer, streamed as they arrive.
+2. **Each `tool_use` block** is one call. The loop runs them in the order they
+   appear, one after another.
+3. **Each result** becomes a `tool_result` block with the call's `id`, all in one
+   user message, in the same order.
+4. **No `tool_use` block** means the turn is done.
+
+A worked example with both messages is on
+[One turn, pass by pass](/docs/nova/framework/loop#a-worked-example).
+
+## Why the loop reads blocks, not text
+
+Every decision in a turn is made from the **type of each block**, never from what
+the text says. That is what makes the Anthropic shape the contract every
+translator has to meet.
+
+- **A tool runs only from a `tool_use` block.** The loop never looks for a call in
+  the model's text. A model that writes something that looks like a tool call in
+  its answer, or a web page that contains one, runs nothing.
+- **Whether the turn goes on is a fact, not a guess.** A reply with a `tool_use`
+  block gets another pass; a reply without one ends the turn. Nothing depends on
+  how the model phrased its answer.
+- **Text and calls come apart cleanly.** One reply can hold a line of text and
+  several calls. The text is shown to the person; each call is run; neither is
+  mistaken for the other.
+- **Each result finds its call.** Every `tool_use` block has an `id`, and its
+  `tool_result` carries the same id. When a reply asks for three tools, the model
+  gets each result matched to the call that asked for it.
+- **Inputs are an object, checked against a schema.** `input` is a JSON object
+  that the tool checks against its `input_schema`. A translator that receives the
+  inputs as a string, as OpenRouter sends them, turns them into that object first.
+- **The conversation reads the same whoever wrote it.** The history is kept in
+  this shape. A turn that falls back from your machine to a platform model part way
+  through, or a huma whose model you change, continues the same conversation with
+  every earlier call and result still readable.
+
+So a new model provider or a new [harness](/docs/devices/harnesses) is supported
+once its translator turns what it emits into these blocks, with the right types,
+ids and inputs. If a translator gets a block wrong, the loop cannot tell a tool
+call from text, and the turn breaks. Everything after the translator stays the
+same.
+
+## What each destination receives
+
+The model route decides the destination for each pass: your own Anthropic key goes
+to Anthropic directly; your own OpenRouter key, or no key of your own, goes to
+OpenRouter; a machine of yours goes through [Tether](/docs/devices).
+
+| Destination | When | Endpoint and format | Tools as | Calls come back as | Results go back as |
+| --- | --- | --- | --- | --- | --- |
+| **Anthropic, directly** | The model is on [your own Anthropic key](/docs/models/your-own-key) | Messages API, `https://api.anthropic.com/v1/messages`. The internal shape, unchanged | The internal shape | `tool_use` blocks | `tool_result` blocks |
+| **OpenRouter** | The platform's models, and [your own OpenRouter key](/docs/models/your-own-key). Every model, Claude included | OpenRouter's OpenAI-style [chat completions](https://openrouter.ai/docs/features/tool-calling), `https://openrouter.ai/api/v1/chat/completions` | `{ "type": "function", "function": { "name", "description", "parameters" } }` | `tool_calls` on the assistant message, with `arguments` a JSON **string** | `{ "role": "tool", "tool_call_id", "content" }` |
+| **Ollama on your machine** ([Tether Model](/docs/devices/tether-model)) | The model is on a machine in Ollama run mode | [Ollama's `/api/chat`](https://docs.ollama.com/capabilities/tool-calling), built by the Nova Framework and passed to Ollama unchanged by humanikd | Function tools, as for OpenRouter | `message.tool_calls`, with `arguments` an **object** | `{ "role": "tool", "content" }` |
+| **Claude Code on your machine** ([Tether Runtime](/docs/devices/tether-runtime)) | The machine runs Claude Code | No model call from Humanik. The turn carries the tool list in the internal shape | MCP tools, served to Claude Code by humanikd over stdio ([Cloud Hands](/docs/devices/cloud-hands)) | MCP `tools/call`, sent back to the Nova Framework | The MCP result |
+
+**Web search is left out on every route but the first.** It is a tool Anthropic
+runs on its own side, with no input schema, so it cannot be sent as a function tool
+or bridged. Claude Code on your machine has its own web search.
+
+**The two `arguments` differ.** OpenRouter sends a tool's inputs as a JSON string,
+and Ollama as an object. The Nova Framework parses or reads each into the internal
+`input` object, so a tool never sees the difference.
+
+### The Humanik tools have one more hop: MCP
+
+Between the Nova Framework and the Humanik API, a Humanik tool is an
+[MCP tool](https://modelcontextprotocol.io/specification/2026-07-28/server/tools):
+listed with `tools/list` and called with `tools/call` over MCP's Streamable HTTP
+transport. That hop is the same whatever model asked for the call. What the model
+receives is decided by its destination, in the table above.
+
+## OpenRouter's two endpoints
+
+OpenRouter also offers an
+[Anthropic-compatible endpoint](https://openrouter.ai/docs/api/api-reference/anthropic-messages/create-a-message),
+which accepts the internal shape as it is. The Nova Framework does not use it
+today: every model on OpenRouter, a Claude model included, is called on the
+OpenAI-style endpoint in the table above.
+
+## What is not guaranteed
+
+- **A model can return a call that does not fit the schema.** The tool checks its
+  inputs and returns an error, which the model reads on the next pass.
+- **Providers change their formats.** The translators follow the formats in the
+  linked provider docs. A provider change needs a change on Humanik's side.
+
+## Next steps
+
+<Cards>
+  <Card title="Tools" href="/docs/nova/framework/tools" description="The three sources of a turn's tools, and how each call is checked." />
+  <Card title="Harnesses and adapters" href="/docs/devices/harnesses" description="The same translation for an agent program on your machine." />
+  <Card title="Models" href="/docs/models" description="Which models a huma and Nova can think with, and who pays." />
+</Cards>

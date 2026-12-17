@@ -1,0 +1,73 @@
+---
+title: Runs and sessions
+description: "Each Nova Framework turn is one run: the record it leaves, the session token that lets it act, how that token is renewed, and everything that ends a run."
+---
+
+Each turn of the Humanik Nova Framework is one **run**. A run has its own record,
+its own session token, and one ending. This page covers what a run records, how its
+session token works, and every way a run ends. The security reasons behind the
+token are on [Security](/docs/managed-agents/security).
+
+## What a run records
+
+| Recorded | When | Where you see it |
+| --- | --- | --- |
+| **The run** | When it starts, and when it ends with its status | The huma's state: **Working now**, then **Ready**, **Waiting on you** or **Has an error** |
+| **Each message and tool call** | As the turn goes | The chat, as it happens |
+| **Model use** | Once, when the run ends: every pass of the turn together | Billing usage. See [Billing and fallback](/docs/managed-agents/billing-and-fallback) |
+| **The turn's conversation** | When the run ends | The chat history the next turn reads. See [Context](/docs/nova/framework/context) |
+| **Cards it left open** | When the run ends | The chat, waiting for you. See [Approvals and cards](/docs/managed-agents/approvals-and-cards) |
+
+## The session token
+
+When a run starts, the Humanik API issues a **session token** for that run only. It
+says which run this is and who it acts for: the huma, or for Nova the person who
+sent the message. It carries no permissions of its own. Every tool call is still
+checked against the roles of whoever the run acts for, at the time of the call.
+
+| | |
+| --- | --- |
+| **Lasts** | 15 minutes |
+| **Renewed** | Automatically, two thirds of the way through its life, for as long as the run is live, up to 2 hours |
+| **Checked** | Before every pass and every tool call |
+| **Used on its own** | Refused. Every request must also carry the managed agents service's signature |
+| **On renewal** | The Humanik API checks that the run may go on: for a huma, that it still exists, is not archived and still runs on managed agents |
+
+**Why a short token that is renewed.** Removing access should stop a run quickly.
+A 15-minute token that must be renewed means a run that has lost its right to
+continue stops within 15 minutes, without the Humanik API having to reach into the
+run.
+
+**A renewal lost on the network is retried** for up to 30 seconds. After that the
+run is stopped rather than risk the token being reused.
+
+## What ends a run
+
+| Ending | Status | What you see |
+| --- | --- | --- |
+| The model answered | Completed | The reply |
+| 10 passes reached | Completed, with a summary | A summary of what it did and what is left |
+| Stopped by someone | Cancelled | Any part of the reply that was written |
+| Balance or budget | Stopped | The chat says why |
+| Run time limit reached | Failed | The deadline, in the message |
+| The session token was refused | Failed | The reason, for example that the huma no longer runs on managed agents |
+| Anything else failed | Failed | The reason in the chat. A huma shows **Has an error** for 24 hours |
+
+The full list, with the run route's status codes, is on
+[One turn](/docs/managed-agents/one-turn#how-a-turn-can-end).
+
+## What is not guaranteed
+
+- **A run is not resumed.** A run cut short when Humanik replaces a server is not
+  picked up again. Send the message again.
+- **Removing access is not instant.** A run that is already going stops when its
+  token is next renewed, within 15 minutes. Tool calls are checked on every call in
+  the meantime.
+
+## Next steps
+
+<Cards>
+  <Card title="Security" href="/docs/managed-agents/security" description="Why secrets and the agent's choices are never in one place." />
+  <Card title="One turn" href="/docs/managed-agents/one-turn" description="A turn on managed agents, with the run route and its status codes." />
+  <Card title="How the Nova Framework works" href="/docs/nova/framework" description="Back to the overview." />
+</Cards>

@@ -55,7 +55,8 @@ window on instructions the huma does not need.
 Instead the huma sees the **name and description** of every skill it has, and
 reads the **body** of one only when a task matches it. On managed agents, each
 run carries the name and summary of every skill that is on, and the huma reads
-a body with its skill tools. On an office, the skills are written to the office
+a body with the [Humanik Nova Framework](/docs/nova/framework)'s own `useSkill` tool, which fetches it
+from the Humanik API (a native skill's body comes from Humanik's MCP server). On an office, the skills are written to the office
 in the shape its framework reads.
 
 **Write a description that says what the skill does and when to use it.**
@@ -125,7 +126,7 @@ Not every native skill works in every workplace:
 
 | Native skill | What it gives the huma | Managed agents | An office |
 | --- | --- | --- | --- |
-| `skills`, `protocols` | Read its skills; list its protocols and apply one | Yes | Yes |
+| `skills`, `protocols` | Read its skills; list its protocols and apply one. On managed agents, through the Nova Framework's own tools | Yes | Yes |
 | `plugins` | Call its plugins | Yes | Yes |
 | `group-chats` | Take part in HumaChat channels | Yes | Yes |
 | `data-plane` | Query and manage the databases it is allocated | Yes | Yes |

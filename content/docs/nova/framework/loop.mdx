@@ -1,0 +1,123 @@
+---
+title: One turn, pass by pass
+description: "A worked example of one Nova Framework turn: one message, two passes, the tool call in between, and every way a turn can end."
+---
+
+A **turn** is one message and everything the Humanik Nova Framework does to answer
+it. A turn is made of **passes**: one model call, and the tools that call asked
+for. This page follows one message through two passes, then lists what is checked
+on every pass and every way a turn ends. The overview is on
+[How the Nova Framework works](/docs/nova/framework). The same turn from the
+managed agents service's side, with the run route and its status codes, is on
+[One turn](/docs/managed-agents/one-turn).
+
+## A worked example
+
+A huma that handles customer requests gets this message in HumaChat:
+
+> Find Dana Lee in the CRM and tell me when we last spoke.
+
+### Before the first pass
+
+The Nova Framework builds the prompt and the tool list **once for the turn**: the
+huma's identity, mind and memory index, the conversation so far, and the message.
+The tool list holds the Humanik tools the huma's roles allow, the Nova Framework's
+own tools, and the huma's plugin tools. See [Context](/docs/nova/framework/context)
+and [Tools](/docs/nova/framework/tools).
+
+### Pass 1: the model asks for a tool
+
+The model is called with the prompt, the conversation and the tool list. It
+answers with a short line of text and one tool call (shortened here):
+
+```json
+{
+  "role": "assistant",
+  "content": [
+    { "type": "text", "text": "Looking Dana up." },
+    { "type": "tool_use", "id": "toolu_01", "name": "crm_list_contacts",
+      "input": { "query": "Dana Lee" } }
+  ],
+  "stop_reason": "tool_use"
+}
+```
+
+The reply stopped because it asked for a tool, so the turn is not done. The Nova
+Framework runs `crm_list_contacts` on the Humanik API, which checks it against
+the huma's roles, and adds the result to the conversation as a `tool_result` block
+with the same id:
+
+```json
+{
+  "role": "user",
+  "content": [
+    { "type": "tool_result", "tool_use_id": "toolu_01",
+      "content": "1 contact: Dana Lee, last message 2026-12-02 (email)" }
+  ]
+}
+```
+
+This is the [Anthropic Messages](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works)
+shape, which the Nova Framework uses inside for every model. What a model on
+another provider actually receives is on
+[Tool calls and model formats](/docs/nova/framework/tool-calls-and-formats).
+
+### Pass 2: the model answers
+
+The model is called again with the conversation, now holding the result. It
+answers with text and no tool call:
+
+```json
+{
+  "role": "assistant",
+  "content": [{ "type": "text", "text": "You last spoke with Dana Lee on 2 December, by email." }],
+  "stop_reason": "end_turn"
+}
+```
+
+No tool call means the turn is done. That text is the reply, and it is posted in
+the thread as the huma.
+
+## What happens on every pass
+
+| Step | What it does | If it fails |
+| --- | --- | --- |
+| **The run is still allowed** | The run's session token must still be good | The turn stops, failed, with the reason. See [Runs and sessions](/docs/nova/framework/runs) |
+| **The run was not stopped** | A stop ends the turn before the next call | The turn ends as cancelled |
+| **Billing check** | Your balance and budgets, before every model call | The turn stops, and the chat says why. See [Billing and fallback](/docs/managed-agents/billing-and-fallback) |
+| **The model call** | The prompt, the passes so far and the tools | See [Limits](/docs/managed-agents/limits) |
+| **The tools, in order** | Each call the model listed, one after another, never at once | A failed tool does not end the turn: its error goes back to the model as the result |
+
+**Tools run in the order the model listed them, not in parallel.** A model that
+asks for two tools in one reply gets both results before the next pass, and the
+second call can rely on the first having run.
+
+## How a turn ends
+
+| Ending | Why | What you see |
+| --- | --- | --- |
+| **Answered** | A reply with no tool call (`stop_reason` `end_turn`) | The reply |
+| **10 passes reached** | The model kept asking for tools | It is called once more with no tools, to sum up what it did and what is left. That summary is the reply |
+| **Stopped** | Someone stopped the run | Any part of the reply that was written |
+| **Out of balance or budget** | The billing check said stop | The chat says why |
+| **Run time limit** | A huma's run deadline, 600 seconds by default | The run fails with the deadline in the message |
+| **Something failed** | The model, the session or the context could not recover | The reason, in the chat |
+
+**One turn per chat.** A chat has at most one turn at a time. A message sent while
+a turn is running waits, or is refused, depending on where it was sent. See
+[One turn](/docs/managed-agents/one-turn#what-the-run-route-answers).
+
+## What is not guaranteed
+
+- **A turn is not resumed.** A turn cut short when Humanik replaces a server is not
+  picked up again. Send the message again.
+- **Passes are not free.** Each pass is a model call, billed as model use. A turn
+  that uses many tools costs more than one that answers at once.
+
+## Next steps
+
+<Cards>
+  <Card title="Tools" href="/docs/nova/framework/tools" description="Where the tools come from, and how each call is checked." />
+  <Card title="Tool calls and model formats" href="/docs/nova/framework/tool-calls-and-formats" description="What each model provider receives." />
+  <Card title="Context" href="/docs/nova/framework/context" description="What the prompt holds, and what happens when it gets too long." />
+</Cards>

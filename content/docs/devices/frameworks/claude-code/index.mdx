@@ -1,12 +1,16 @@
 ---
 title: Claude Code
-description: Which setup jobs use, your account and connectors, the tool ceiling, the browser, and the model.
+description: Which setup jobs use, your account and connectors, the tool ceiling, the two browser engines, and the model.
 ---
 
 This page covers **Frameworks › Claude Code** in the app: everything that is
 yours to set once this machine is in [Claude Code run mode](/docs/devices/run-modes#claude-code).
 Nothing here changes what kind of machine this is; it changes what the agent on
 it can see and do.
+
+Claude Code is the first harness Humanik supports: the agent program that runs
+the turn on your machine. How Humanik reads its output, and what another harness
+would need, is on [Harnesses and adapters](/docs/devices/harnesses).
 
 ## Which Claude Code setup jobs use
 
@@ -73,12 +77,18 @@ turning it on for a machine other people can send work to.
 
 ## The browser
 
-Letting jobs drive your actual Chrome is not another MCP server but a different kind
-of capability entirely, with its own switch and its own page:
-[Let jobs use your browser](/docs/devices/browser).
+Letting jobs drive your actual Chrome is a different kind of capability from
+every other tool, with its own page:
+[Let jobs use your browser](/docs/devices/browser). There are two engines, each
+with its own switch under **Browser**, and both can be on:
 
-Browsers belong to your Claude account, not to a computer, so humanikd links
-browser jobs to the Chrome on this computer. It proves which Chrome that is by
+| Engine | Needs | Page |
+| --- | --- | --- |
+| **Claude in Chrome** | A Claude plan, and the Claude extension in Chrome | [Let jobs use your browser](/docs/devices/claude-in-chrome) |
+| **browser-use** | Any sign-in, including a Console key or a [third-party provider](/docs/devices/frameworks/claude-code/third-party-providers) | [browser-use](/docs/devices/browser-use) |
+
+With Claude in Chrome, browsers belong to your Claude account, not to a computer,
+so humanikd links browser jobs to the Chrome on this computer. It proves which Chrome that is by
 having each candidate open a page only this computer can serve, and checks the
 link again when it starts and reconnects:
 [Connecting this computer's Chrome](/docs/devices/frameworks/claude-code/browser-connection).

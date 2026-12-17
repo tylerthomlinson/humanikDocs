@@ -80,7 +80,7 @@ A draft skill can also be turned into a protocol with **Promote draft**. See
 
 | Where the protocol is | What the huma sees |
 | --- | --- |
-| Any run on managed agents | Every active protocol is listed in the run with its name, description and priority. The huma reads and applies one when it fits |
+| Any run on managed agents | Every active protocol is listed in the run with its name, description and priority. The huma reads and applies one when it fits, with `listMyProtocols` and `applyProtocol`: [Humanik Nova Framework](/docs/nova/framework) tools that run in the managed agents service and read through the Humanik API |
 | On an office: attached to an AI subscription, or to a **Prompt Office** step in a [workflow](/docs/workflows) | The protocol is put in front of that turn, before the work. Several are ordered by priority, and the huma is told to follow the higher one when they conflict |
 | Applied by the huma itself, when you ask it to or it decides to | In force for the rest of that conversation |
 | Any other turn on an office, such as an ordinary chat message | Listed with the huma's skills by name and description. The huma may read it or may not |

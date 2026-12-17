@@ -1,0 +1,92 @@
+---
+title: Tether Runtime
+description: "An agent program on your machine, the harness, runs the whole turn. It works on your computer inside your ceiling, and every Humanik tool call comes back to Humanik Cloud. What it is, the parts, and where to read next."
+---
+
+**Tether Runtime** (`tether`, mode `runtime`) lets an agent program on your machine
+run a huma's or Nova's whole turn: it reads the message, works on your computer,
+calls Humanik's tools, and answers. That program is called the **harness**. Claude
+Code is the harness Humanik supports today. This page explains what the machine
+does, the parts that make it work, when to choose it over
+[Tether Model](/docs/devices/tether-model), and which page covers each part.
+
+A machine is a Tether Runtime machine when its [run mode](/docs/devices/run-modes)
+is **Claude Code**, or OpenClaw, which is experimental.
+
+<ExplainerVideo
+  src="/videos/humanik-tether-runtime-explainer.mp4"
+  poster="/videos/humanik-tether-runtime-explainer.jpg"
+  title="Humanik Tether Runtime, explained"
+  caption="Tether Runtime in under five minutes: the harness and the adapter, the two edges every turn crosses, the three ways an adapter reads a harness's output, Nova on your machine, the tools that stay on your machine, and how a harness is added. Claude Code, OpenClaw, Ollama, Anthropic and MCP are named only to describe the technology. Everything in it is on these pages."
+/>
+
+## What the machine does, and what it does not
+
+| | On a Tether Runtime machine |
+| --- | --- |
+| **Program** | A harness: Claude Code, which you install and sign in to yourself |
+| **Runs** | The whole turn, with as many steps and tool calls as it needs |
+| **Works on your computer** | Yes: files, commands, your own connectors, and a browser if you turn one on, all inside the [tool ceiling](/docs/devices/frameworks/claude-code#the-tool-ceiling) you set |
+| **Runs Humanik's tools** | No. It calls them, and each call runs in Humanik Cloud: [Cloud Hands](/docs/devices/cloud-hands) |
+| **Holds a credential** | Only its own sign-in. The huma's secrets stay in Humanik Cloud |
+| **Picks the model** | The harness, through its own settings on the machine. The model picked in Humanik is not used |
+| **Costs** | $0 for the turn on Humanik. Claude Code bills your Claude plan or key. See [What Tether costs](/docs/devices/billing) |
+
+## The parts
+
+A Tether Runtime turn has four parts, and each has its own page.
+
+| Part | What it does | Read |
+| --- | --- | --- |
+| **The harness** | The agent program that runs the turn on your machine | [Claude Code](/docs/devices/frameworks/claude-code), [OpenClaw](/docs/devices/frameworks/openclaw) |
+| **The adapter** | Turns the harness's output into one Humanik reply. One per harness, in Humanik Cloud | [Harnesses and adapters](/docs/devices/harnesses) |
+| **Cloud Hands** | Gives the harness Humanik's tools over MCP and runs each call in Humanik Cloud | [Cloud Hands](/docs/devices/cloud-hands), [How a tool call travels](/docs/devices/tool-calls) |
+| **Tools on the machine** | What the harness may use on your computer: its built-in tools, your connectors, and a browser engine | [Tool ceiling](/docs/devices/frameworks/claude-code#the-tool-ceiling), [Let jobs use your browser](/docs/devices/browser) |
+
+**Why it is built this way.** Your machine is a good place to think and to work on
+your own files. It is not a good place to keep a company's credentials. So the
+harness runs the turn on your machine, and every call that needs a credential goes
+back to Humanik Cloud, where it is checked and run.
+
+## When to choose it
+
+**Choose Tether Runtime when** the huma should work on that computer: read and
+change files, run commands, use your own connectors, or drive your Chrome. Or when
+you already pay for an agent program and want it to do the thinking.
+
+**Choose [Tether Model](/docs/devices/tether-model) when** you only want a local
+model to answer, and nothing on the machine should act.
+
+**Widening the ceiling is your decision.** The default ceiling is read-only. Every
+tool you add is something a remote job can do on this computer. See
+[What your machine holds](/docs/devices/trust).
+
+## Setting it up
+
+1. Install Claude Code and sign in, on the computer that will run the turns.
+2. Set the machine's run mode to **Claude Code**: in the Humanik app under
+   **This machine › Run mode**, or in `config.yaml`
+   ([Run modes › Claude Code](/docs/devices/run-modes#claude-code)).
+3. Set up the harness under **Frameworks › Claude Code**: which setup jobs use,
+   the tool ceiling, a browser engine, and the model
+   ([Claude Code](/docs/devices/frameworks/claude-code)).
+4. Pick the machine on the huma's **Thinks with** page, or in Nova's model picker.
+   The full order is on [Set up a machine](/docs/devices/setup).
+
+## What is not guaranteed
+
+- **One turn has a time limit.** By default 2 hours, or the huma's run time limit.
+  See [Limits and fixes](/docs/devices/limits).
+- **The harness keeps the conversation.** Only the newest message is sent each
+  turn, so a message that never reached the machine is not in its session.
+- **OpenClaw gets no Humanik tools.** It runs the turn with only its own tools.
+- **The machine must be on.** See
+  [When the machine cannot answer](/docs/devices/fallback).
+
+## Next steps
+
+<Cards>
+  <Card title="Harnesses and adapters" href="/docs/devices/harnesses" description="How a turn reaches the harness, and how its answer comes back." />
+  <Card title="Cloud Hands" href="/docs/devices/cloud-hands" description="How the harness uses Humanik's tools without holding a secret." />
+  <Card title="Claude Code" href="/docs/devices/frameworks/claude-code" description="Set up the harness: setup, ceiling, browser and model." />
+</Cards>

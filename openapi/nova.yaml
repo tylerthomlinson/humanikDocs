@@ -5,8 +5,8 @@ info:
   version: v1
   summary: The assistant that operates the platform on your behalf.
   description: |
-    Nova is our agent framework, and the assistant inside your console and
-    workspaces. You talk to it, and it operates HumanikOS: coordinating offices,
+    Nova is the assistant inside your console and workspaces. It runs on the
+    [Humanik Nova Framework](/docs/nova/framework). You talk to it, and it operates HumanikOS: coordinating offices,
     sending work to humi, reading how a system is configured,
     authoring automations, and administering identity and access.
 

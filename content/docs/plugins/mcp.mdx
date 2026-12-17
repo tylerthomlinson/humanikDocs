@@ -7,7 +7,9 @@ description: How a huma's plugin tools reach it in each workplace, where MCP is 
 A huma's tools reach it as a list the model can choose from: a name, a description and a JSON
 Schema for the arguments of each one. In several places that list is served over the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP), the open standard for giving an
-agent tools. This page says what MCP is, where HumanikOS uses it and over which transport, where it
+agent tools. On managed agents only Humanik's own tools come over MCP: the
+[Humanik Nova Framework](/docs/nova/framework) adds its own tools and the plugin tools to the list itself
+([Tools](/docs/nova/framework/tools)). This page says what MCP is, where HumanikOS uses it and over which transport, where it
 does not, and what is not built. What a tool is, and the loop it runs in, is on
 [How a huma uses tools](/docs/humi/tools).
 
@@ -50,7 +52,7 @@ MCP carries its messages over one of two transports:
 
 | Kind of tool | Where it comes from |
 | --- | --- |
-| Tools Humanik ships | Contacts and conversations, calendars, files, schedules, reading its own skills, and the rest the huma's roles allow |
+| Tools Humanik ships | Contacts and conversations, calendars, files, schedules, and the rest the huma's roles allow. On managed agents a huma reads its skills with the Nova Framework's own `useSkill` tool, and the body of a native skill comes from Humanik's MCP server as a resource |
 | Your plugin endpoints | Each endpoint a plugin declares and turns on becomes its own named tool, with the parameters you described. See [Creating a plugin](/docs/plugins/creating) |
 | `hos_plugin_request` | One general tool that calls one of the huma's plugins with a method and a path. It covers endpoints nobody declared. See [Calling a plugin](/docs/plugins/calling) |
 

@@ -7,8 +7,9 @@ humanikd ties every browser job to the Chrome on the computer the job runs on, s
 a job on your laptop never acts in a Chrome on your other computer. This page
 explains why that needs a check at all, how humanikd finds and proves which
 Chrome is on this computer, when it checks again, how the link can repair itself,
-what you see in each case, and what it does not do. Turning the browser on, and what a browser job can reach, is
-on [Let jobs use your browser](/docs/devices/browser).
+what you see in each case, and what it does not do. Turning the browser on is
+on [Claude in Chrome](/docs/devices/claude-in-chrome), and what a browser job can
+reach is on [Let jobs use your browser](/docs/devices/browser).
 
 ## Why the browser needs connecting
 
@@ -25,7 +26,7 @@ other computer's Chrome, signed in as you there.
 
 The link is one saved choice: the browser jobs on this computer use. Every browser
 job is then held to it by a check that Claude Code runs before each browser
-action (see [What happens in a job](/docs/devices/browser#what-happens-in-a-job)).
+action (see [What happens in a job](/docs/devices/claude-in-chrome#what-happens-in-a-job)).
 The link is only as good as the choice, so humanikd does not guess it.
 
 ## How humanikd finds this computer's Chrome
@@ -264,16 +265,17 @@ is on another computer, so do not go back to an older version with such a link.
 - **A check opens a tab.** On start and reconnect, a verified link opens one tab on
   this computer at most every 10 minutes. Linking, and checking a link that is not
   verified yet, open a tab in each candidate, including on your other computers.
-- **The link covers which browser, not what a job does there.** Sites, logins and
-  shared tabs are covered on [Let jobs use your browser](/docs/devices/browser).
+- **The link covers which browser, not what a job does there.** Sites and logins
+  are covered on [Claude in Chrome](/docs/devices/claude-in-chrome), and shared
+  tabs on [Let jobs use your browser](/docs/devices/browser#one-browser-many-jobs).
 
 ## Next steps
 
 <Cards>
   <Card
-    title="Let jobs use your browser"
-    href="/docs/devices/browser"
-    description="Turning the browser on, what it can reach, and how each job is held to the linked Chrome."
+    title="Claude in Chrome"
+    href="/docs/devices/claude-in-chrome"
+    description="Turning it on, what it can reach, and how each job is held to the linked Chrome."
   />
   <Card
     title="Claude Code"

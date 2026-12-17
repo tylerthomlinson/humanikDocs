@@ -42,14 +42,20 @@ run mode moves the *thinking* onto your hardware. Only Claude Code can also
 it is an agent rather than a model answering in text. See
 [Tools your machine does not hold](/docs/devices/office-tools) for what that
 split means for a job, and [Set up a machine](/docs/devices/setup) for choosing
-the machine for a huma.
+the machine for a huma. How Humanik reads each program's output, through an
+adapter per run mode, is on [Harnesses and adapters](/docs/devices/harnesses).
 
 ## Ollama
 
 **Thinking only.** The machine connects to a local Ollama (or Ollama-compatible)
-server, receives a conversation, and returns text. There is no tool list, no
-working directory, and no connectors, because a model has nothing to apply them
-to.
+server, receives a conversation, and returns the model's reply. The model does get
+the huma's tool list: Humanik builds it in Ollama's own format (the `tools` field
+of Ollama's `/api/chat`), and the model answers with the calls it wants
+(`message.tool_calls`). Humanik Cloud runs every call and sends the next request
+with the results. humanikd only passes the request to Ollama and streams Ollama's
+reply back unchanged ([what each model receives](/docs/nova/framework/tool-calls-and-formats)). There is no working directory and there are no connectors on
+the machine, because a model runs nothing itself
+([Tools your machine does not hold](/docs/devices/office-tools)).
 
 ```yaml
 backend:

@@ -1,0 +1,127 @@
+---
+title: How the Nova Framework works
+description: "The agent loop Humanik built and runs: models that think, tools that act, and a loop between them. What one turn does, what it can reach, where it runs, and how it compares with the other agent programs a huma can use."
+---
+
+The **Humanik Nova Framework** is the agent loop Humanik built and runs for Nova and
+for every huma on [managed agents](/docs/managed-agents). It gives a model a
+conversation and a list of tools, runs each tool the model asks for, and repeats
+until the model answers. This page explains the loop, what a turn can reach, where
+the Nova Framework runs, and how it compares with the other agent programs a huma
+can use. The pages after it go through one turn pass by pass, the tools, the
+formats each model receives, the context, and runs.
+
+<ExplainerVideo
+  src="/videos/humanik-nova-framework-explainer.mp4"
+  poster="/videos/humanik-nova-framework-explainer.jpg"
+  title="The Humanik Nova Framework, explained"
+  caption="The Nova Framework in under six minutes: the loop, where tools come from, the one message shape inside, why the loop reads blocks and not text, the translators for each provider, context, and how it compares with the other agent programs. Anthropic, OpenRouter, Ollama, MCP and Claude Code are named only to describe the technology. Everything in it is on these pages."
+/>
+
+## The loop in five steps
+
+```
+ ┌──────────────────────────────────────────────────────────────┐
+ │ 1. Build the prompt and the tool list (once per turn)        │
+ └──────────────────────────────────────────────────────────────┘
+          │
+          ▼
+ ┌──────────────────────────────────────────────────────────────┐
+ │ 2. Call the model                                            │◀──┐
+ └──────────────────────────────────────────────────────────────┘   │
+          │ answer with no tool call ─▶ 5. the turn ends            │
+          ▼                                                         │
+ ┌──────────────────────────────────────────────────────────────┐   │
+ │ 3. Run each tool the model asked for, in the order it listed │   │
+ └──────────────────────────────────────────────────────────────┘   │
+          │                                                         │
+          ▼                                                         │
+ ┌──────────────────────────────────────────────────────────────┐   │
+ │ 4. Add the results to the conversation                       │───┘
+ └──────────────────────────────────────────────────────────────┘
+```
+
+1. **Build the prompt and the tool list.** Once per turn: who the agent is, what it
+   knows, the conversation so far, and every tool it may use.
+2. **Call the model.** One request, which the model answers with text, with one or
+   more tool calls, or both.
+3. **Run each tool** the model asked for, one after another in the order it listed
+   them, each where it belongs: in the Nova Framework itself, on the Humanik API, or
+   in a fresh process for a plugin.
+4. **Add the results** to the conversation and go back to step 2. Each time round
+   is one **pass**.
+5. **The turn ends** when the model answers with no tool call. After 10 passes it
+   is asked once more, with no tools, to sum up what it did and what is left.
+
+The detail of each pass, with a worked example, is on
+[One turn, pass by pass](/docs/nova/framework/loop).
+
+## Models think, tools act
+
+The model never acts. It reads the conversation and the tool list, and answers with
+text or with the name of a tool and its inputs. The Nova Framework does the rest:
+it checks the call, runs the tool, and gives the model the result.
+
+That split is why the Nova Framework can use different models without changing
+what a turn can do. The model is chosen on a huma's **Thinks with** page or in
+Nova's model picker, and the Nova Framework speaks to each model in that model's own
+format. See [Tool calls and model formats](/docs/nova/framework/tool-calls-and-formats).
+
+## What a turn can reach
+
+| Kind of tool | Examples | Where it runs |
+| --- | --- | --- |
+| **Humanik tools** | Contacts, chats, documents, workflows, schedules | On the Humanik API, checked against the permissions of whoever the run acts for |
+| **The Nova Framework's own tools** | Loading a skill, reading and writing memory, a to-do list, asking you a question | In the Nova Framework, with every save going through the Humanik API |
+| **Plugin tools** (a huma only) | The huma's own [plugins](/docs/plugins) | In a fresh process for each call, with only that plugin's secrets |
+| **Web search** | Searching the web | At the model provider, on a Claude model reached directly |
+
+Which tools a turn gets, and how each call is checked, is on
+[Tools](/docs/nova/framework/tools).
+
+## Where it runs
+
+The Nova Framework runs in the managed agents service, in Humanik Cloud.
+
+| Who | What runs on the Nova Framework | Acts as |
+| --- | --- | --- |
+| **Nova** | Every chat turn | The person who sent the message, with that person's own permissions |
+| **A huma on managed agents** | Every turn | The huma, with its own service account's roles |
+
+When a huma or Nova **thinks with a machine of yours** through
+[Tether](/docs/devices), the Nova Framework still runs the turn. On
+[Tether Model](/docs/devices/tether-model) the model call goes to your machine. On
+[Tether Runtime](/docs/devices/tether-runtime) Claude Code on your machine runs the
+turn's thinking, and each Humanik tool call it makes comes back to the Nova
+Framework to run.
+
+## Three agent programs, side by side
+
+A huma can be run by three kinds of agent program. Each fits a different place.
+
+| | **Humanik Nova Framework** | **An office's framework** | **An agent with its own loop on a machine** |
+| --- | --- | --- | --- |
+| **Program** | Built by Humanik | OpenClaw. Experimental | Claude Code |
+| **Runs in** | The managed agents service, Humanik Cloud | The huma's [office](/docs/workplaces/offices), a computer of its own in Humanik Cloud | Your machine, through [Tether Runtime](/docs/devices/tether-runtime) |
+| **Who runs the loop** | The Nova Framework | OpenClaw | Claude Code |
+| **The model** | Any model Humanik offers, chosen in Humanik | Chosen in Humanik | Set on the machine. The model picked in Humanik is not used |
+| **Humanik's tools** | Called directly | Over MCP from the office's tool server | Over MCP through humanikd's bridge ([Cloud Hands](/docs/devices/cloud-hands)) |
+| **A computer of its own** | No | Yes | Your machine, inside the ceiling you set |
+| **Read more** | This section | [Inside an office](/docs/cloud/inside-an-office) | [Harnesses and adapters](/docs/devices/harnesses) |
+
+## What is not guaranteed
+
+- **The model can pick the wrong tool.** The Nova Framework checks every call
+  against permissions, but it does not judge whether a call was a good idea.
+  Actions that need your approval wait for it: see
+  [What Nova asks you to approve](/docs/nova/approvals).
+- **A turn has limits.** 10 passes, a run time limit, and your balance and
+  budgets. See [Limits](/docs/managed-agents/limits).
+
+## Next steps
+
+<Cards>
+  <Card title="One turn, pass by pass" href="/docs/nova/framework/loop" description="A worked example: one message, two passes, and how a turn ends." />
+  <Card title="Tools" href="/docs/nova/framework/tools" description="Where a turn's tools come from, and how each call is checked." />
+  <Card title="Tool calls and model formats" href="/docs/nova/framework/tool-calls-and-formats" description="The one shape inside the Nova Framework, and what each model receives." />
+</Cards>

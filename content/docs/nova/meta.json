@@ -2,11 +2,19 @@
   "title": "Nova",
   "root": true,
   "pages": [
+    "---Using Nova---",
     "index",
     "employees",
     "approvals",
     "texting",
     "scheduled-tasks",
-    "changing-access"
+    "changing-access",
+    "---The Nova Framework---",
+    "framework/index",
+    "framework/loop",
+    "framework/tools",
+    "framework/tool-calls-and-formats",
+    "framework/context",
+    "framework/runs"
   ]
 }

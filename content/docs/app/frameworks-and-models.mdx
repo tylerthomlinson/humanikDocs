@@ -3,8 +3,8 @@ title: Frameworks and models
 description: "The Humanik app's Frameworks and Models areas: setting up Claude Code, OpenClaw and Ollama on this computer, and linking this computer's Chrome for browser jobs."
 ---
 
-**Frameworks** and **Models** are where the Humanik app sets up the program that
-does the work on this computer. [Run mode](/docs/app/this-machine#run-mode)
+**Frameworks** and **Models**, under **Runs here** in the app's side menu, are
+where the Humanik app sets up the program that does the work on this computer. [Run mode](/docs/app/this-machine#run-mode)
 chooses which program every job goes to. These areas set that program up once it
 is chosen.
 
@@ -14,8 +14,8 @@ covers it in full. What each run mode does is on
 
 ## Frameworks
 
-**Frameworks** holds Claude Code and OpenClaw, the agent programs that can run
-whole jobs here, with a tab for each. The one this computer does not run is
+**Frameworks** holds Claude Code and OpenClaw, the harnesses that can run whole
+turns here ([Tether Runtime](/docs/devices/tether-runtime)), with a tab for each. The one this computer does not run is
 greyed, and **Change run mode** opens **This machine › Run mode**.
 
 | Tab | Sets up | Full page |
@@ -24,21 +24,23 @@ greyed, and **Change run mode** opens **This machine › Run mode**.
 | **Frameworks › OpenClaw** | The tool ceiling, which folders the sandbox can see, and the model it runs | [OpenClaw](/docs/devices/frameworks/openclaw) |
 
 What both have in common, and routing through a third-party provider, is on
-[Frameworks](/docs/devices/frameworks).
+[Set up a harness](/docs/devices/frameworks).
 
 ## Models
 
-**Models** holds Ollama, a model on this computer that answers with text. A
-computer in Ollama run mode is a Tether Model machine: it answers model calls
-only, and Humanik Cloud runs the huma's tools. See
-[Run modes](/docs/devices/run-modes).
+**Models** holds Ollama, a local model on this computer. A computer in Ollama run
+mode is a Tether Model machine: it answers model calls only, and Humanik Cloud runs
+the huma's tools. See [Tether Model](/docs/devices/tether-model).
 
 ## Link this computer's Chrome
 
-Claude Code jobs can use the Chrome on this computer. In
-**Frameworks › Claude Code**, under **Browser (Claude in Chrome)**:
+Claude Code jobs can use the Chrome on this computer, with one of two engines,
+Claude in Chrome or [browser-use](/docs/devices/browser-use). Both are under
+**Frameworks › Claude Code › Browser**, with a side-by-side comparison; which to
+choose is on [Let jobs use your browser](/docs/devices/browser#two-engines).
+For Claude in Chrome:
 
-1. Turn on **Let jobs use Chrome**, then press **Save and restart** at the bottom
+1. Turn on **Use Claude in Chrome**, then press **Save and restart** at the bottom
    of the page.
 2. Press **Link this computer's Chrome**, so jobs use only the Chrome on this
    computer. humanikd checks which browser is here, and the link shows
@@ -51,7 +53,11 @@ browser. Until this computer's Chrome is linked, browser jobs on this computer a
 refused. How the check works is on
 [Connecting this computer's Chrome](/docs/devices/frameworks/claude-code/browser-connection). What Chrome needs first, the config lines the switch writes, and the
 terminal commands that do the same are on
-[Let jobs use your browser](/docs/devices/browser#link-this-computers-chrome).
+[Let jobs use your browser](/docs/devices/claude-in-chrome#link-this-computers-chrome).
+
+For browser-use, turn on **Use browser-use**, press **Save and restart**, then
+**Connect to Chrome** and click **Allow** in Chrome. Its steps, and the **What to
+do now** box when it cannot connect, are on [browser-use](/docs/devices/browser-use).
 
 ## Next steps
 

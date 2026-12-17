@@ -1,0 +1,93 @@
+---
+title: Tools
+description: "Where a Nova Framework turn's tools come from (Humanik tools over MCP, the framework's own tools, and a huma's plugin tools), how the list is made, how each call is checked, and what the model gets back."
+---
+
+Every tool a Humanik Nova Framework turn can use comes from one of three sources,
+and each source runs its calls in a different place. This page covers the three
+sources, how the list for one turn is made, how each call is checked, and what the
+model gets back. The path one call takes on managed agents, hop by hop, is on
+[How it is built](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs).
+
+## Three sources
+
+| Source | What it holds | How the Nova Framework reaches it | Where a call runs |
+| --- | --- | --- | --- |
+| **Humanik tools** | Workspace tools from native skills: contacts, chats, documents, workflows, schedules and more | Humanik's own MCP server, named `hos`, on the Humanik API: `tools/list` once per turn, then one `tools/call` per call | On the Humanik API |
+| **The Nova Framework's own tools** | Working tools for the turn itself: loading a skill, memory, a to-do list, asking you something | Built into the Nova Framework. No MCP | In the Nova Framework. Anything it saves goes through the Humanik API |
+| **Plugin tools** (a huma only) | The huma's [plugins](/docs/plugins): each plugin's declared tools, and `hos_plugin_request` for its other endpoints | Made by the Nova Framework from the huma's plugin records. No MCP | In a fresh process for each call, with only that plugin's secrets |
+
+Web search is a fourth kind: a tool the model provider runs itself. It is offered
+only when the model is a Claude model reached directly, and left out on other
+routes. See [Tool calls and model formats](/docs/nova/framework/tool-calls-and-formats).
+
+**Only the Humanik tools use MCP.** The Nova Framework's own tools and the plugin
+tools are added to the model's list by the Nova Framework itself, so a call to one
+never leaves the managed agents service on the way to running.
+
+## The Nova Framework's own tools
+
+| Tool | A huma | Nova | What it does |
+| --- | --- | --- | --- |
+| `useSkill` | Yes | Yes | Loads a skill's full text for the rest of the turn. See [Skills](/docs/humi/skills) |
+| `readMemory`, `writeMemory` | Yes, when memory is on | No | Read or save one memory file. See [Memory and files](/docs/humi/memory-and-files) |
+| `listMyProtocols`, `applyProtocol` | Yes | No | List the huma's protocols, and load one's rules for the rest of the turn. See [Protocols](/docs/humi/protocols) |
+| `getAttachment`, `postFiles` | Yes | No | Open a file from this conversation again, or post files into it |
+| `createToDoList`, `addToDoItem`, `updateToDoItem`, `readToDoList` | Yes | Yes | A to-do list for this turn |
+| `requestUserAction` | Yes | Yes | Ask the person a question, as a card. See [Approvals and cards](/docs/managed-agents/approvals-and-cards) |
+| `forceSummarize` | Yes | Yes | Summarize the conversation now, to free room. See [Context](/docs/nova/framework/context) |
+| Canvas and plan tools | No | Yes | Nova's canvas and multi-step plans |
+
+A huma has 13 of these tools. Every one runs in the Nova Framework, and every one
+that saves something saves it through the Humanik API, which checks the run's
+identity on each call.
+
+## The list for one turn
+
+The list is made **once, at the start of the turn**, and kept for every pass.
+
+1. **The Nova Framework's own tools** come first.
+2. **The Humanik tools** come from the `hos` MCP server. The Humanik API builds the
+   list for this run: a huma gets only the tools its native skills turn on and its
+   roles allow, and Nova gets the tools the person's own permissions allow. A tool
+   that is not allowed is not listed, so the model never picks it.
+3. **A huma's plugin tools** are added from its active plugins.
+4. **Web search** is added where the model can use it.
+
+A change made during a turn, such as a new plugin or a changed role, applies from
+the next turn. Permissions are still checked again on every call.
+
+## How each call is checked
+
+| Kind | Checked by | Against | When the check says no |
+| --- | --- | --- | --- |
+| **Humanik tool** | The Humanik API | The roles of whoever the run acts for, read at the time of the call | The call is refused, and the refusal is the result |
+| **A call that needs approval** | The Humanik API | Your approval rules | It is held as a card, and the run waits for you. See [What Nova asks you to approve](/docs/nova/approvals) |
+| **The Nova Framework's own tool** | The Humanik API, for anything it reads or saves | The run's identity | The call fails, and the error is the result |
+| **Plugin tool** | The Nova Framework | That the plugin belongs to this huma | The call fails, and the error is the result |
+
+The run's session token is checked before every pass and every call. A run whose
+token is refused stops. See [Runs and sessions](/docs/nova/framework/runs).
+
+## What the model gets back
+
+- **A result**, as text or images, in a `tool_result` block that names the call it
+  answers.
+- **An error**, in the same block, marked as an error. A failed tool does not end
+  the turn: the model reads the error and decides what to do next.
+- **A plugin result has its secrets removed.** Every secret value of 6 characters or
+  more is taken out of the result before the model sees it. See
+  [Security](/docs/managed-agents/security#one-plugin-call-step-by-step).
+- **A very long result can be cut** when the conversation nears the model's limit.
+  See [Context](/docs/nova/framework/context).
+
+A tool the model names that is not on this turn's list fails with
+`unknown tool: <name>. It is not available in this run.`
+
+## Next steps
+
+<Cards>
+  <Card title="Tool calls and model formats" href="/docs/nova/framework/tool-calls-and-formats" description="The shape of a tool call inside the Nova Framework, and at each model provider." />
+  <Card title="How a huma uses tools" href="/docs/humi/tools" description="Tools from a huma's side: skills, plugins and what it may use." />
+  <Card title="Security" href="/docs/managed-agents/security" description="Why secrets and the agent's choices are never in one place." />
+</Cards>

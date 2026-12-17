@@ -74,13 +74,15 @@ with a real authenticated call before saying it works.
 
 The agent program that runs a huma is a replaceable part. An office runs
 OpenClaw, an open source project we track rather than own, and managed agents
-run the Humanik Nova Framework. The model a huma thinks with is a separate
+run the [Humanik Nova Framework](/docs/nova/framework). The model a huma thinks with is a separate
 choice, made per huma, and it can run on our account, on your own vendor
 account, or on hardware you own with no vendor involved at all.
 
 What you connect is stored as data and compiled into whatever format the huma's
 runtime reads, so the same huma, with the same plugins, runs on managed agents
-or on an office.
+or on an office. A machine of yours can also run the whole turn in an agent
+program there, such as Claude Code, through
+[Tether Runtime](/docs/devices/harnesses).
 
 <Cards>
   <Card title="Humi" href="/docs/humi" description="What a huma is, and what belongs to it wherever it runs." />

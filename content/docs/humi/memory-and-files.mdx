@@ -63,7 +63,9 @@ delete them on the **Memory** tab.
 **How a huma on managed agents uses its memory.** Each run carries an index of
 its memory files and its main memory file, cut at 20,000 characters. Turning off **Memory search** in
 [Config](/docs/humi/thinks-with#config) leaves its memory out of each run. The
-files are kept either way.
+files are kept either way. The huma reads and saves files with `readMemory` and
+`writeMemory`, [Humanik Nova Framework](/docs/nova/framework) tools that run in the managed agents
+service and save through the Humanik API.
 
 **Put anything the huma must keep in its memory.** Memory belongs to the huma
 and goes with it. A note the huma left only in a file on an office's disk does

@@ -1,0 +1,97 @@
+---
+title: Context
+description: "What the Nova Framework puts in front of the model on each turn: the prompt, skills and protocols loaded on demand, memory, the conversation and its summaries, and what happens when it no longer fits the model's window."
+---
+
+**Context** is everything the model reads on a pass: the prompt, the conversation,
+the tool list and the results so far. The Humanik Nova Framework builds most of it
+once per turn and keeps it inside the model's window as a turn grows. This page
+covers what the prompt holds, what is loaded only when needed, how the conversation
+is kept, and what happens when it no longer fits.
+
+## The prompt, built once per turn
+
+The prompt is built **once, at the start of the turn**, and kept for every pass.
+Two short parts change per pass: the skills loaded so far, and a line for each tool
+call made so far in this turn.
+
+| In the prompt | A huma | Nova |
+| --- | --- | --- |
+| **Who it is** | Its name, job title and description, its soul and operating text | Nova's own instructions |
+| **What it knows** | Its memory index, up to 20,000 characters | Context about the workspace, read with the person's own permissions |
+| **Who is around** | Who it is talking to now | |
+| **What it can load** | Its active skills and protocols, by name and summary | The skills it may use, by name and summary |
+| **When it is** | Its time zone and the time there | |
+| **Earlier work** | The tool calls of earlier turns in this chat | The same |
+| **The conversation** | The summary, if there is one, then the recent messages | The same |
+
+What a huma brings to a run, and where you set each part, is on
+[How it is built](/docs/managed-agents/how-it-is-built#what-a-huma-brings-to-a-run).
+
+## Loaded only when needed
+
+Long text is not put in the prompt up front. The prompt lists it by name and
+summary, and the model loads what it needs with a tool.
+
+| What | Loaded with | Stays for |
+| --- | --- | --- |
+| A skill's full text | `useSkill` | The rest of the turn. See [Skills](/docs/humi/skills) |
+| A protocol's rules | `applyProtocol` | The rest of the turn. See [Protocols](/docs/humi/protocols) |
+| A memory file | `readMemory` | Its result, in this turn's conversation. See [Memory and files](/docs/humi/memory-and-files) |
+| A file from the conversation | `getAttachment` | Its result |
+
+**Why.** A huma can have many skills and protocols. Putting every one in every
+prompt would fill the window and cost more on every pass. Listing them keeps the
+prompt small, and the model loads the one it needs.
+
+## The conversation
+
+The conversation the model reads is the chat's **summary**, when there is one, and
+the messages after it. When a summary is made, the most recent 6 exchanges are kept
+word for word and everything before them goes into the summary.
+
+**When a summary is made.** After a turn completes, the Nova Framework compares the
+largest prompt the turn sent with a threshold:
+
+| Run | Summarizes when the prompt passes |
+| --- | --- |
+| **A huma** | 80% of its **Context** size (60% with **Compaction** set to safeguard). Both are on the huma's **Config** |
+| **Nova** | 70% of the model's window, and never more than 250,000 tokens |
+
+The chat shows "Summarizing" while it runs and "Conversation summarized" when it is
+saved. The model can also ask for a summary at any time with `forceSummarize`.
+
+**On Tether Runtime the machine keeps the conversation.** Claude Code on your
+machine holds its own session, and only the newest message is sent each turn, so
+the Nova Framework does not summarize those turns. See
+[Limits and fixes](/docs/devices/limits).
+
+## When it does not fit
+
+A turn that uses many tools can grow past the model's window. The Nova Framework
+makes room in two ways, and gives up cleanly when it cannot.
+
+| When | What happens |
+| --- | --- |
+| **The last request used more than 70% of the window** | Before the next call, each tool result over 24,000 characters is cut, keeping its start and its end |
+| **The model refuses a request as too long, on the first pass** | The chat is summarized and the conversation rebuilt from the summary, then the call is made again |
+| **The model refuses a request as too long, on a later pass** | Tool results are cut to 6,000 characters, and the prompt's list of this turn's tool calls shrinks to one short line each, then the call is made again |
+| **Still too long after 3 tries, or nothing left to cut** | The turn fails with the reason |
+
+A cut result is marked in the text the model reads, so it knows something was left
+out and can ask again with a narrower request.
+
+## What is not guaranteed
+
+- **A summary loses detail.** The recent exchanges are kept word for word; older
+  ones are only as good as the summary.
+- **Loaded skills do not carry over.** A skill or protocol loaded in one turn is
+  loaded again in the next turn when it is needed.
+
+## Next steps
+
+<Cards>
+  <Card title="Runs and sessions" href="/docs/nova/framework/runs" description="The run record, the session token, and what ends a run." />
+  <Card title="Skills" href="/docs/humi/skills" description="How a huma's skills are listed and loaded." />
+  <Card title="Limits" href="/docs/managed-agents/limits" description="The numbers that bound a turn on managed agents." />
+</Cards>

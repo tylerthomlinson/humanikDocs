@@ -14,6 +14,16 @@ for cost, a specific model, or centralized billing across a team.
   page can change that. Switch to a separate setup first if you have not already.
 </Callout>
 
+This changes only how Claude Code reaches its model. Claude Code speaks the
+Anthropic Messages API and nothing else, so the endpoint must accept that format:
+an **Anthropic-compatible endpoint**. Humanik is not on this path, and it reads
+Claude Code's output the same way whichever model answers. The two are separate
+edges of a turn: see [Harnesses and adapters](/docs/devices/harnesses#the-provider-edge-the-harness-speaks-its-own-api).
+
+**Claude in Chrome does not work on a setup routed this way**, because it needs a
+Claude plan sign-in. For a browser on such a setup, use
+[browser-use](/docs/devices/browser-use).
+
 The worked example below is OpenRouter, because it is the most common one. **The
 underlying concept is the same for any Anthropic-compatible gateway**. Read that
 provider's own Claude Code integration guide for its exact variable names rather
@@ -164,5 +174,10 @@ concept to look for, not a literal translation.
     title="Run modes"
     href="/docs/devices/run-modes"
     description="What Claude Code run mode is, and when to choose it."
+  />
+  <Card
+    title="Harnesses and adapters"
+    href="/docs/devices/harnesses"
+    description="The Humanik edge and the provider edge of a turn."
   />
 </Cards>

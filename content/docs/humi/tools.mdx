@@ -42,7 +42,10 @@ A tool has three parts.
 
 One tool call is three messages. These are the shapes the
 [Model Context Protocol](https://modelcontextprotocol.io/docs/concepts/tools) (MCP) defines, and
-they are what Humanik sends and receives. Only the stable core of each is shown here.
+they are what Humanik sends and receives wherever a tool travels over MCP. What the model itself
+receives depends on its provider: see
+[Tool calls and model formats](/docs/nova/framework/tool-calls-and-formats). Only the stable core of
+each is shown here.
 
 ### 1. The definition
 
@@ -115,8 +118,9 @@ choose another way. A refusal from Humanik's checks comes back the same way.
 A [plugin](/docs/plugins) tool's parameters carry two more facts: where each value goes in the
 request to your software (`path`, `query`, `header` or `body`), and an optional default taken from
 the plugin's [settings](/docs/plugins/settings). Both stay on Humanik's side. The agent sees an
-ordinary MCP tool, a parameter with a default says so in its description, and Humanik fills the
-value in when the huma leaves it out.
+ordinary tool: on managed agents it is added to the model's tool list and each call runs in a fresh
+process, and on a machine it reaches the agent over humanikd's MCP bridge. A parameter with a
+default says so in its description, and Humanik fills the value in when the huma leaves it out.
 
 ## The loop: list, call, result
 
@@ -124,7 +128,9 @@ value in when the huma leaves it out.
 
 <Step>
 **List.** The agent gets the list of tools it may use: a name, a description and a schema for
-each. On managed agents the list is made at the start of every turn, and a tool the huma's roles
+each. On managed agents the list has three sources: Humanik's tools over MCP, the
+[Humanik Nova Framework](/docs/nova/framework)'s own tools, and the huma's plugin tools
+([Tools](/docs/nova/framework/tools)). On managed agents the list is made at the start of every turn, and a tool the huma's roles
 do not allow is left out, so the model never sees it.
 </Step>
 

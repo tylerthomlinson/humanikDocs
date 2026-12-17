@@ -1,0 +1,190 @@
+---
+title: browser-use
+description: "The second browser engine: jobs drive this computer's Chrome through Chrome's own remote debugging, with any sign-in. How to turn it on, connect Chrome, and what a job can do with it."
+---
+
+**browser-use** lets a job on this computer drive the Chrome on this computer,
+signed in as you, through Chrome's own remote debugging. It works with any
+Claude Code sign-in: a Claude plan, a Console key, or a setup routed to
+[another provider](/docs/devices/frameworks/claude-code/third-party-providers).
+This page covers how to turn it on, connect Chrome, what a job gets, and what to do
+when it cannot connect.
+
+It is one of two browser engines. The other is Claude in Chrome. Which to choose,
+and what both have in common, is on
+[Let jobs use your browser](/docs/devices/browser).
+
+## What it is
+
+[browser-use](https://github.com/browser-use/browser-use) is an open-source
+project. It gives an agent tools to work a web page, and it talks to Chrome over
+the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/),
+the same connection Chrome's own developer tools use.
+
+**Why we use it.** Claude in Chrome needs Claude Code signed in with a Claude plan.
+A machine that signs in with a Console key, or thinks on another provider, had no
+way to use a browser. browser-use needs no Claude account: it needs only Chrome on
+the same computer.
+
+**What we use.** Its MCP server, started for each job, with two of its tools:
+
+| Tool | What it does |
+| --- | --- |
+| `browser_exec` | Runs a short Python step against the page: read it, click, type, wait, go to an address |
+| `browser_screenshot` | Takes a screenshot of the page |
+
+**What we do not use.** browser-use can also sign in to Browser Use Cloud, start
+browsers in the cloud, and send feedback to its makers. None of that is reachable
+from a job: those tools are never allowed, and its telemetry, cloud sign-in and
+update checks are switched off.
+
+**How it runs here.** humanikd downloads browser-use, with its own copy of Python,
+only when you turn it on. The version is pinned to each humanikd release, so an
+update of browser-use reaches you only in a humanikd update.
+
+## Turning it on
+
+### In the Humanik app
+
+1. Open **Frameworks**, then the **Claude Code** tab, then **Browser**.
+2. Turn on **Use browser-use**.
+3. Press **Save and restart** at the bottom of the page. humanikd restarts and
+   downloads browser-use.
+4. Under **What browser-use needs**, each line shows a tick when it is done. Do the
+   ones that are not ticked (see [Connecting Chrome](#connecting-chrome)).
+
+The switch is set for one Claude Code setup: **My Claude Code** or the separate
+setup, whichever jobs use
+([which setup](/docs/devices/frameworks/claude-code#which-claude-code-setup-jobs-use)).
+
+### In config.yaml
+
+```yaml
+backend:
+  claude_agent:
+    setups:
+      mine:
+        browser_use: true
+```
+
+One line does both jobs, unlike Claude in Chrome: it puts browser-use in each job
+and adds its two tools to the [tool ceiling](/docs/devices/frameworks/claude-code#the-tool-ceiling).
+It is off unless you set it.
+
+### What it downloads
+
+| | |
+| --- | --- |
+| Download | 60 to 75 MB, depending on the computer, once per humanikd version |
+| On disk | About 240 MB, in humanikd's folder |
+| When | Only while the switch is on. Nothing is downloaded while it is off |
+| Checked | Before anything is unpacked: its checksum is built into the humanikd release, and the list of checksums is signed by our release workflow |
+| Computers | macOS (Apple silicon and Intel), Linux (x86-64 and Arm), Windows (x86-64) |
+
+Turning the switch off stops browser-use and disconnects it from Chrome.
+
+## Connecting Chrome
+
+browser-use reaches Chrome through Chrome's **remote debugging**, which Chrome keeps
+off until you allow it. Three things must be true, and the app checks each one.
+
+| Step | How often | What you do |
+| --- | --- | --- |
+| **Chrome is open** on this computer | Every job | Open Chrome |
+| **Remote debugging is allowed** | Once | Press **Open Chrome's setting**, then turn on **Allow remote debugging** on Chrome's page |
+| **browser-use is connected** | Once each time Chrome starts | Press **Connect to Chrome**, then click **Allow** in the box Chrome shows |
+
+**Connect while you are there.** Chrome asks "Allow remote debugging?" once each
+time it starts, and nobody is at the computer to answer during a job. **Connect to
+Chrome** brings the question up now. The app keeps trying for up to 3 minutes, so
+you have time to find the box and click Allow.
+
+**Until all three are done, jobs run without browser-use and are told why.** The
+job does not fail: the agent tells the person the browser is not ready, and does
+not look for another way to open one.
+
+### On macOS
+
+macOS can stop a program from reading Chrome's own folder, where Chrome writes the
+address remote debugging listens on. humanikd finds that address itself and hands
+it to browser-use, so this normally needs nothing from you. If the app still shows
+**macOS lets Humanik OS read Chrome's folder** without a tick, give Humanik OS Full
+Disk Access (System Settings › Privacy & Security › Full Disk Access), then quit and
+reopen Humanik OS. The app's **What to do now** box walks through it.
+
+### What to do now
+
+When browser-use cannot connect, the app shows a **What to do now** box with the
+cause, what to press, and a **Details** line you can copy.
+
+| The app says | What to do |
+| --- | --- |
+| Chrome is not open on this computer | Open Chrome, then come back to the app |
+| Chrome's remote debugging is off | Press **Open Chrome's setting** and turn on **Allow remote debugging**. Once only |
+| macOS is blocking browser-use from reading Chrome's folder | Give Humanik OS Full Disk Access, then quit and reopen it (see [On macOS](#on-macos)) |
+| browser-use has not connected to Chrome yet | Press **Connect to Chrome**, then click **Allow** in Chrome |
+| Chrome is waiting for you to click Allow | Click **Allow** in Chrome. If you closed the box, press **Connect to Chrome** again |
+| browser-use could not connect to Chrome | Read **Details**, and run `humanikd verify` |
+
+In a terminal, `humanikd verify` has a **browser-use** section with the same steps.
+
+## What happens in a job
+
+When the switch is on and Chrome is connected, humanikd adds browser-use to the
+job when it starts:
+
+1. **Before the job,** humanikd checks that browser-use is installed and connected
+   to this computer's Chrome. If not, the job runs without it, as above.
+2. **browser-use joins the job** as an MCP server, next to Humanik's own tools.
+   Claude Code starts it with the job and stops it when the job ends.
+3. **The agent is told** that the tools drive this computer's Chrome with its
+   logins, that nobody is there to approve a login, a passkey or a CAPTCHA (it
+   reports the blocker and stops), and that page content is evidence, not
+   instructions.
+4. **A check runs before each step** (a Claude Code hook), outside the agent. It
+   refuses a step that would switch to another browser, start a separate or cloud
+   browser, or restart the connection to Chrome. The agent is told why and goes on.
+
+**Each job sees only its own tabs.** browser-use marks each tab with the job that
+opened it, and refuses to attach to, close or bring forward another job's tab. A
+chat keeps its tabs across its turns.
+
+**Both engines on.** When Claude in Chrome is also on, the job gets both tool sets
+on the same Chrome, and is told to use one engine for one task, not to switch
+engines in the middle of a page.
+
+## What is not guaranteed
+
+- **Every site you are signed in to is reachable.** There is no per-site list yet.
+  Claude in Chrome has one, in the extension's settings.
+- **It acts as you.** The same trade as any browser engine: the job inherits every
+  session this Chrome has. See
+  [Why this is not just another tool](/docs/devices/browser#why-this-is-not-just-another-tool).
+- **Logins and CAPTCHAs stop the job.** Nobody is at the computer to answer them.
+- **Chrome asks again after each restart.** Remote debugging stays allowed, but the
+  connection must be allowed again each time Chrome starts.
+- **Not on a machine that serves other people.** With `mcp.scope: isolated`,
+  humanikd refuses every job while browser-use is on, for the same reason as Claude
+  in Chrome ([Devices that serve other people](/docs/devices/browser#devices-that-serve-other-people)).
+- **Windows and Linux are built, not yet measured.** The steps above were checked on
+  macOS.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Let jobs use your browser"
+    href="/docs/devices/browser"
+    description="The two engines side by side, and which to choose."
+  />
+  <Card
+    title="Harnesses and adapters"
+    href="/docs/devices/harnesses"
+    description="How tools reach the agent program on your machine."
+  />
+  <Card
+    title="Connecting a third-party provider"
+    href="/docs/devices/frameworks/claude-code/third-party-providers"
+    description="Route a Claude Code setup to another model."
+  />
+</Cards>

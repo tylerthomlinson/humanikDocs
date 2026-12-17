@@ -1,11 +1,12 @@
 ---
-title: Frameworks
-description: "Setting up the program your machine's run mode uses: accounts, connectors, the browser, and routing it through a third-party provider."
+title: Set up a harness
+description: "Setting up the harness your machine runs (Frameworks in the app): accounts, connectors, the browser, and routing it through a third-party provider."
 ---
 
 [Run mode](/docs/devices/run-modes) decides **which** program every job on this
-machine goes to. **Frameworks** is where you set that program up, once it is
-chosen: signing it in, choosing what it may touch, and, if you want, pointing
+machine goes to. On [Tether Runtime](/docs/devices/tether-runtime) that program
+is a **harness**, and this is where you set it up, once it is chosen (the app
+calls this area **Frameworks**): signing it in, choosing what it may touch, and, if you want, pointing
 it at a different model or API endpoint than its own default.
 
 In the [Humanik app](/docs/app/frameworks-and-models) this is the **Frameworks** section, with its own tab per
@@ -14,13 +15,18 @@ program. The one this machine is not currently running is shown greyed, and
 
 | | Configures | App tab |
 | --- | --- | --- |
-| [Claude Code](/docs/devices/frameworks/claude-code) | Which Claude Code setup jobs use, your account and connectors, the tool ceiling, the browser, and routing through a third-party provider | **Frameworks › Claude Code** |
+| [Claude Code](/docs/devices/frameworks/claude-code) | Which Claude Code setup jobs use, your account and connectors, the tool ceiling, the two browser engines, and routing through a third-party provider | **Frameworks › Claude Code** |
 | [OpenClaw](/docs/devices/frameworks/openclaw) | The tool ceiling, which folders the sandbox can see, and the model it runs | **Frameworks › OpenClaw** |
 
 **OpenClaw is experimental, and gets no Humanik tools.** `humanikd setup` shows
 it only when `HUMANIKD_EXPERIMENTAL` is set. A turn it runs uses only its own
 local tools, with no [Cloud Hands](/docs/devices/cloud-hands), so a huma that
 needs Humanik's tools or its plugins on your machine needs Claude Code.
+
+Each program here is a **harness**: it runs the turn, and Humanik reads its output
+through an adapter made for it. Claude Code is the first harness with an adapter;
+the section is laid out so another can be added as its own tab. See
+[Harnesses and adapters](/docs/devices/harnesses).
 
 Ollama has no Frameworks page of its own. There is nothing to sign in to or
 configure beyond which models you have pulled, which lives on

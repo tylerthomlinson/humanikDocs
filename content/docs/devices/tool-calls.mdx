@@ -59,8 +59,9 @@ machine.
 
 | Kind of tool | Where it comes from |
 | --- | --- |
-| Tools Humanik ships | Contacts and conversations, calendars, files and namespaces, HumaChat, schedules, image generation, reading its own skills, and the rest of what the huma may use |
-| The huma's plugins | Called through Humanik's plugin tools, such as `hos_plugin_request`, which is given the plugin's id. See [Plugins](/docs/plugins) |
+| Tools Humanik ships | Contacts and conversations, calendars, files and namespaces, HumaChat, schedules, image generation, and the rest of what the huma may use |
+| The huma's plugins | Each endpoint a plugin declares, as its own tool, and `hos_plugin_request`, which is given the plugin's id, for the rest. See [Plugins](/docs/plugins) |
+| The Nova Framework's own tools | On managed agents and for Nova: loading a skill, memory, a to-do list and the rest of the [Humanik Nova Framework](/docs/nova/framework/tools)'s own tools. They run in the managed agents service |
 
 On your machine the agent sees each one as `mcp__hos__` followed by the tool's
 name, for example `mcp__hos__crm_list_contacts`. That prefix is Claude Code's
@@ -72,12 +73,18 @@ file or running a command inside your ceiling, so one turn can mix both.
 search, and tools that belong to an office's own agent program, such as its
 shell. They only work where they are.
 
+**Not from Humanik:** tools humanikd adds that run on the machine itself, such as
+[browser-use](/docs/devices/browser-use). They sit next to `hos` in the same job,
+but their calls never leave your machine. The ways tools reach a harness are
+compared on [Harnesses and adapters](/docs/devices/harnesses#how-tools-reach-a-harness).
+
 ## Every hop of one call
 
 One Humanik tool call goes up from Claude Code to the service that started the
 run, and its result comes back down the same way. The **service that started the
-run** is the managed agents service for a huma on managed agents, and the Humanik
-API for a huma on an office and for Nova.
+run** is the managed agents service for a huma on managed agents and for a Nova
+chat, and the Humanik API for a huma on an office and for Nova's texts and
+scheduled tasks.
 
 | # | From, to | Mechanism | What moves |
 | --- | --- | --- | --- |
@@ -224,8 +231,8 @@ both be true in one turn.
 
 | Service | Its job in a tool call |
 | --- | --- |
-| **Managed agents** (agent loop) | For a huma on managed agents: sends the turn to your machine, subscribes to its reply channel, receives each tool call, and runs it like any other call in the run |
-| **Humanik API** | Runs Humanik tools and checks the huma's roles. For a huma on an office, and for Nova, it is also the service that sends the turn and receives each call; for an office it picks the machine from the workspace's machines, attaches the office's tool list, and sends each call to the office |
+| **Managed agents** (agent loop) | For a huma on managed agents and a Nova chat: sends the turn to your machine, subscribes to its reply channel, receives each tool call, and runs it like any other call in the run |
+| **Humanik API** | Runs Humanik tools and checks the huma's roles. For a huma on an office, and for Nova's texts and scheduled tasks, it is also the service that sends the turn and receives each call; for an office it picks the machine from the workspace's machines, attaches the office's tool list, and sends each call to the office |
 | **Tool run layer** | For a huma on managed agents: runs each plugin call in its own runner child process, with the secret for that one call |
 | **Office** | For a huma on an office: holds its tools and credentials, and runs each call |
 | **Redis** | Carries work both ways. The turn and each tool result go down through a Stream kept for the gateway instance holding your connection. Everything coming up is published on a channel kept for that one turn |

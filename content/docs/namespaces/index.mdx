@@ -82,6 +82,12 @@ workflow, and a call from your own code all pass the same check. There is no
 path that skips it. How that works when Nova does the work for you is on
 [When Nova acts for you](/docs/access-control/acting-for-you).
 
+A huma can also write its own SQL, and only on namespaces allocated to it. Its
+statement runs as a database role made for that one namespace, so Postgres
+itself refuses every other namespace. See
+[How your data is kept apart](/docs/namespaces/isolation) and
+[Who can run SQL](/docs/namespaces/who-can-run-sql).
+
 ## Deleting a namespace
 
 Deleting a namespace deletes what is in it. The tables are dropped, the buckets
@@ -124,9 +130,24 @@ are removed, and the stored files are deleted with them.
     description="Query a namespace, test before you keep it, and what is refused."
   />
   <Card
+    title="How your data is kept apart"
+    href="/docs/namespaces/isolation"
+    description="Every namespace has its own database roles, so Postgres refuses the rest."
+  />
+  <Card
+    title="Who can run SQL"
+    href="/docs/namespaces/who-can-run-sql"
+    description="People, keys, humi, Nova and workflows, at read or read-write."
+  />
+  <Card
     title="Files"
     href="/docs/namespaces/files"
     description="Buckets, paths, folders, and finding a document by meaning."
+  />
+  <Card
+    title="How search by meaning works"
+    href="/docs/namespaces/files/how-search-works"
+    description="Embeddings for files and rows, the models, and the scores."
   />
   <Card
     title="Datasource actions"

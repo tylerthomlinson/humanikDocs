@@ -5,7 +5,10 @@ description: Query and change a namespace, test a statement before you keep it, 
 
 A namespace is backed by real Postgres tables, and you can write real SQL
 against them. There are three places to do it, and they all run the same
-statement through the same checks.
+statement through the same checks. Every statement runs as one of the
+namespace's own database roles, so Postgres refuses anything outside the
+namespace. How that works is on
+[How your data is kept apart](/docs/namespaces/isolation).
 
 | Where | For |
 | --- | --- |
@@ -62,10 +65,35 @@ RETURNING id, status, updated_at;
 Without it you get a count of rows affected and no detail. This catches people
 out on `INSERT` in particular, where `RETURNING id` is usually what you wanted.
 
+## Read and read-write
+
+Every statement runs at one of two levels. With `datasource:read` you can run a
+`SELECT`. With `datasource:manage` you can also `INSERT` and `UPDATE`. A
+`SELECT` always runs as the namespace's read role, so a query can never change
+a row. The SQL editor in the console is shown to people with
+`datasource:manage`; with `datasource:read`, run a `SELECT` through
+[the API](/docs/api-reference/namespaces/sql/runSql).
+
+A huma also needs the namespace allocated to it, and the allocation can hold it
+to read. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
+
+## Functions and time
+
+**Only ordinary functions.** Aggregates, text, number, date, JSON, array and
+window functions are allowed. A function that runs SQL of its own, reads server
+settings or reaches the server's files is refused, and so is any function named
+with a schema in front. The full list is on
+[Which functions are allowed](/docs/namespaces/isolation#which-functions-are-allowed).
+Casts, operators and `CASE` are always allowed.
+
+**8 seconds.** A statement still running after 8 seconds is cancelled and
+nothing it did is kept. Narrow the `WHERE`, add a `LIMIT`, or aggregate.
+
 ## What is refused, and why
 
 Three statements are blocked everywhere SQL runs in the platform. This is not
-configurable.
+configurable, and the database holds the same line: the namespace's roles have
+no right to delete or drop anything.
 
 | Refused | Why | Instead |
 | --- | --- | --- |
@@ -120,6 +148,11 @@ above. Build the schema in the editor, use it in the step.
 ## Next steps
 
 <Cards>
+  <Card
+    title="How your data is kept apart"
+    href="/docs/namespaces/isolation"
+    description="The namespace's roles, the path of a statement, and what Postgres refuses."
+  />
   <Card
     title="Transform on ingest"
     href="/docs/namespaces/transform"

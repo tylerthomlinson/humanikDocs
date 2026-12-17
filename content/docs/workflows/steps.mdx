@@ -189,7 +189,10 @@ Find Contact it has no setting to turn that off.
 This is the step for a question the other steps cannot answer. A lookup in a
 table you built yourself, a total across rows, a write into your own schema. It
 runs against one namespace that you pick on the step, and it can only reach
-tables in that namespace.
+tables in that namespace. A `SELECT` runs as the namespace's read role and a
+write as its read-write role, so Postgres refuses every other namespace. Anyone
+who may save the workflow can point the step at any namespace in the workspace.
+See [Who can run SQL](/docs/namespaces/who-can-run-sql#workflows-and-transforms).
 
 It splits the path when you turn on **Split the path on whether anything came
 back**, giving you Rows and No rows exits. Left off, it has one way out and you

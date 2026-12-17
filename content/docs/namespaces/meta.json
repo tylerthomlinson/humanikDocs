@@ -1,4 +1,14 @@
 {
   "title": "Namespaces",
-  "pages": ["index", "sources", "transform", "sql", "files", "editing-files"]
+  "pages": [
+    "index",
+    "sources",
+    "transform",
+    "sql",
+    "files",
+    "editing-files",
+    "---How it works---",
+    "isolation",
+    "who-can-run-sql"
+  ]
 }

@@ -149,7 +149,14 @@ the file. Asking for "the Acme renewal from last year" returns the document even
 when nobody remembers what it was called.
 
 This works because each file is described when it is uploaded, and the search
-matches against that description.
+matches against that description. The whole system, for files and for table
+rows, has its own pages:
+
+| Page | Covers |
+| --- | --- |
+| [How search by meaning works](/docs/namespaces/files/how-search-works) | What an embedding is, what is embedded for a file and for a row, the models, and how a score is worked out |
+| [Searching files by meaning](/docs/namespaces/files/searching-files) | The file setting, what a file goes through after upload, the search call and its answers |
+| [Searching rows by meaning](/docs/namespaces/files/searching-rows) | The row setting, which writes are embedded, the search call, and coverage |
 
 ### It has to be turned on for the namespace
 
@@ -210,6 +217,11 @@ None of these are reversible, and nothing is archived first.
 ## Next steps
 
 <Cards>
+  <Card
+    title="How search by meaning works"
+    href="/docs/namespaces/files/how-search-works"
+    description="Embeddings for files and rows, the models and the scores."
+  />
   <Card
     title="How a file is edited"
     href="/docs/namespaces/editing-files"

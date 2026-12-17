@@ -1,0 +1,177 @@
+---
+title: Searching files by meaning
+description: Turn file search on or off for a namespace, follow a file from upload to searchable, run a search over a bucket, and read every answer it can give.
+---
+
+Every file uploaded to a namespace with file search on is described and
+embedded in the background, so it can later be found from a description of what
+it is. File search is on by default.
+
+**The embedding model is OpenAI `text-embedding-3-large`**, at 1,536
+dimensions. What it embeds for a file is a description written by Claude, not
+the file's raw contents.
+
+This page covers the setting, what a file goes through after upload and how to
+tell when it is searchable, the search call, what it answers, and what to do
+when it finds nothing. How descriptions and embeddings work is on
+[How search by meaning works](/docs/namespaces/files/how-search-works).
+
+## The setting
+
+| Field on the namespace | Covers | Default |
+| --- | --- | --- |
+| `objectEmbeddingsEnabled` | Files in every bucket of the namespace | `true` |
+
+**API reference:** [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace)
+(`PATCH /namespaces/{namespaceId}`, needs `datasource:manage`). Send `true` to
+turn it on and `false` to turn it off:
+
+```bash
+curl -X PATCH "$HOS_API/namespaces/3f2a9c1e-6b7d-4e8f-a012-5c9d8e7f6a1b" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "objectEmbeddingsEnabled": false }'
+```
+
+Send a real boolean. A string such as `"false"` is ignored. The change applies
+to the next upload. Nova and humi have a tool to read the setting and none to
+change it, because turning it on is a spending decision. When search is off,
+they are told to point you to the namespace's settings.
+
+<Callout type="warn">
+  **Preparing a file spends platform credit**, once per file, when file search
+  is on. It is not covered by your own model key and is not counted against a
+  budget. Before loading a large number of files you will not search by
+  meaning, turn the setting off for that namespace.
+</Callout>
+
+## From upload to searchable
+
+An upload answers at once. The file is stored and can be listed and downloaded
+straight away; preparing it for search happens afterwards.
+
+| `status` | Means | Searchable |
+| --- | --- | --- |
+| `processing` | Stored. Being read, described and embedded | Not yet |
+| `ready`, with a description | Prepared | Yes. In the rare case the embedding still failed after 3 tries, the description is kept but the file is not searchable |
+| `ready`, no description | Uploaded while file search was off. Nothing will prepare it later | No |
+| `failed` | The file could not be read back, or the description could not be written. Any text read from the file is kept | No |
+
+The steps in between (reading the text, Claude's description, the embedding)
+are listed on
+[What is embedded for a file](/docs/namespaces/files/how-search-works#what-is-embedded-for-a-file).
+
+**Editing a text file prepares it again.** After an edit or a replace, the
+description and embedding are rebuilt once, 60 seconds after the last change,
+so ten edits in a row cost one rebuild. Until then, a search matches the old
+description. See [How a file is edited](/docs/namespaces/editing-files).
+
+## Searching
+
+[Search files](/docs/api-reference/buckets/search/searchObjects) searches one
+bucket. Describe what you want in plain words:
+
+```bash
+curl -X POST "$HOS_API/namespaces/$NAMESPACE/buckets/$BUCKET/objects/search" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "query": "the Acme renewal from last year", "matchLimit": 5 }'
+```
+
+| Field | Default | |
+| --- | --- | --- |
+| `query` | Required | What you are looking for. Cannot be blank |
+| `matchLimit` | `10` | `1` to `100` |
+| `similarityThreshold` | `0.3` | `0` to `1`. Higher returns fewer, closer matches |
+
+It needs `datasource:read` on the namespace. Your query is embedded as you
+wrote it and compared with each prepared file's description.
+
+### What comes back
+
+```json
+{
+  "success": true,
+  "searchable": true,
+  "matches": [
+    {
+      "id": "8d0f5a2e-1c4b-4f7e-9a3d-6b2e1f0c9d84",
+      "path": "/contracts/acme/renewal-2025.pdf",
+      "name": "renewal-2025.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 248112,
+      "bucketId": "b7a1c3e5-2d4f-4a6b-8c0e-1f3a5b7c9d2e",
+      "shortDescription": "Acme Corp annual service renewal for 2025, signed",
+      "longDescription": "A three page renewal agreement between ...",
+      "similarity": 0.71,
+      "createdAt": "2025-11-04T15:22:10.000Z"
+    }
+  ]
+}
+```
+
+Use `path` for what comes next: read the file, move it, or edit it. That is the
+pattern the file API is built around; see
+[Find by meaning, then act by path](/docs/api-reference/buckets#find-by-meaning-then-act-by-path).
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| Matches above the threshold | `200`, `searchable: true`, `matches` closest first |
+| Nothing above the threshold | `200`, `searchable: true`, `matches: []`. A real "nothing matched" |
+| File search is off for the namespace | `200`, `searchable: false`, `reason: "object_embeddings_disabled"`, a `remedy` sentence, `matches: []`. Nothing is embedded and nothing is spent |
+| `query` missing or blank | `400` |
+| No `datasource:read` on the namespace | `403` |
+
+Check `searchable` before reading `matches`. An empty list means two different
+things depending on it.
+
+## What you should do
+
+**Lower the threshold before deciding a file is not there.** Try
+`similarityThreshold: 0.2` and look at the scores. A short or vague query
+scores lower across the board.
+
+**Search with words the description would use.** The match is against a
+description of the file, so "signed renewal agreement with Acme" works better
+than a phrase you remember from page 12.
+
+**Re-upload files from before file search was on.** They are `ready` with no
+description and are never prepared later. Uploading again prepares them.
+
+**Turn the setting off for bulk archives.** If a namespace is a store of files
+you will only fetch by path, turning file search off saves a model call per
+file.
+
+## What is not guaranteed
+
+- **Not instant.** A file is searchable only after its status is `ready` with a
+  description. It takes one model call to describe the file and one to embed
+  it, so a large PDF takes longer than a short text file.
+- **Not retroactive.** Turning file search on does not prepare files uploaded
+  while it was off.
+- **Not the file's full text.** A detail missing from the description does not
+  make the file a match. Read the file's text when you need an exact phrase.
+- **A failed file is not retried.** A file left at `failed` stays there until it
+  is uploaded again.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="How search by meaning works"
+    href="/docs/namespaces/files/how-search-works"
+    description="Descriptions, embeddings, models and scores."
+  />
+  <Card
+    title="Searching rows by meaning"
+    href="/docs/namespaces/files/searching-rows"
+    description="The same idea for table rows, off by default."
+  />
+  <Card
+    title="Search files"
+    href="/docs/api-reference/buckets/search/searchObjects"
+    description="The API operation and its full answer."
+  />
+</Cards>

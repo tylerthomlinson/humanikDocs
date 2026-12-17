@@ -1,0 +1,173 @@
+---
+title: Searching rows by meaning
+description: Turn row search on for a namespace, see which writes embed a row and which do not, search a table by meaning, and read coverage when nothing can match.
+---
+
+A table's rows can be found by meaning, the same way files can: "customers who
+asked about a refund" finds the rows whose notes say so, whatever the words.
+Row search is **off** by default, and turning it on affects only rows written
+afterwards.
+
+**The embedding model is OpenAI `text-embedding-3-large`**, at 1,536
+dimensions. It embeds each row as `column: value` text, and Claude rewrites your
+question into the same shape before it is embedded.
+
+This page covers the setting, which ways of writing a row embed it, the search
+call and its answers, and what to do when a search cannot match. How a row is
+turned into an embedding is on
+[How search by meaning works](/docs/namespaces/files/how-search-works#what-is-embedded-for-a-row).
+
+## The setting
+
+| Field on the namespace | Covers | Default |
+| --- | --- | --- |
+| `embeddingsEnabled` | Rows in every table of the namespace | `false` |
+
+**API reference:** [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace)
+(`PATCH /namespaces/{namespaceId}`, needs `datasource:manage`). Send `true` to
+turn it on and `false` to turn it off:
+
+```bash
+curl -X PATCH "$HOS_API/namespaces/3f2a9c1e-6b7d-4e8f-a012-5c9d8e7f6a1b" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "embeddingsEnabled": true }'
+```
+
+Send a real boolean. The change takes effect at once on the server that took it,
+and everywhere within a minute.
+
+When the first row of a table is embedded, the platform adds an `embedding`
+column and an index for it to that table. You do not create either.
+
+**Turn it on for the tables you will search.** Every row written while it is on
+is sent to the embedding model, in every table of the namespace. A namespace
+that takes thousands of rows a day from a source makes thousands of calls a
+day. Nova and humi can read the setting but have no tool to change it.
+
+## Which writes embed a row
+
+Rows are embedded in the background, a moment after they are written, and only
+by the write paths below.
+
+| How the row is written | Embedded |
+| --- | --- |
+| A [source](/docs/namespaces/sources): live payloads, CSV uploads and imports | Yes, after any [transform](/docs/namespaces/transform) |
+| [Insert a row](/docs/api-reference/namespaces/rows/insertRow) and insert rows in bulk | Yes |
+| A [workspace duplicate](/docs/workspaces/duplicating) | The embeddings are copied, not made again |
+| SQL: `INSERT` in the editor, the API, an agent's SQL tool or a workflow's Run SQL step | **No** |
+| Any update to an existing row, by any path | **No**. The row keeps the embedding it was written with |
+
+If a table must be searchable, write its rows through a source or the row
+endpoints, not through SQL.
+
+## Searching
+
+[Search rows](/docs/api-reference/namespaces/search/searchRecords) searches one
+table:
+
+```bash
+curl -X POST "$HOS_API/namespaces/$NAMESPACE/records/search" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "tableName": "customers", "query": "customers who asked about a refund" }'
+```
+
+| Field | Default | |
+| --- | --- | --- |
+| `tableName` | Required | The table, as you see it in the console |
+| `query` | Required | What you are looking for |
+| `matchLimit` | `10` | `1` to `100` |
+| `similarityThreshold` | `0.3` | `0` to `1` |
+
+It needs `datasource:read`. Before your query is embedded, Claude rewrites it
+into the `column: value` shape rows are stored in; the result comes back as
+`expandedQuery`.
+
+### What comes back
+
+```json
+{
+  "success": true,
+  "searchable": true,
+  "expandedQuery": "note: refund | request: refund | status: refund requested",
+  "matches": [
+    {
+      "id": "1b6e4c2a-9f3d-4a8e-b7c1-0d2f5e8a6c34",
+      "tableName": "customers",
+      "payload": { "name": "Jane Ortiz", "note": "asked about a refund on the annual plan" },
+      "similarity": 0.62,
+      "createdAt": "2026-11-30T09:14:02.000Z"
+    }
+  ]
+}
+```
+
+## When nothing can match
+
+A search checks first whether the table can answer at all. When it cannot, it
+says why instead of returning an empty list that looks like "nothing matched",
+and it spends nothing.
+
+| `reason` | Means | Coverage fields |
+| --- | --- | --- |
+| `embeddings_disabled` | Row search is off for the namespace | |
+| `no_embedded_rows` | It is on, but no row in this table has an embedding: the rows came before it was turned on, through SQL, or an import is still being embedded | `totalRows`, `embeddedRows` (0) |
+
+Each comes with `searchable: false` and a `remedy` sentence. Nova and humi pass
+the remedy on rather than reporting that nothing was found.
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| Matches above the threshold | `200`, `searchable: true`, `matches` closest first |
+| Nothing above the threshold | `200`, `searchable: true`, `matches: []` |
+| Row search off, or no embedded rows | `200`, `searchable: false`, `reason`, `remedy` |
+| `query` or `tableName` missing | `400` |
+| No table with that name in the namespace | `404` |
+| No `datasource:read` on the namespace | `403` |
+
+## What you should do
+
+**Turn it on before the data arrives.** Rows already in the table are not
+embedded later. Turn the setting on, then connect the source or run the import.
+
+**Check coverage when results look thin.** `no_embedded_rows` with a large
+`totalRows` means the rows came in before the setting, or through SQL.
+
+**Use your column names in the query.** The rewrite guesses column names;
+naming yours ("status refunded, plan annual") gives it less to guess.
+
+**Use SQL for exact questions.** "Orders over 500 from last week" is a `WHERE`
+clause, not a search by meaning. See [Running SQL](/docs/namespaces/sql).
+
+## What is not guaranteed
+
+- **Not retroactive.** Turning row search on does not embed rows already in a
+  table.
+- **Not kept current on update.** A row's embedding reflects the row as it was
+  written. An updated row is searched by its old values.
+- **Not every write path.** Rows written with SQL are never embedded.
+- **Not instant.** A row is embedded a moment after it is written, so a search
+  straight after an import can miss the newest rows.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="How search by meaning works"
+    href="/docs/namespaces/files/how-search-works"
+    description="Embeddings, the models and the scores."
+  />
+  <Card
+    title="Sources"
+    href="/docs/namespaces/sources"
+    description="The way in that embeds every row."
+  />
+  <Card
+    title="Search rows"
+    href="/docs/api-reference/namespaces/search/searchRecords"
+    description="The API operation and its full answer."
+  />
+</Cards>

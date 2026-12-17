@@ -248,6 +248,10 @@ Automations are **off** for an import by default. Ten thousand rows arriving at
 once would otherwise start ten thousand workflow runs, which is almost never
 what someone importing a backlog wants. Turn it on deliberately when it is.
 
+Every row a source writes is embedded for
+[search by meaning](/docs/namespaces/files/searching-rows) when the namespace has
+row search turned on. It is off by default.
+
 ## What a source does not do
 
 - **It does not deduplicate.** The same record sent twice becomes two rows.

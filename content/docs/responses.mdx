@@ -73,6 +73,12 @@ A `403` names what was denied, so you can grant the minimum needed:
 }
 ```
 
+Two `403`s on SQL are not about a permission: a huma running SQL on a namespace
+that is not allocated to it, and an office with no huma. The body carries only
+`success: false` and an `error` that says which, because the fix is an
+allocation or a huma, not a role. See
+[Who can run SQL](/docs/namespaces/who-can-run-sql).
+
 ## Cross tenant reads return 404
 
 Requesting a resource that belongs to another tenant returns `404`, not `403`.

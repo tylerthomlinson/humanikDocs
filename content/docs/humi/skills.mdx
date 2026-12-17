@@ -174,8 +174,9 @@ Editing a skill to describe an endpoint does not make that endpoint reachable,
 and removing a skill does not revoke a credential.
 
 **Skills do not grant access.** A huma with a skill that describes how to read
-a database still cannot read it unless the database is allocated to it and its
-roles allow it. Instructions and permissions are separate systems on purpose:
+a database still cannot read it unless its roles allow it, and it cannot run SQL
+on it unless the database is allocated to it
+([Who can run SQL](/docs/namespaces/who-can-run-sql)). Instructions and permissions are separate systems on purpose:
 a skill that overstates what a huma may do produces a `403`, not a breach.
 
 ## Next steps

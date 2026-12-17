@@ -68,7 +68,10 @@ not signed one by one.
 machine names a tool and its arguments, nothing more. Humanik takes the
 workspace, the huma and the run from the job it sent, never from anything the
 machine says about itself. A machine that was tampered with cannot ask Humanik
-to act for another workspace or another huma.
+to act for another workspace or another huma. SQL the huma writes on your
+machine also runs in Humanik Cloud, as the namespace's own database role, at the
+level of the huma's allocation. See
+[How your data is kept apart](/docs/namespaces/isolation).
 
 **Revocation is checked when a connection is made.** Revoking a machine closes
 its live connection at once, and a machine that tries to connect again is

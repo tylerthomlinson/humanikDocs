@@ -1377,7 +1377,8 @@ paths:
         `datasource:read`.
 
         Matching is against the description written when each file was uploaded,
-        not against the file's own text. Every hit carries a `path`, which makes
+        not against the file's own text. How files are described and embedded is
+        on [Searching files by meaning](/docs/namespaces/files/searching-files). Every hit carries a `path`, which makes
         this the discovery step for
         [Resolve a path](/docs/api-reference/buckets/paths/resolveObject).
 

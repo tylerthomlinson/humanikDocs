@@ -141,7 +141,10 @@ One `SELECT`. Not an `INSERT`, not an `UPDATE`, and never a `DELETE`, `DROP` or
 `TRUNCATE`, which are refused everywhere in the platform. See
 [Running SQL](/docs/namespaces/sql).
 
-Every table you name has to be in the same namespace as the source.
+Every table you name has to be in the same namespace as the source. A
+transform runs as the namespace's read role every time, so the database itself
+keeps it to reading that namespace. See
+[How your data is kept apart](/docs/namespaces/isolation).
 
 ## Turning it off
 

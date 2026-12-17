@@ -1168,6 +1168,22 @@ paths:
         Renames a namespace, changes its description, or turns search by meaning
         on or off for its rows or its files. Requires `datasource:manage`.
 
+        | Field | Turns on or off | Default | Embedding model |
+        | --- | --- | --- | --- |
+        | `embeddingsEnabled` | Search by meaning over table rows | `false` | OpenAI `text-embedding-3-large`, 1,536 dimensions |
+        | `objectEmbeddingsEnabled` | Search by meaning over files | `true` | OpenAI `text-embedding-3-large`, 1,536 dimensions, of a description Claude writes |
+
+        ```bash
+        curl -X PATCH "$HOS_API/namespaces/3f2a9c1e-6b7d-4e8f-a012-5c9d8e7f6a1b" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "embeddingsEnabled": true, "objectEmbeddingsEnabled": false }'
+        ```
+
+        How each one works is on
+        [Searching files by meaning](/docs/namespaces/files/searching-files) and
+        [Searching rows by meaning](/docs/namespaces/files/searching-rows).
+
         Send at least one field. Only what is sent is changed.
 
         - **The two settings must be JSON booleans.** `"true"` as a string is
@@ -1198,10 +1214,10 @@ paths:
                   type: [string, 'null']
                 embeddingsEnabled:
                   type: boolean
-                  description: Search by meaning over rows.
+                  description: 'Search by meaning over table rows. Each row written while it is on is embedded with OpenAI `text-embedding-3-large`. Default `false`.'
                 objectEmbeddingsEnabled:
                   type: boolean
-                  description: Search by meaning over files.
+                  description: 'Search by meaning over files. Each file uploaded while it is on is described by Claude, and the description is embedded with OpenAI `text-embedding-3-large`. Default `true`.'
       responses:
         '200':
           description: The updated namespace.
@@ -2243,17 +2259,30 @@ paths:
       summary: Run or test a SQL statement
       operationId: runSql
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}` for a `SELECT`; `datasource:manage` for an `INSERT` or `UPDATE`
 
         Runs one `SELECT`, `INSERT` or `UPDATE` exactly as written, with the
         full `WHERE` clause. Other statement types are refused with `400`.
         `UPDATE` must have a `WHERE` clause.
 
+        **The statement runs as one of the namespace's own database roles**: a
+        `SELECT` as its read role, a write as its read-write role. Postgres
+        refuses anything those roles were not granted, such as another
+        namespace's tables. A statement may call only the functions on the
+        [allowed list](/docs/namespaces/isolation#which-functions-are-allowed),
+        and is cancelled after 8 seconds. How this works is on
+        [How your data is kept apart](/docs/namespaces/isolation).
+
+        **A huma's key also needs the namespace allocated to the huma**, and a
+        read allocation holds it to `SELECT`. An office's key counts as the
+        office's huma; an office with no huma is refused. See
+        [Who can run SQL](/docs/namespaces/who-can-run-sql).
+
         **`dryRun: true` runs the statement for real and then undoes it**, so
         you see the rows it would return or change without keeping the change.
         Use it to check a statement before running it, or before saving it as a
         [transform](/docs/api-reference/namespaces/transform/saveSourceTransform).
-        Still `datasource:manage`, because a dry run reads real data.
+        It needs the same permission as running it, because a dry run reads real data.
 
         At most 200 rows are returned; `rowCount` and `truncated` say how many
         there were.
@@ -2318,13 +2347,24 @@ paths:
                     type: string
                     description: The statement as it ran, with each table's database name in place of `tableName`.
         '400':
-          description: '`sql` missing, a statement type other than `SELECT`, `INSERT` or `UPDATE`, a table outside this namespace, or the database refused it. Every failure here is the statement''s, so read `error`.'
+          description: '`sql` missing, a statement type other than `SELECT`, `INSERT` or `UPDATE` (only `SELECT` for a caller with read access), a table outside this namespace, a function that is not on the allowed list, the statement ran longer than 8 seconds, or the database refused it. Every failure here is the statement''s, so read `error`.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403':
+          description: 'No `datasource:read` or `datasource:manage` on the namespace; or the caller is a huma (or an office''s key) and the namespace is not allocated to that huma; or the office has no huma. `error` says which.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 'The namespace does not exist, or is not in your workspace. The same answer for both.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/records/search:
@@ -2345,7 +2385,9 @@ paths:
         **Search by meaning over rows is off by default.** Turn it on with
         `embeddingsEnabled` in
         [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace).
-        Rows written while it was off are not searchable.
+        Rows written while it was off are not searchable, and neither are rows
+        written with SQL or changed by an update. Which writes embed a row is on
+        [Searching rows by meaning](/docs/namespaces/files/searching-rows).
 
         | Response | Meaning |
         | --- | --- |

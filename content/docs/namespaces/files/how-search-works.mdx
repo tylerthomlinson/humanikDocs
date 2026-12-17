@@ -1,0 +1,166 @@
+---
+title: How search by meaning works
+description: What an embedding is, what gets embedded for a file and for a table row, which models do it, where the vectors are kept, and how a search turns a question into ranked matches.
+---
+
+Search by meaning finds a file or a row from a description of what you want,
+not from its name or exact words. "The Acme renewal from last year" finds the
+contract even if the file is called `scan_0042.pdf`. It works by turning text
+into embeddings and comparing them.
+
+<Callout>
+  **Embedding model: OpenAI `text-embedding-3-large`, at 1,536 dimensions**, for
+  both files and rows. Claude writes the file descriptions and rewrites row
+  questions. Both settings are turned on or off on the namespace with
+  [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace).
+</Callout>
+
+This page explains what an embedding is, what is embedded for a file and for a
+row, which models do the work, where the results are kept, and how a score is
+worked out. The settings and the search calls are on
+[Searching files by meaning](/docs/namespaces/files/searching-files) and
+[Searching rows by meaning](/docs/namespaces/files/searching-rows).
+
+## What an embedding is
+
+An embedding is a list of numbers that stands for the meaning of a piece of
+text. Texts that mean similar things get lists that point in similar
+directions, even when they share no words. "Refund request" and "customer wants
+their money back" end up close together.
+
+Searching by meaning is then a comparison. The question is turned into an
+embedding the same way, and every stored embedding is scored by how close it
+points to the question's. The closest ones are the matches.
+
+| Part | Here |
+| --- | --- |
+| **Embedding model** | OpenAI `text-embedding-3-large`, asked for 1,536 numbers per text |
+| **Where vectors are kept** | Next to the data, in Postgres, with the [pgvector](https://github.com/pgvector/pgvector) extension: a `vector(1536)` column on each file record and on each table that has row search on |
+| **How closeness is measured** | Cosine similarity, from `0` (unrelated) to `1` (the same meaning) |
+| **Index** | Tables with row search on get an HNSW index on the vector column, so a search does not compare every row one by one |
+
+The vectors stay inside your namespace's data. They are not sent anywhere to be
+stored, and they are deleted with the file or the row.
+
+## Files and rows are embedded differently
+
+The two are prepared in different ways, because a file and a row are different
+things to search.
+
+| | A file | A row |
+| --- | --- | --- |
+| **What is embedded** | A description of the file, written by a model when it is uploaded | The row itself, as `column: value` text |
+| **Why** | A file can be an image, a 40 page PDF or a spreadsheet. A description of what it is and what it says searches better than the raw contents | A row is already short, structured text. Embedding it directly keeps every column searchable |
+| **The setting** | `objectEmbeddingsEnabled`, **on** by default | `embeddingsEnabled`, **off** by default |
+| **When it happens** | In the background after upload, and again 60 seconds after the last edit to a text file | In the background after the row is written, on the write paths that embed (see below) |
+| **The question** | Embedded as you typed it | Rewritten by Claude into the same `column: value` shape first, then embedded |
+
+### What is embedded for a file
+
+After upload, the file goes through these steps in the background:
+
+| Step | What happens |
+| --- | --- |
+| 1. Read the text | Text files are read as they are. Word and Excel files are converted to text, with each sheet as CSV. A PDF's text layer is read; a scanned PDF has none. At most 100,000 characters are kept |
+| 2. Describe it | Claude reads the file and writes two descriptions: a short one of 10 to 20 words for lists, and a long one about what the file is and what it says. Images (JPEG, PNG, GIF, WebP) and PDFs are read directly; other files from the text in step 1, or from the name, type and size when there is no text |
+| 3. Embed it | The **long description** is embedded |
+| 4. Save | The text, both descriptions and the embedding are saved on the file, and its status becomes `ready` |
+
+So a search matches what the description says about the file. A detail the
+description left out will not be found by meaning; it can still be found by
+reading the file's text.
+
+### What is embedded for a row
+
+The row's columns are joined into one line of text, names included:
+
+```
+name: Jane Ortiz | email: jane@example.com | plan: annual | note: asked about a refund
+```
+
+System columns (`id`, `created_at`, `updated_at`) and the columns a source adds
+for its own bookkeeping are left out. They carry nothing anyone searches for,
+and including them would pull every row's embedding toward the same shape.
+
+When you search rows, Claude first rewrites your question into the same
+`column: value` shape, so the question and the rows are compared like with like.
+It is not shown the table's columns: it guesses likely names (`name`, `status`,
+`amount`) and adds synonyms. "Pending orders from last week" becomes something
+like `status: pending | type: order | order_status: pending`. The rewritten text
+comes back as `expandedQuery`, so you can see what was searched, and a question
+that uses your own column names gets a closer rewrite.
+
+## How a search is scored
+
+Every candidate gets a similarity from `0` to `1`. Two settings decide what
+comes back.
+
+| Setting | Default | Range |
+| --- | --- | --- |
+| `similarityThreshold` | `0.3` | `0` to `1`. Matches below it are dropped |
+| `matchLimit` | `10` | `1` to `100`. The most matches returned, closest first |
+
+A rough guide to the scores:
+
+| Similarity | Usually means |
+| --- | --- |
+| `0.7` and above | A strong match |
+| `0.4` to `0.7` | Related |
+| Below `0.3` | Mostly noise |
+
+Values outside a range are clamped to it, not refused, and a value that is not
+a number falls back to the default.
+
+## Why it is built this way
+
+**Why describe a file instead of embedding its text.** Many files have no
+useful text: a photo of a receipt, a scanned contract, a chart. A description
+written by a model that can see the file gives all of them something to search.
+For long documents, one description also searches better than one embedding of
+100,000 characters, which would blur everything in it together.
+
+**Why row search is off by default.** Every row written while it is on is sent
+to the embedding model. For a table that takes thousands of rows a day from a
+source, that is a cost you should choose, not inherit.
+
+**Why file search is on by default.** Files arrive one at a time, usually from
+a person or a huma who wants to find them again, and a file with no
+description cannot be found by meaning at all.
+
+**Why agents are not given a switch.** Turning one on commits the namespace to
+a model call for every file or row from then on. That is a spending decision,
+so Nova and humi have a tool to read the settings and none to change them. An
+agent that finds search turned off is told so, and told to point you to the
+namespace's settings.
+
+## What is not guaranteed
+
+- **Turning a setting on does not go back.** Files and rows written while it was
+  off stay unsearchable. Upload a file again to prepare it.
+- **A file is found through its description.** A detail the description left
+  out does not make the file a match.
+- **An edited row keeps its old embedding.** Rows are embedded when they are
+  written, not when they are updated.
+- **A score is not a percentage.** `0.6` does not mean 60 percent relevant. Use
+  the threshold to cut noise, and compare scores within one search, not across
+  searches.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Searching files by meaning"
+    href="/docs/namespaces/files/searching-files"
+    description="The file setting, the steps after upload, and the search call."
+  />
+  <Card
+    title="Searching rows by meaning"
+    href="/docs/namespaces/files/searching-rows"
+    description="The row setting, which writes are embedded, and coverage."
+  />
+  <Card
+    title="Files"
+    href="/docs/namespaces/files"
+    description="Buckets, paths, folders and versions."
+  />
+</Cards>

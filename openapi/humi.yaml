@@ -846,6 +846,10 @@ components:
         secretRef:
           type: object
           description: Where a secret for this link is kept, by name. Never the value.
+        access:
+          type: string
+          enum: [read, readWrite]
+          description: '`databases` only: what the huma''s SQL may do on this namespace. Missing means `readWrite`.'
         allocatedAt: { type: string, format: date-time }
         allocatedBy: { type: string }
 
@@ -3944,6 +3948,7 @@ paths:
                     - id: ns_4k2j9x
                       type: namespace
                       label: Orders
+                      access: readWrite
                       allocatedAt: '2026-12-06T12:00:00.000Z'
                       allocatedBy: uid_k29fj3
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -3974,6 +3979,11 @@ paths:
 
         Giving the same `id` again replaces the item.
 
+        **`access` (databases only)** sets what the huma's SQL may do there:
+        `read` holds it to `SELECT`, `readWrite` (the default) also allows
+        `INSERT` and `UPDATE`. The huma gets the lower of this and its own
+        roles. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
+
         ```bash
         curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/allocations/databases" \
           -H "Authorization: Bearer $HOS_KEY" \
@@ -4000,10 +4010,17 @@ paths:
                 label:
                   type: string
                   description: A name shown in lists. Required for `databases`.
+                access:
+                  type: string
+                  enum: [read, readWrite]
+                  description: '`databases` only. `read` holds the huma''s SQL on this namespace to `SELECT`. Default `readWrite`. Sent for another kind, it is refused with `400`.'
             examples:
               database:
                 summary: A database
                 value: { id: ns_4k2j9x, label: Orders }
+              readOnlyDatabase:
+                summary: A database the huma may only read
+                value: { id: ns_4k2j9x, label: Orders, access: read }
               browser:
                 summary: A cloud browser
                 value: { id: bwr_a1b2c3d4 }

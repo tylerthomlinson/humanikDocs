@@ -1,0 +1,259 @@
+---
+title: How your data is kept apart
+description: Why you can write real SQL against a namespace, what checks a statement before it runs, and what Postgres itself refuses because every namespace has database roles of its own.
+---
+
+You can write real SQL against a namespace, and so can your humi, because the
+statement never runs with more reach than that one namespace. Each namespace
+has two database roles of its own in Postgres, and every statement written by a
+person or an agent runs as one of them. Postgres itself refuses anything outside
+the namespace, whatever the statement says.
+
+This page covers the path one statement takes, what is checked before it runs,
+what the database refuses on its own, why it is built this way, and what it
+does not cover. Who gets which level, for people, keys, humi, Nova and
+workflows, is on [Who can run SQL](/docs/namespaces/who-can-run-sql).
+
+## The idea in one paragraph
+
+Most platforms that let you query your data give you a query builder, or a few
+fixed tools, because a free text statement is hard to contain. A namespace is
+real Postgres tables, so SQL is the most useful thing to offer, for you and for
+an agent that has to answer a question nobody wrote a tool for. The cost of
+offering it is that a statement can say anything. So the platform does not rely
+on reading the statement correctly. It checks the statement, and then runs it as
+a database role that **cannot** reach anything else, so a statement that slipped
+past every check would still be refused by Postgres.
+
+## What a namespace is in the database
+
+A namespace is a set of real Postgres tables, not a copy and not a view.
+
+| Part | In Postgres |
+| --- | --- |
+| **A table you create** | A real table. Its name in the database is longer than the one you see, and carries the namespace it belongs to |
+| **The namespace's table list** | A table that lists every table in the namespace. A table belongs to a namespace when it carries the namespace's name and is on that list |
+| **System columns** | Added to every table when it is made: an id, created and updated times, and a trigger that keeps the updated time current |
+| **Row level security** | Turned on and forced on every table, with no general rule that lets anyone in. Only the namespace's own roles are given access |
+| **Two roles** | Made when the namespace is made, for this namespace only: one that reads, one that reads and writes |
+
+You write the short name you see in the console. The platform rewrites it to
+the real one before the statement runs. See
+[Table names](/docs/namespaces/sql#table-names).
+
+## The two roles
+
+Every namespace has a read role and a read-write role. They are ordinary
+Postgres roles with every power switched off.
+
+| | Read | Read-write |
+| --- | --- | --- |
+| **Can log in** | No | No |
+| **Read this namespace's tables** | Yes | Yes |
+| **Insert and update rows here** | No | Yes |
+| **Delete rows** | No | No |
+| **Create, alter, drop or truncate a table** | No | No |
+| **See another namespace's tables** | No | No |
+| **See the platform's own tables** | No | No |
+| **Become another role** | No | No |
+
+Neither role can log in, so there is no password for either. Nothing outside
+the platform can connect as one. A statement runs as a role through a function
+that belongs to that role (a Postgres `SECURITY DEFINER` function), and only
+the platform's own server may call it.
+
+When you create a table, the platform adds it to the namespace's table list and
+grants both roles access to it. When you delete a namespace, its roles and their
+grants are removed with it.
+
+## The path of one statement
+
+The same path runs for the SQL editor, the API, an agent's SQL tool, a workflow
+**Run SQL** step and a transform on ingest.
+
+```
+  You, a key, a huma
+        │
+        ▼
+  1. Who is asking, and how much may they do     →  read or read-write
+  2. Is the statement allowed                    →  type, tables, functions
+  3. Table names rewritten to the real ones
+        │
+        ▼  ─────────────────────── the platform / the database ──
+  4. Run as the namespace's role                 →  read role for a SELECT
+  5. Postgres checks the role's own grants       →  the last word
+        │
+        ▼
+  Rows, or a refusal
+```
+
+**1. Who is asking.** The platform finds the namespace in your workspace and
+checks your permissions on it. `datasource:manage` allows read-write;
+`datasource:read` allows read only. When the caller is a huma, the namespace
+must also be allocated to that huma, and the allocation can hold it to read
+only. The result is the most the caller may do. A caller with no access is
+refused here, before the statement is read, so a refusal tells it nothing about
+the tables inside. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
+
+**2. Is the statement allowed.** The statement is parsed as Postgres SQL. It
+must be one statement, of a type that is allowed (`SELECT`, `INSERT` or
+`UPDATE`, and only `SELECT` for a read-only caller). Every table it names must
+be in this namespace. Every function it calls must be on a short list of
+ordinary functions, described below.
+
+**3. Rewrite.** The short table names become the real ones.
+
+**4. Run as the role.** A `SELECT` runs as the read role, even for a caller
+allowed to write. An `INSERT` or `UPDATE` runs as the read-write role. A
+[test run](/docs/namespaces/sql#test-run-then-run) runs the same way and is then
+rolled back.
+
+**5. Postgres checks.** The role's grants are the last check, and they do not
+depend on any check before them being right.
+
+## What Postgres refuses on its own
+
+These are refused by the database, as the namespace's role, even if a
+statement got past every check before it.
+
+| If a statement tries to | What happens |
+| --- | --- |
+| Read or change another namespace's table | Refused. The role has no grant on it |
+| Read the platform's own tables (workspaces, offices, keys) | Refused. The role has no grant on them |
+| Reach other data through a function that runs SQL of its own | Refused. That inner SQL also runs as the role, with the same grants |
+| Write through the read role | Refused. The read role has no write grant |
+| Delete rows | Refused. Neither role has a delete grant |
+| Create, alter, drop or truncate a table | Refused. Neither role may create anything, and neither owns a table |
+| Switch to a stronger role | Refused. Postgres does not allow a role change inside a `SECURITY DEFINER` function |
+| Put a temporary table in front of a real one with the same name | No effect. Temporary tables are looked up last |
+| Run for a long time | Cancelled after **8 seconds** |
+
+## What is checked before it runs
+
+The checks in step 2 give you a clear message early. They are also a second
+layer: a statement has to pass both these checks and the database.
+
+| Check | Allowed | Refused, with `400` |
+| --- | --- | --- |
+| **One statement** | A single statement | Two statements separated by `;` |
+| **Statement type** | `SELECT`, `INSERT`, `UPDATE`. A read-only caller: `SELECT` only | `DELETE`, `DROP`, `TRUNCATE`, `ALTER`, and anything else. See [What is refused, and why](/docs/namespaces/sql#what-is-refused-and-why) |
+| **Tables** | Tables in this namespace, by the names you see | A table from another namespace, or a statement that names no table |
+| **Functions** | The functions listed below | Every other function, and any function named with a schema in front (`pg_catalog.x`) |
+
+### Which functions are allowed
+
+A statement may call only functions on a fixed list. It is a list of what is
+allowed, not of what is refused: Postgres has thousands of functions, and
+extensions add more, so a list of dangerous ones could never be complete.
+
+| Kind | Allowed |
+| --- | --- |
+| Aggregates | `count`, `sum`, `avg`, `min`, `max`, `array_agg`, `string_agg`, `json_agg`, `jsonb_agg`, `json_object_agg`, `jsonb_object_agg`, `bool_and`, `bool_or`, `every` |
+| Conditions | `coalesce`, `nullif`, `greatest`, `least`, and `EXISTS`, `ANY`, `ALL`, `SOME` |
+| Text | `lower`, `upper`, `trim`, `ltrim`, `rtrim`, `btrim`, `length`, `char_length`, `character_length`, `substring`, `substr`, `replace`, `concat`, `concat_ws`, `left`, `right`, `position`, `strpos`, `split_part`, `initcap`, `lpad`, `rpad`, `regexp_replace`, `regexp_match`, `starts_with` |
+| Numbers | `abs`, `round`, `ceil`, `ceiling`, `floor`, `trunc`, `mod`, `power`, `sqrt`, `sign`, `random` |
+| Dates and times | `now`, `current_date`, `current_time`, `current_timestamp`, `localtime`, `localtimestamp`, `date_trunc`, `date_part`, `extract`, `age`, `to_char`, `to_date`, `to_timestamp`, `to_number`, `make_date`, `make_interval` |
+| JSON | `json_build_object`, `jsonb_build_object`, `json_build_array`, `jsonb_build_array`, `jsonb_extract_path`, `jsonb_extract_path_text`, `jsonb_array_length`, `jsonb_array_elements`, `jsonb_array_elements_text`, `jsonb_each`, `jsonb_each_text`, `jsonb_object_keys`, `jsonb_typeof`, `jsonb_set`, `jsonb_strip_nulls`, `to_json`, `to_jsonb`, `row_to_json` |
+| Arrays | `array_length`, `array_to_string`, `cardinality`, `unnest` |
+| Ids | `gen_random_uuid` |
+| Window functions | `row_number`, `rank`, `dense_rank`, `percent_rank`, `cume_dist`, `lag`, `lead`, `first_value`, `last_value`, `nth_value`, `ntile` |
+
+Casts (`::date`, `CAST(x AS integer)`), operators (`->>`, `||`, `LIKE`) and
+`CASE` are not functions and are always allowed. A refused function is named in
+the error, with the reason: it runs SQL of its own, it reads or changes server
+settings, or it reaches the database server's files or system state.
+
+## Why it is built this way
+
+**Why not rely on the checks alone.** A checker reads the statement as text. A
+function call can carry a second statement inside a string, which no table
+check sees, and a checker can be wrong about a new piece of syntax. Before the
+namespace roles existed, the checks were the only limit. Now they are the first
+of two, and the second one, Postgres, does not read the statement at all: it
+only knows what the role was granted.
+
+**Why roles, and not a filter on every query.** Namespace tables have no
+workspace column to filter on, and a filter would have to be added correctly to
+every statement anyone writes. A role's grants apply to every statement
+automatically, including the ones nobody thought of. It is how Postgres is
+designed to keep users apart, and it has been tested that way for decades.
+
+**Why two roles, not one.** A read-only caller should be held read-only by the
+database, not only by a check. A `SELECT` runs as the read role even for a
+caller who may write, so a query can never change anything.
+
+**Why the roles cannot delete.** The platform does not offer `DELETE` in SQL,
+because there is no undo. The roles are not given it, so the database holds the
+same line. Rows are removed from the table view, where you see what you remove.
+
+**Why an 8 second limit.** It keeps one long query from holding the database
+for everyone else. A statement that needs longer usually needs an index or a
+narrower `WHERE`.
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| The namespace is not in your workspace, or does not exist | `404`, `Namespace not found.` The same answer for both |
+| You have neither `datasource:read` nor `datasource:manage` on it | `403` |
+| A huma asks, and the namespace is not allocated to it | `403`, `error` says the database is not allocated to this huma |
+| A read-only caller sends an `INSERT` or `UPDATE` | `400` from the API, `403` from the editor. `error` says the access is read-only or names the allowed statements |
+| A table outside the namespace, a refused function, a refused statement type | `400`, `error` says which |
+| Postgres refuses it as the role | `400`, `error` is Postgres's message, for example `permission denied for table` |
+| It runs longer than 8 seconds | `400`, `error` says the statement was cancelled because of the time limit |
+| It runs | `200` with the rows. The API returns at most 200 rows, with `rowCount` and `truncated` |
+
+## What you should do
+
+**Group data by who should see it.** The roles keep namespaces apart; they do
+not divide one namespace. Anyone with read access sees every table in it. See
+[Access is granted per namespace](/docs/namespaces#access-is-granted-per-namespace).
+
+**Give a huma read access when it only needs to look things up.** An allocation
+can be read-only, and then the database holds the huma to `SELECT`. See
+[Who can run SQL](/docs/namespaces/who-can-run-sql).
+
+**Test a write first.** A [test run](/docs/namespaces/sql#test-run-then-run)
+runs as the same role against real rows and is rolled back, so it fails exactly
+as the real run would.
+
+**Rewrite a slow query rather than retry it.** A statement cancelled at 8
+seconds will be cancelled again. Narrow the `WHERE`, add a `LIMIT`, or
+aggregate.
+
+## What is not guaranteed
+
+- **No limits inside a namespace.** The read-write role may change any row of
+  any table in its namespace. There are no per-table or per-row rules.
+- **Only SQL you write runs as the role.** Table management (creating a table,
+  adding a column, dropping a table, removing duplicates, imports, and the row
+  endpoints) is built by the platform from your choices, not from SQL text, and
+  runs with the platform's own database access after the same namespace and
+  permission checks.
+- **The database enforces the level; it does not choose it.** Postgres holds a
+  statement inside the namespace at the level the platform picked in step 1.
+  Who gets which level is set by permissions and allocations.
+- **Results leave the database.** Rows a huma reads go to where it thinks: an
+  office, managed agents, or your own machine on
+  [Tether](/docs/devices/trust). Keep that in mind when you allocate a
+  namespace.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Who can run SQL"
+    href="/docs/namespaces/who-can-run-sql"
+    description="People, keys, humi, Nova and workflows, and the level each gets."
+  />
+  <Card
+    title="Running SQL"
+    href="/docs/namespaces/sql"
+    description="The editor, test runs, table names and what is refused."
+  />
+  <Card
+    title="Run or test a SQL statement"
+    href="/docs/api-reference/namespaces/sql/runSql"
+    description="The API operation, its permission and its answers."
+  />
+</Cards>

@@ -13,9 +13,11 @@ permissions from, and the work still has to run as somebody, because an assistan
 with no person behind it has no model to run on, no permissions to act with, and
 nobody to bill.
 
-Principal synthesis is how that gap is closed. The platform rebuilds the same
-identity a sign in would have produced, checks it, and refuses if it does not
-hold up.
+The platform closes that gap by keeping who the work is for, never what they were
+allowed to do. When the work runs it reads that person's permissions as they are
+at that moment, checks them, and refuses if they do not hold up. The same rule
+covers a workflow's Run SQL steps; every path is on
+[The same check everywhere](/docs/access-control/same-check-everywhere).
 
 ## What actually happens
 
@@ -50,7 +52,7 @@ by different things.
 | Question | Answered by |
 | --- | --- |
 | Is this request genuinely from who it claims? | The trigger. A signed webhook, or the control plane that owns your schedules |
-| May that person drive the assistant here? | Principal synthesis, described above |
+| May that person drive the assistant here? | The check described above, with their permissions read when the work runs |
 
 The second question never covers for the first. A trigger that cannot prove who
 it is speaking for does not get to pick a user, no matter what the permissions
@@ -61,6 +63,7 @@ say.
 <Cards>
   <Card title="Scheduled tasks" href="/docs/nova/scheduled-tasks" description="The user is whoever created the schedule. It runs with their permissions, on their budget, every time it fires." />
   <Card title="Texting Nova" href="/docs/nova/texting" description="The user is worked out from the number the message came from, matched against verified profile numbers in your organization." />
+  <Card title="Workflow Run SQL steps" href="/docs/access-control/same-check-everywhere#workflow-run-sql-steps" description="The user is whoever last saved the workflow. Checked on save, and read again every time the step runs." />
 </Cards>
 
 ## The sharp edges

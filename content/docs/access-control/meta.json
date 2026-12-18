@@ -9,7 +9,8 @@
     "actions",
     "assignments",
     "service-accounts",
-    "running-as-a-user",
-    "acting-for-you"
+    "same-check-everywhere",
+    "acting-for-you",
+    "running-as-a-user"
   ]
 }

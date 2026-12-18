@@ -79,6 +79,11 @@ that is not allocated to it, and an office with no huma. The body carries only
 allocation or a huma, not a role. See
 [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
+Saving a workflow returns `403` in the same shape when one of its Run SQL steps
+uses a namespace you cannot use that way. `error` names each step and the reason,
+and `unassignedSqlSteps` lists them. See
+[Workflow Run SQL steps](/docs/access-control/same-check-everywhere#workflow-run-sql-steps).
+
 ## Cross tenant reads return 404
 
 Requesting a resource that belongs to another tenant returns `404`, not `403`.

@@ -1,0 +1,144 @@
+---
+title: The same check everywhere
+description: One permission check decides every action, whether you click in the app, call the API, Nova uses a tool, a huma calls over MCP, or a workflow step runs at night. What changes is only whose permissions it reads.
+---
+
+Every action on HumanikOS that reads or changes your data goes through the same
+permission check, wherever it comes from. A click in the app, an API call, a tool
+Nova uses for you, a tool a huma calls over MCP, a scheduled task and a workflow
+step all ask the [Humanik IAM layer](/docs/access-control) the same question, by
+the same rules. Nothing has a side door.
+
+This page covers the check itself, whose permissions each path uses, how work that
+runs later keeps the right person behind it, and how a workflow's Run SQL step uses
+this. What Nova does in particular is on
+[When Nova acts for you](/docs/access-control/acting-for-you).
+
+## One check, two questions
+
+Every action asks two questions, in this order, and both must pass:
+
+| Question | How it is answered |
+| --- | --- |
+| **Which item is this, really?** | The namespace, office, browser, workflow or calendar named, and the workspace it actually belongs to. The workspace is read from the item itself, never taken from the request. An item that cannot be found is refused |
+| **May this person or key do this action there?** | The [action](/docs/access-control/actions) is checked against the role [assignments](/docs/access-control/assignments) of whoever the work is for: their roles, the [boundary](/docs/access-control/workspaces) each one covers, and any deny statement |
+
+The decision is made by one function on the Humanik API, and every path calls it:
+the API routes, the tools Nova and humi use, and the jobs that run later. A path
+does not have its own copy of the rules, so there is nothing to drift.
+
+## Whose permissions each path uses
+
+| How the work arrives | Whose permissions | Read when |
+| --- | --- | --- |
+| **You, signed in to the app** | Yours | On every request |
+| **Your code, with an API key** | The [service account's](/docs/access-control/service-accounts) roles | On every request. A revoked key fails on its very next call |
+| **Nova using a tool for you** | Yours. Nova has no roles of its own | At each tool call. See [When Nova acts for you](/docs/access-control/acting-for-you) |
+| **A huma calling a Humanik tool over MCP** | The huma's own service account. For SQL, also the databases [allocated](/docs/namespaces/who-can-run-sql) to the huma | At each tool call. See [How a tool call reaches where it runs](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs) |
+| **A scheduled task, or a text to Nova** | The person who set it up, or the person whose verified number sent the text | When it fires. See [Running as a user](/docs/access-control/running-as-a-user) |
+| **A workflow's Run SQL step** | Whoever last saved the workflow: a person, a key or a huma | When the workflow is saved, and again every time the step runs. See [below](#workflow-run-sql-steps) |
+
+A huma calling over MCP is the clearest case. The agent loop holds an MCP client and
+sends each `tools/call` as one HTTP `POST` to the Humanik API's own MCP server. That
+request carries the run's session token, which says which huma the call is for. The
+API then runs the same check as for any other request, against the huma's roles,
+before the tool does anything. What the agent loop sent does not change the answer.
+
+## Work that runs later: keep the person, read the permissions again
+
+Some work runs when nobody is there: a task at 3am, a workflow fired by a new
+order. It still has to run as somebody. The platform keeps **who** that is, and
+never a copy of what they were allowed to do.
+
+1. **When the work is set up,** the platform records the person or key behind it,
+   from the signed-in session or the API key that made the request. The person is
+   never taken from the request body, so a client cannot name somebody else.
+2. **When the work runs,** the platform reads that person's role assignments as
+   they are at that moment, from the same place a signed-in request reads them.
+   For a key or a huma, that is its service account.
+3. **The same check runs** with those permissions, as if they had asked right then.
+
+So a permission removed after a task or workflow was saved is already gone the next
+time it runs. Nothing has to be re-saved for a removal to take effect.
+
+## Workflow Run SQL steps
+
+A [Run SQL](/docs/workflows/steps) step reads or writes a database inside a
+workflow. It runs with the database permissions of **whoever last saved the
+workflow**. Being allowed to edit workflows (`workflow:manage`) is not enough on its
+own to use a database through one.
+
+### What is checked
+
+| When | What is checked | If it fails |
+| --- | --- | --- |
+| **On save** | Every Run SQL step, against the person or key saving. They need `datasource:read` on the step's database for a `SELECT`, and `datasource:manage` for an `INSERT` or `UPDATE`. A huma saving also needs the database allocated to it, read-write for a write | Nothing is saved. `403`, naming each step and why |
+| **On every run** | The saver's permissions, read again, for that step's database | The step fails, and the run history says why |
+| **Always** | The step does no more than its saver could do when they saved it | A step saved by someone with read access stays read-only |
+
+Every Run SQL step in the workflow is checked on every save of its steps, not only
+the steps that changed, and the last person to save them becomes the one each step
+runs as. The editor sends the steps on every save. Through the API, a request that
+changes only the name, description or status does not send them, so it neither
+checks nor changes who the steps run as.
+
+A step with no database or no statement yet is not checked on save: the editor saves
+unfinished workflows, and that step fails when it runs.
+
+### What a request sees
+
+| Situation | Result |
+| --- | --- |
+| You save a workflow with a Run SQL step on a database you cannot use | `403` from [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow), with `success: false`, the step and the reason in `error`, and the steps in `unassignedSqlSteps` |
+| You can read the database, and the step writes | `403`. The step needs `datasource:manage` on that database |
+| The saver has since lost access to the database | The step fails when it runs. The run history shows the missing permission |
+| The step has no recorded saver | The step fails with a message to open the workflow and save it again |
+
+### What you should do
+
+**Save a workflow with the account that should own its data access.** Whoever saves
+last is who its Run SQL steps run as. A shared service account is a good owner for a
+workflow that should keep working when people change roles.
+
+**Remove access to stop someone's steps.** Taking away a person's `datasource:*`
+permission stops their saved Run SQL steps on the next run, without editing any
+workflow.
+
+**Test restrictions with a member account, not the owner.** The tenant owner passes
+every check, so a workflow saved by the owner never fails for lack of permission.
+
+## What is not guaranteed
+
+- **Only Run SQL steps run with the saver's permissions.** The other steps (send an
+  email or a text, prompt an office, change a contact) are allowed by whoever may
+  edit the workflow, and run as the workflow. Data a Run SQL step returns can be
+  used by those later steps.
+- **Revoking an API key does not stop workflows it saved.** The steps run with the
+  service account's roles, not with the key. Remove the roles, or delete the service
+  account, to stop them.
+- **One saver owns every Run SQL step.** Someone who can only read a database cannot
+  save a workflow that writes to it, even when the edit was to a different step.
+- **The check does not look at what the statement reads inside the database.**
+  Permissions decide which database a step may use and whether it may write. Which
+  tables it reaches inside that database is limited by the database itself, as
+  described on [How your data is kept apart](/docs/namespaces/isolation).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="When Nova acts for you"
+    href="/docs/access-control/acting-for-you"
+    description="Nova holds no roles. Every tool it uses is checked against yours."
+  />
+  <Card
+    title="Who can run SQL"
+    href="/docs/namespaces/who-can-run-sql"
+    description="People, keys, humi, Nova and workflows, and the level each gets on a database."
+  />
+  <Card
+    title="Running as a user"
+    href="/docs/access-control/running-as-a-user"
+    description="Scheduled tasks and texts to Nova, run with one person's permissions."
+  />
+</Cards>

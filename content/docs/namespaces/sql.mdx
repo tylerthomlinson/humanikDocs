@@ -124,7 +124,10 @@ and should not try to.
 ## Using it from a workflow
 
 The **Run SQL** step takes the same kind of statement and makes the result
-available to later steps. Two things work differently there and both matter.
+available to later steps. It runs with the permissions of whoever last saved the
+workflow, checked on save and on every run; see
+[Workflow Run SQL steps](/docs/access-control/same-check-everywhere#workflow-run-sql-steps).
+Two things work differently there and both matter.
 
 **Values go in a separate field, not into the statement.** The statement is
 fixed text; anything that changes per run goes in the step's Values field and is

@@ -66,6 +66,8 @@ the next turn. Permissions are still checked again on every call.
 | **The Nova Framework's own tool** | The Humanik API, for anything it reads or saves | The run's identity | The call fails, and the error is the result |
 | **Plugin tool** | The Nova Framework | That the plugin belongs to this huma | The call fails, and the error is the result |
 
+A Humanik tool is checked by the same permission check as an API call or a click
+in the app; see [The same check everywhere](/docs/access-control/same-check-everywhere).
 The run's session token is checked before every pass and every call. A run whose
 token is refused stops. See [Runs and sessions](/docs/nova/framework/runs).
 

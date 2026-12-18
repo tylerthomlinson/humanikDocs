@@ -111,7 +111,8 @@ agent loop ◀──────────────── result on the sam
    from, and carries the run's session token, which says who the call acts for.
 3. **The Humanik API runs the tool under the huma's roles,** read at the time of
    the call. A call the roles do not allow is refused there, whatever the agent
-   loop sent.
+   loop sent. It is the same check every other path uses; see
+   [The same check everywhere](/docs/access-control/same-check-everywhere).
 4. **The result comes back on the same request,** as an MCP result: text, or
    images, and whether it failed. A long tool reports progress on the way.
 

@@ -1018,6 +1018,17 @@ paths:
         Steps 2 and 3 mean there is no way to save a canvas without creating a
         version. Step 5 is what makes a workflow live.
 
+        ## Run SQL steps run as whoever saves
+
+        Before those five steps, every Run SQL step in the canvas is checked
+        against the caller: `datasource:read` on the step's namespace for a
+        `SELECT`, `datasource:manage` for an `INSERT` or `UPDATE`, and for a
+        huma the namespace's allocation. If any step fails, nothing is saved and
+        the answer is `403`. If all pass, each step records the caller as the
+        one it runs as, and their permissions are read again every time the step
+        runs. A request with no `canvas` neither checks nor changes this. See
+        [Workflow Run SQL steps](/docs/access-control/same-check-everywhere#workflow-run-sql-steps).
+
         ## What makes a workflow fire
 
         A subscription is enabled only when **`status` is `active` and the
@@ -1376,7 +1387,41 @@ paths:
                     success: false
                     error: No fields to update
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403':
+          description: |
+            Either the key lacks `workflow:manage` on the workspace (the usual
+            permission body, with `action` and `resource`), or a Run SQL step in
+            the canvas uses a namespace the caller cannot use that way. The
+            second carries `error` and `unassignedSqlSteps`, and nothing was
+            saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: false }
+                  error: { type: string }
+                  action: { type: string, description: Present on a permission refusal. }
+                  resource: { type: string, description: Present on a permission refusal. }
+                  unassignedSqlSteps:
+                    type: array
+                    description: Present when a Run SQL step was refused. One entry per refused step.
+                    items:
+                      type: object
+                      properties:
+                        nodeId: { type: string }
+                        label: { type: string }
+                        reason: { type: string }
+              examples:
+                runSqlStepRefused:
+                  summary: A Run SQL step writes, and the caller can only read its namespace
+                  value:
+                    success: false
+                    error: 'Not saved: a Run SQL step uses a database you cannot use that way. "Mark order shipped": This step writes, and you have read-only access to its database. Ask for datasource:manage, or make the step a SELECT.'
+                    unassignedSqlSteps:
+                      - nodeId: n_ship
+                        label: Mark order shipped
+                        reason: This step writes, and you have read-only access to its database. Ask for datasource:manage, or make the step a SELECT.
         '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 

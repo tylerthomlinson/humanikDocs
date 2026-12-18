@@ -38,7 +38,7 @@ takes effect on the next statement.
 | **A huma on an office** | The office's key counts as its huma: the huma's roles and its allocation | The lower of the two |
 | **An office with no huma** | Nothing more | Refused. Free SQL needs a huma with the namespace allocated |
 | **A huma that thinks on your machine** | Its tool calls are checked in Humanik Cloud as the huma, the same as on managed agents | The lower of the two |
-| **A workflow's Run SQL step** | The namespace must be in the workflow's workspace | Read for a `SELECT`, read-write for an `INSERT` or `UPDATE` |
+| **A workflow's Run SQL step** | The roles of whoever last saved the workflow, read again on every run, and the namespace must be in the workflow's workspace | The same as the saver's, and never more than when they saved |
 | **A transform on ingest** | The namespace is the source's own | Read, always |
 
 "The lower of the two" means:
@@ -78,15 +78,17 @@ statement runs as the read role, whatever the huma's roles allow.
 
 ## Workflows and transforms
 
-A workflow and a transform run SQL without a person or a huma behind each run,
-so the checks are made on the thing itself.
+A workflow and a transform run SQL without anyone watching each run.
 
-**A Run SQL step** runs against the namespace picked on the step. When it runs,
-the namespace must be in the workflow's workspace, or the step fails. A `SELECT`
-runs as the read role and a write as the read-write role. Anyone who may save
-the workflow (`workflow:manage`) can point the step at any namespace in that
-workspace, so treat that permission as access to the workspace's namespaces.
-See [Steps](/docs/workflows/steps).
+**A Run SQL step** runs with the permissions of whoever last saved the workflow:
+a person, a service account key or a huma. On save, each Run SQL step is checked
+against them: `datasource:read` for a `SELECT`, `datasource:manage` for a write,
+and for a huma the namespace's allocation too. If any step fails, nothing is saved
+and the answer is `403`. On every run their permissions are read again, so someone
+who has lost access since saving loses it for the step too. A `SELECT` runs as the
+read role and a write as the read-write role, and the namespace must be in the
+workflow's workspace. The whole flow is on
+[Workflow Run SQL steps](/docs/access-control/same-check-everywhere#workflow-run-sql-steps).
 
 **A transform on ingest** is one `SELECT`, and it runs as the read role every
 time. It can read the source's namespace and nothing else, and it cannot change
@@ -103,6 +105,8 @@ a row. Saving one needs `datasource:manage`. See
 | An office with no huma | `403`, `This office has no huma assigned. Free SQL needs a huma with this database allocated to it.` |
 | A read-level caller sends an `INSERT` or `UPDATE` | Refused. `400` from [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql), with the allowed statements in `error` |
 | A Run SQL step points at a namespace outside its workspace | The step fails, and the run shows why |
+| Saving a workflow whose Run SQL step uses a namespace you cannot use that way | `403`, nothing saved, the step named in `error` |
+| The person who saved the workflow has since lost access | The step fails when it runs, and the run shows why |
 
 ## What you should do
 
@@ -114,8 +118,9 @@ write.
 lock: without it the huma cannot run SQL on the namespace, whatever its roles
 say.
 
-**Treat `workflow:manage` as data access.** Whoever can save a workflow can read
-and write any namespace in its workspace through a Run SQL step.
+**Save workflows with the account that should own their data access.** A Run SQL
+step runs as whoever saved the workflow last. A service account with exactly the
+database permissions the workflow needs keeps it working when people change roles.
 
 **Use a service account with `datasource:read` for reporting code.** It can run
 any `SELECT` and the database will refuse every write.

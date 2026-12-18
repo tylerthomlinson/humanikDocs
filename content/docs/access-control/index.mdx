@@ -10,6 +10,10 @@ it asks one question, the same way every time:
 
 > May this identity perform this action on this resource?
 
+That one check runs for every path in, including tools Nova and humi use and
+workflow steps that run at night. What each path reads is on
+[The same check everywhere](/docs/access-control/same-check-everywhere).
+
 Humanik Identity and Access Management is also the name the Humanik explainer
 video uses for it. These pages call it the IAM layer for short.
 
@@ -386,4 +390,5 @@ start here.
   <Card title="Roles" href="/docs/access-control/roles" description="The built-in roles, and when to fork one." />
   <Card title="Granting access" href="/docs/access-control/assignments" description="Assignments, boundaries, and doing it in the console." />
   <Card title="Service accounts" href="/docs/access-control/service-accounts" description="Machine identities and API keys." />
+  <Card title="The same check everywhere" href="/docs/access-control/same-check-everywhere" description="The app, the API, Nova, humi over MCP and workflow steps: whose permissions each one reads." />
 </Cards>

@@ -132,11 +132,9 @@ Not every native skill works in every workplace:
 | `data-plane` | Query and manage the databases it is allocated | Yes | Yes |
 | `crm` | Contacts, notes, tags, pipelines and opportunities | Yes | Yes |
 | `humadocs` | HumaDocs templates, documents and signers | Yes | Yes |
-| `bulletin` | The workspace noticeboard | Yes | Yes |
 | `hierarchy` | Read the workspace's chart of who sits where | Yes | Yes |
 | `navigation` | Find console pages and send people to them | Yes | Yes |
 | `docs` | Read these docs and answer from them | Yes | Yes |
-| `browser-control` | Use the cloud browsers it is allocated | Yes | Yes |
 | `calendar-control` | Read and manage the calendars it is a member of | Yes | Yes |
 | `nova` | Ask the Nova of the person who started the run for a change only they can make | No tools yet | Yes |
 | `twilio-calling` | Make outbound phone calls | No tools yet | Yes |
@@ -153,7 +151,7 @@ A tool the huma's service account may not use on the workspace is left out of
 its run, whatever the switch says. Give the huma a role that allows the work;
 see [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
 
-**Browser and calendar allocations can be changed only while the huma runs on
+**Calendar allocations can be changed only while the huma runs on
 an office.** A change for a huma anywhere else answers `409` and
 `needs_office_until_cutover`: "Place this huma on an office first, then try
 again."

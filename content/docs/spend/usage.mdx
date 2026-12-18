@@ -23,7 +23,7 @@ and read them with
 | Who paid | The billing mode: **Platform** (our model account, charged to your credit), **Your key** (your own model account) or **Tether ($0)** (a machine you own). See [Who pays for model use](/docs/spend#who-pays-for-model-use) |
 | Charged | What came out of your credit. **Zero for work on your own model account or on Tether** |
 | Cost | What the tokens cost, whoever paid. On our account, what OpenRouter charged for the work. For work on your own model account, this is what your provider charges you |
-| Who spent it | Nova, a huma, or a cloud browser, with the workspace and the person it ran for |
+| Who spent it | Nova or a huma, with the workspace and the person it ran for |
 | Ran on | Where the run ran and what it thought with, for records made since December 2, 2026. See [Ran on](/docs/spend#ran-on) |
 | When | The time the work was recorded |
 
@@ -41,7 +41,6 @@ Each record says what kind of work it was and where it ran.
 | --- | --- | --- |
 | Nova | Nova, in a chat, a scheduled task, or a text message conversation. Also a huma on managed agents today (see below) | The workspace, and the office Nova was working on, when there was one |
 | Office | A huma working on its [office](/docs/workplaces/offices) | The workspace and the office |
-| Cloud browser | A cloud browser session | The workspace and the browser |
 
 <Callout type="warn">
   **A huma on [managed agents](/docs/managed-agents) is recorded under Nova today.** Its
@@ -128,9 +127,9 @@ The list, the summary and the series all take the same three optional filters:
 
 | Filter | Returns |
 | --- | --- |
-| `workspaceId` | Everything spent in that workspace: Nova, its humi and offices, and its cloud browsers. Use `console` for Nova working at account level. |
+| `workspaceId` | Everything spent in that workspace: Nova, its humi and its offices. Use `console` for Nova working at account level. |
 | `officeId` | One office's own work. Nova's work on that office is not included. |
-| `kind` | One kind of work: `nova`, `office` (a huma on an office) or `browser`. |
+| `kind` | One kind of work: `nova` or `office` (a huma on an office). Older records can also have the kind `browser`. |
 
 `officeId` with a `kind` other than `office` returns nothing. The list also
 takes `from` and `to`, in milliseconds since the epoch, to limit it to a window.

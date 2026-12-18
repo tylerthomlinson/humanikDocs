@@ -5,11 +5,9 @@ description: What runs on Humanik Cloud, how each service gets its own machines,
 
 Humanik Cloud is where everything that runs for your account lives: the
 [managed agents](/docs/managed-agents) service and the offices your [humi](/docs/humi) run on,
-cloud browsers, and web services you deploy from your own code. You do not manage servers. You describe a service, and Humanik Cloud
+and web services you deploy from your own code. You do not manage servers. You describe a service, and Humanik Cloud
 starts machines for it when there is work, stops them when there is not, and
 bills for the time they run.
-
-<ExplainerVideo caption="Humanik Cloud and web services, explained in 2 minutes 33 seconds. The details are under Web services in this section." />
 
 ## Where it fits in HumanikOS
 
@@ -22,7 +20,6 @@ API, keys and permissions.
 | Part of HumanikOS | How it uses Humanik Cloud |
 | --- | --- |
 | [Humi](/docs/humi) and [Workplaces](/docs/workplaces) | A huma runs on managed agents, a shared service here, or on an office, which runs on its own machine here. See [Managed agents](/docs/managed-agents) and [Offices](/docs/cloud/offices) |
-| [Cloud browsers](/docs/api-reference/browsers) | Each browser runs on its own machine here |
 | [Billing and spend](/docs/spend) | Machine time is charged every hour from your prepaid credit balance |
 | [The Humanik IAM layer](/docs/access-control/actions) | `cloud:read` lets someone see every service, deployment and log. `cloud:manage` lets them create, deploy and configure services |
 | [Tether](/docs/devices) | A computer you own that a huma thinks with. Your machine thinks. Humanik acts: the huma still runs here, and its tool calls, secrets and permission checks stay here |
@@ -33,12 +30,10 @@ API, keys and permissions.
 | --- | --- | --- |
 | **Managed agents** | The shared service that runs humi with no machine of their own, on the Humanik Nova Framework. See [Managed agents](/docs/managed-agents) | Not sized by you. There is no machine time, only model use |
 | **Office** | A machine a huma can run on. Holds the huma's files and tools while it works there, and adds a phone, a browser and a calendar. An office can also be blank, with no huma | A machine size: `pro`, `pro-max` or `pro-ultra` |
-| **Cloud browser** | A browser a huma or a person can drive | A machine size: `standard` or `pro` |
 | **Web service** | Your own app, built and run from a GitHub repository | vCPU and memory, chosen separately |
 
 Each has its own page: [Managed agents](/docs/managed-agents), [Offices](/docs/cloud/offices) and
-[How a web service works](/docs/cloud/how-web-services-work). Cloud browsers are covered in the
-[Browsers API](/docs/api-reference/browsers).
+[How a web service works](/docs/cloud/how-web-services-work).
 
 ## What it costs
 
@@ -49,7 +44,6 @@ deploy or per service.
 | Service | Default size | Per hour | Awake all month |
 | --- | --- | --- | --- |
 | Office | `pro`, 4 vCPU, 8 GB | $0.25 | $182.50 |
-| Cloud browser | `standard`, 2 vCPU, 4 GB | $0.25 | $182.50 |
 | Web service | 0.5 vCPU, 2 GB | $0.0425 | $31.00 |
 
 A huma on managed agents adds no machine time: it is billed for model use only. See

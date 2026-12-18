@@ -60,12 +60,6 @@ Because a workspace or office budget needs only `workspace:manage`, you can
 let a team lead set their own team's limits without showing them the account's
 balance, usage or invoices. Account budgets need `billing:manage`.
 
-<Callout type="warn">
-  **A budget does not stop a cloud browser.** Browser spend is counted by
-  account and workspace budgets, so it moves them toward their limits, but
-  browser sessions are not checked against them and keep running.
-</Callout>
-
 ## When the total resets
 
 | Window | Runs from | To |
@@ -486,10 +480,9 @@ month. Send `{ "untilReset": false }` to clear the pause early.
 
 ## What a budget does not do
 
-- **It does not count compute.** Machines running, including a cloud browser's,
+- **It does not count compute.** Machines running
   are charged to your credit once an hour, and no budget sees those charges. A
   budget that counts credit counts only model use.
-- **It does not stop cloud browsers**, though their spend is counted.
 - **It does not cover phone calls or text messages.** Nothing meters them.
 - **It does not stop work mid-step.** The step that crosses the limit finishes,
   so spend can end up above the limit.

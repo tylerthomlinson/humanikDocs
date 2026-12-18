@@ -3,10 +3,10 @@ openapi: 3.1.0
 info:
   title: "HumanikOS API: Humanik Cloud"
   version: v1
-  summary: The platform offices, cloud browsers and web services run on.
+  summary: The platform offices and web services run on.
   description: |
-    Humanik Cloud is the platform that runs your services: offices, cloud
-    browsers, and web services you deploy from GitHub. An office exists as a
+    Humanik Cloud is the platform that runs your services: offices and web
+    services you deploy from GitHub. An office exists as a
     service of type `cloudClaw`, which is why an office can be resized and given
     an idle timeout at all.
 
@@ -34,7 +34,7 @@ security:
 tags:
   - name: Services
     description: |
-      The unit of compute: an office, a cloud browser or a web service. See
+      The unit of compute: an office or a web service. See
       [Humanik Cloud](/docs/cloud).
   - name: Projects
     description: Services are grouped into projects.
@@ -171,11 +171,11 @@ components:
         a field that does not apply to the type is refused. Every value is checked
         when it is saved.
 
-        | Field | Office (`cloudClaw`) | Cloud browser | Web service |
-        | --- | --- | --- | --- |
-        | `instanceType` | `pro`, `pro-max`, `pro-ultra` | `standard`, `pro` | Accepted and ignored |
-        | `cpus` and `memoryMb` | Not used | Not used | The size |
-        | `idleTimeoutMinutes` | 0, 5, 10, 20, 60 | 0, 5, 10, 20, 60, 120 | 0, 5, 10, 20, 60 |
+        | Field | Office (`cloudClaw`) | Web service |
+        | --- | --- | --- |
+        | `instanceType` | `pro`, `pro-max`, `pro-ultra` | Accepted and ignored |
+        | `cpus` and `memoryMb` | Not used | The size |
+        | `idleTimeoutMinutes` | 0, 5, 10, 20, 60 | 0, 5, 10, 20, 60 |
 
         Settings apply the next time a machine starts. See
         [Machine sizes](/docs/cloud/sizes) for every size and its price, and
@@ -185,8 +185,7 @@ components:
         instanceType:
           type: string
           description: |
-            The named size for an office or cloud browser. Defaults to `pro` for
-            an office and `standard` for a cloud browser.
+            The named size for an office. Defaults to `pro`.
           enum: [pro, pro-max, pro-ultra, standard]
         cpus:
           type: number
@@ -1403,8 +1402,8 @@ paths:
 
         For a web service, `service.size` says what one machine runs at: the
         `cpus` and `memoryMb` saved on the service, or the default when none
-        are saved (`source` tells which). Offices and cloud browsers are sized
-        by `instanceType` instead and have no `size`. See
+        are saved (`source` tells which). Offices are sized by `instanceType`
+        instead and have no `size`. See
         [Machine sizes](/docs/cloud/sizes).
       parameters:
         - name: includeTypeConfig
@@ -1435,7 +1434,7 @@ paths:
                         type: string
                       serviceType:
                         type: string
-                        description: '`webservice`, `cloudClaw` (an office), `humaBrowser` (a cloud browser), and others.'
+                        description: '`webservice`, `cloudClaw` (an office), and others.'
                       projectId:
                         type: string
                       isDeployed:
@@ -1451,7 +1450,7 @@ paths:
                         description: |
                           What one machine of this service runs at. Present for a
                           web service and the other types sized by `cpus` and
-                          `memoryMb`; absent for offices and cloud browsers.
+                          `memoryMb`; absent for offices.
                         properties:
                           cpus:
                             type: number
@@ -1596,7 +1595,7 @@ paths:
         | Reaches | One office | Any service in the tenant |
         | Permission | `instance:manage` @ office | `cloud:manage` @ console |
 
-        An office or cloud browser is sized by `instanceType`. A web service is
+        An office is sized by `instanceType`. A web service is
         sized by `cpus` and `memoryMb`, which must be an allowed pair. Every
         value is checked when it is saved. See [Machine sizes](/docs/cloud/sizes).
 
@@ -1771,8 +1770,8 @@ paths:
         seconds and does not wait for the machine to be ready. Follow it with
         [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
 
-        Web services and workers can be started this way. Offices and cloud
-        browsers start on their own work and answer `409`.
+        Web services and workers can be started this way. Offices start on their own
+        work and answer `409`.
 
         A stopped service runs again after this call: requests and pushes start
         and deploy it as before. A service held after 3 failed replacements in
@@ -4392,8 +4391,7 @@ paths:
         `console`.
 
         Returns names and IDs only, never spend. `office` is `null` for a
-        service that is not an office's, such as a web service or a cloud
-        browser. A service that is not in your account is `404`.
+        service that is not an office's, such as a web service. A service that is not in your account is `404`.
       responses:
         '200':
           description: The office, or `null`.

@@ -11,8 +11,8 @@ import { PRODUCT_MARKS, type ProductMarkName } from '@/components/product-marks'
  * sections on the same footing, and the reading order is: what it is, where it
  * runs, who may do what, your own hardware.
  *
- * Humanik Cloud became its own section on 2026-11-28. It runs the machines behind offices, cloud
- * browsers and web services, so it is a product area with its own role rather than one topic among
+ * Humanik Cloud became its own section on 2026-11-28. It runs the machines behind offices and web
+ * services, so it is a product area with its own role rather than one topic among
  * the HumanikOS pages. It carries its brand mark (`icon`), shown in the pill, the dropdown, the phone
  * menu and the banner at the top of its sidebar (SectionBanner). HumanikOS still lists it, as a link,
  * where it used to sit, so nobody reading HumanikOS loses the way in.
@@ -52,7 +52,7 @@ export const SECTIONS: Section[] = [
     text: 'Humanik Cloud',
     url: '/docs/cloud',
     icon: '/humanikCloud-mark.png',
-    blurb: 'Runs the machines behind offices, cloud browsers and web services.',
+    blurb: 'Runs the machines behind offices and web services.',
   },
   {
     text: 'Tether',

@@ -71,7 +71,7 @@ curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/al
 
 Allocating the same namespace again replaces the item, so the same call with
 `"access": "readWrite"` lifts it back. The console allocates read-write.
-See [Give a huma a database, browser or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation).
+See [Give a huma a database or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation).
 
 With a read allocation, the database itself holds the huma to `SELECT`: every
 statement runs as the read role, whatever the huma's roles allow.

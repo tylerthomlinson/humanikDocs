@@ -432,7 +432,7 @@ paths:
         - **Deleted:** its offices (and their Humanik Cloud services), its
           databases (tables, buckets and files), workflows (parked runs are
           cancelled), Nova scheduled tasks, data source ingest URLs, calendars
-          (booking links stop working), browsers, chats, settings and its
+          (booking links stop working), chats, settings and its
           Humanik Cloud project.
         - **Revoked:** connected third-party agents.
         - **Released and kept:** phone numbers, email addresses and Telegram
@@ -546,8 +546,8 @@ paths:
         [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)),
         workflows and their folders, databases with their tables and buckets,
         data sources with **new** ingest URLs, pipelines, tags, custom fields,
-        email templates, channels and their members, budgets, the board and
-        the bulletin, the timezone and model settings.
+        email templates, channels and their members, budgets, the timezone
+        and model settings.
 
         **Copied only when asked:** contacts and deals (`contacts`), the rows
         of every table (`rows`) and the files in every bucket (`files`). Call
@@ -555,7 +555,7 @@ paths:
         first to see how many of each there are.
 
         **Never copied:** HumaChat conversations, phone numbers, email
-        addresses, calendars and booking links, browsers, Telegram groups,
+        addresses, calendars and booking links, Telegram groups,
         and people's access to the workspace. The report lists the ones the
         original had under `notCopied`.
 
@@ -783,7 +783,7 @@ paths:
         [office duplication report](/docs/api-reference/offices/offices/getOfficeDuplication).
 
         `notCopied` is the list to act on: the phone numbers, email
-        addresses, calendars, browsers and Telegram groups the original had,
+        addresses, calendars and Telegram groups the original had,
         which the copy needs its own of, if at all.
 
         A workspace that was not made by duplication returns 404.

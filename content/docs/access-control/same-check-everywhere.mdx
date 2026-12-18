@@ -20,7 +20,7 @@ Every action asks two questions, in this order, and both must pass:
 
 | Question | How it is answered |
 | --- | --- |
-| **Which item is this, really?** | The namespace, office, browser, workflow or calendar named, and the workspace it actually belongs to. The workspace is read from the item itself, never taken from the request. An item that cannot be found is refused |
+| **Which item is this, really?** | The namespace, office, workflow or calendar named, and the workspace it actually belongs to. The workspace is read from the item itself, never taken from the request. An item that cannot be found is refused |
 | **May this person or key do this action there?** | The [action](/docs/access-control/actions) is checked against the role [assignments](/docs/access-control/assignments) of whoever the work is for: their roles, the [boundary](/docs/access-control/workspaces) each one covers, and any deny statement |
 
 The decision is made by one function on the Humanik API, and every path calls it:

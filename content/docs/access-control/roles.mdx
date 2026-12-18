@@ -68,12 +68,11 @@ will be refused. See [When Nova acts for you](/docs/access-control/acting-for-yo
 ### Machine identities
 
 Assigned to service accounts rather than to people. Usually attached
-automatically when a huma, an office or a browser is created.
+automatically when a huma or an office is created.
 
 | Role | `roleId` | For |
 | --- | --- | --- |
 | Office Agent | `office-agent` | The identity an office runs as, and the role of every [huma](/docs/humi)'s own service account |
-| Browser Agent | `browser-agent` | The identity a cloud browser runs as |
 | Third-Party Agent | `third-party-agent` | The default for a [connected agent](/docs/connected-agents), such as Muse or Grok Bot |
 
 Office Agent covers what a huma does on your behalf: group chats,
@@ -114,11 +113,6 @@ another role, for example Cloud Reader. See
 It stops short of administrative actions. It cannot
 delete a project or container, manage workspace settings, add or remove chat
 members, or send from an address it was not assigned. Those stay with people.
-
-Browser Agent is a good illustration of the model working. It is scoped to
-inference and the databases allocated to that browser, and it explicitly excludes
-chat, contacts, calendars, and office access. A browser that is compromised
-cannot reach the rest of the workspace, because its role never permitted it.
 
 Third-Party Agent is kept small, because a connected agent runs on
 a computer Humanik does not control. It can read its workspace, see the workspace's humi
@@ -255,7 +249,7 @@ views of the same policy:
   cannot be shown this way and opens in Full.
 
 The places you can choose are listed under each workspace: its offices, databases,
-browsers, calendars, channels and projects, or the whole workspace.
+calendars, channels and projects, or the whole workspace.
 
 To change a custom policy, select **Edit** on its row in the list, or **Edit policy**
 under its statements when the row is open. Built-in policies cannot be changed, so

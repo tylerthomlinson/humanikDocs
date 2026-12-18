@@ -9,11 +9,7 @@ import { cn } from '@/lib/cn';
  * rather than just decorating it, because the customer's machine is the only
  * outlined box in the transport figure and it is also the only box that opens a
  * connection. The picture says "we cannot reach in" before the prose does.
- *
- * `BoardNodes` deliberately reproduces the real node styling from the command
- * board (`OfficeNode.tsx`): the asymmetric corner radii, the sky and purple
- * borders, the laptop and cloud marks. A figure that approximates the UI is
- * worse than no figure, because the reader compares it to their screen.
+
  */
 
 // ============================================================
@@ -604,84 +600,6 @@ export function WhereToolsRun() {
           <li>On an office: the office runs them, with the credentials it holds</li>
           <li>Either way the call is checked in Humanik Cloud, and only the result travels</li>
         </ul>
-      </div>
-    </Figure>
-  );
-}
-
-// ============================================================
-// The command board
-// ============================================================
-
-function CloudMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M17.5 19a4.5 4.5 0 0 0 0-9h-1.8A7 7 0 1 0 4 16.9" />
-      <path d="M4 16.9h13.5" />
-    </svg>
-  );
-}
-
-function LaptopMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M3 5h18v11H3z" />
-      <path d="M1.5 19h21" />
-    </svg>
-  );
-}
-
-export function BoardNodes() {
-  return (
-    <Figure
-      label="How an office appears on the command board when it thinks with your machine"
-      caption="Both states are marked, not only the exception. An unmarked node would leave you unable to tell an ordinary office from one whose mark failed to load."
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <div className="rounded-2xl border border-purple-500/70 bg-fd-card p-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-purple-400">
-                <CloudMark />
-              </span>
-              <p className="text-sm font-medium text-fd-foreground">Dispatch</p>
-            </div>
-            <p className="mt-2 text-[11px] text-fd-muted-foreground">
-              Model
-              <span className="ms-1.5 font-mono text-fd-foreground">claude-opus-5</span>
-            </p>
-          </div>
-          <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
-            <li>Soft rectangle, purple outline</li>
-            <li>Cloud mark, muted, because this is the ordinary case</li>
-            <li>The model row names the model</li>
-          </ul>
-        </div>
-
-        <div>
-          <div className="rounded-tl-[1.75rem] rounded-br-[1.75rem] rounded-bl-none rounded-tr-none border border-sky-500/70 bg-fd-card p-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-sky-400">
-                <LaptopMark />
-              </span>
-              <p className="text-sm font-medium text-fd-foreground">Dispatch</p>
-            </div>
-            <p className="mt-2 text-[11px] text-fd-muted-foreground">
-              Model &middot; your machine
-              <span className="ms-1.5 font-mono text-fd-foreground">studio-mac-mini</span>
-            </p>
-          </div>
-          <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
-            <li>Two corners cut square, sky outline</li>
-            <li>Laptop mark, accented, because this changes what to expect</li>
-            <li>The model row names the machine, and says whose it is</li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="mt-3 rounded-lg border border-dashed border-fd-border px-3.5 py-2.5 text-xs leading-relaxed text-fd-muted-foreground">
-        Shape carries the difference as well as colour, so the two are still
-        distinguishable to a reader who cannot separate blue from purple.
       </div>
     </Figure>
   );

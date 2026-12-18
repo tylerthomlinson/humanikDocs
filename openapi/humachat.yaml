@@ -1073,7 +1073,7 @@ paths:
         A message from an app starts the huma's work as a run by that key:
         actions within the huma's roles that would wait for a person's approval
         go ahead without one, and the huma does not ask questions by approval
-        card. A key belonging to an office, browser or huma is refused with
+        card. A key belonging to an office or a huma is refused with
         `403`.
 
         ## With a huma

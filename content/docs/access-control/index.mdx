@@ -75,7 +75,7 @@ one policy language, evaluated the same way. There is no shortcut path for
 machines, and no separate system to learn for them.
 
 That is one system and one policy language, not one set of permissions. A
-machine is scoped by its own identity to the office or browser it belongs to,
+machine is scoped by its own identity to the office it belongs to,
 and cannot hold organisation level access at all. What it shares with a person
 is the model, the vocabulary and the evaluator.
 
@@ -118,7 +118,7 @@ assign it narrowly.
 
 ## The resource hierarchy
 
-<svg viewBox="0 0 720 316" className="w-full h-auto my-6" role="img" aria-label="Two separate resource roots: console on the left, and workspace with its nested resources on the right. No grant crosses between them.">
+<svg viewBox="0 0 720 278" className="w-full h-auto my-6" role="img" aria-label="Two separate resource roots: console on the left, and workspace with its nested resources on the right. No grant crosses between them.">
   <title>The resource hierarchy</title>
 
   <text x="8" y="16" fontSize="11" letterSpacing="1.2" fill="var(--color-fd-muted-foreground)">TWO ROOTS, NOT ONE TREE</text>
@@ -136,7 +136,7 @@ assign it narrowly.
   <text x="332" y="64" fontSize="14" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-foreground)">workspace/{'{id}'}</text>
   <text x="332" y="86" fontSize="12" fill="var(--color-fd-muted-foreground)">everything a team works in</text>
 
-  <line x1="336" y1="102" x2="336" y2="286" stroke="var(--color-fd-border)" strokeWidth="1.5" />
+  <line x1="336" y1="102" x2="336" y2="244" stroke="var(--color-fd-border)" strokeWidth="1.5" />
 
   <g fontSize="13" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-foreground)">
     <line x1="336" y1="130" x2="360" y2="130" stroke="var(--color-fd-border)" strokeWidth="1.5" />
@@ -144,11 +144,9 @@ assign it narrowly.
     <line x1="336" y1="168" x2="360" y2="168" stroke="var(--color-fd-border)" strokeWidth="1.5" />
     <text x="370" y="173">namespace/{'{id}'}</text>
     <line x1="336" y1="206" x2="360" y2="206" stroke="var(--color-fd-border)" strokeWidth="1.5" />
-    <text x="370" y="211">browser/{'{id}'}</text>
+    <text x="370" y="211">project/{'{id}'}</text>
     <line x1="336" y1="244" x2="360" y2="244" stroke="var(--color-fd-border)" strokeWidth="1.5" />
-    <text x="370" y="249">project/{'{id}'}</text>
-    <line x1="336" y1="286" x2="360" y2="286" stroke="var(--color-fd-border)" strokeWidth="1.5" />
-    <text x="370" y="291">calendar/{'{id}'}</text>
+    <text x="370" y="249">calendar/{'{id}'}</text>
   </g>
 
   <text x="8" y="150" fontSize="12" fill="var(--color-fd-muted-foreground)">A grant at</text>
@@ -177,7 +175,7 @@ against the wrong resource is not a check at all.
 
 How it is established depends on where a resource records the workspace it belongs to.
 
-<svg viewBox="0 0 720 268" className="w-full h-auto my-6" role="img" aria-label="Two kinds of resource. Offices, group chats, signing templates and signing requests are addressed through their workspace. Browsers, namespaces, calendars and cloud projects are allocated to a workspace by a field on their own record, which is read rather than taken from the request.">
+<svg viewBox="0 0 720 268" className="w-full h-auto my-6" role="img" aria-label="Two kinds of resource. Offices, group chats, signing templates and signing requests are addressed through their workspace. Namespaces, calendars and cloud projects are allocated to a workspace by a field on their own record, which is read rather than taken from the request.">
   <title>How a resource's workspace is established</title>
 
   <text x="8" y="16" fontSize="11" letterSpacing="1.2" fill="var(--color-fd-muted-foreground)">WHERE A RESOURCE RECORDS ITS WORKSPACE</text>
@@ -197,8 +195,8 @@ How it is established depends on where a resource records the workspace it belon
   <text x="392" y="108" fontSize="12.5" fill="var(--color-fd-muted-foreground)">and the workspace can change without</text>
   <text x="392" y="128" fontSize="12.5" fill="var(--color-fd-muted-foreground)">the record moving.</text>
   <text x="392" y="158" fontSize="12.5" fontWeight="600" fill="var(--color-fd-foreground)">The workspace is read from the record.</text>
-  <text x="392" y="176" fontSize="11" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-muted-foreground)">browsers · namespaces</text>
-  <text x="392" y="192" fontSize="11" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-muted-foreground)">calendars · cloud projects</text>
+  <text x="392" y="176" fontSize="11" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-muted-foreground)">namespaces · calendars</text>
+  <text x="392" y="192" fontSize="11" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-muted-foreground)">cloud projects</text>
 
   <line x1="8" y1="228" x2="712" y2="228" stroke="var(--color-fd-border)" />
   <text x="8" y="252" fontSize="12.5" fill="var(--color-fd-muted-foreground)">Either way, a workspace named in the request never decides which resource the permission check runs against.</text>
@@ -209,7 +207,7 @@ the workspace that owns it, so an office id on its own is not a complete name. N
 an office with the wrong workspace does not reach a different office. It reaches
 nothing.
 
-**Others are allocated to a workspace by a field on their own record.** A browser, a
+**Others are allocated to a workspace by a field on their own record.** A
 data namespace, a calendar and a Humanik Cloud project each have an id that is unique
 across the whole organisation, and the workspace they sit in can change without the
 record moving. For these, the workspace is read from the record itself, and any
@@ -310,19 +308,16 @@ See [Service accounts](/docs/access-control/service-accounts).
 ## Some resources add a second layer
 
 The IAM layer answers *what class of action may this identity perform*. For most
-resources that is the whole answer. Three add a per-resource membership list on
+resources that is the whole answer. Two add a per-resource membership list on
 top:
 
 | Resource | Why |
 | --- | --- |
-| **Browsers** | A live browser holds persistent logins and a viewable session |
 | **Group chats** | Conversation privacy |
 | **Calendars** | A calendar holds people's bookings and its connected accounts. Using one needs membership. A few governance reads, such as the members list, also pass with `calendar:manage` on that calendar |
 
 Where a second layer exists, **both must pass**, and the membership layer is
-deliberately stricter. The browser one refuses even the tenant owner. Some blast
-radiuses are large enough to want explicit membership rather than access by
-virtue of owning the tenant.
+deliberately stricter.
 
 ### Membership is a list, not a role
 
@@ -337,7 +332,7 @@ else.
 
 ### Every way in checks it
 
-A conversation or a browser can be reached three ways, and the check is applied
+A conversation can be reached three ways, and the check is applied
 at all three.
 
 | How it is read | Where the check runs |

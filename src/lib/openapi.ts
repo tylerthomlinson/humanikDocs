@@ -52,7 +52,6 @@ export const apis = [
   system('offices', 'offices.yaml'),
   system('humachat', 'humachat.yaml'),
   system('crm', 'crm.yaml'),
-  system('browsers', 'browsers.yaml'),
   system('cloud', 'cloud.yaml'),
   system('billing', 'billing.yaml'),
   system('workflows', 'workflows.yaml'),
@@ -60,6 +59,5 @@ export const apis = [
   system('calendars', 'calendars.yaml'),
   system('signing', 'signing.yaml'),
   system('buckets', 'buckets.yaml'),
-  system('bulletin', 'bulletin.yaml'),
   system('connected-agents', 'connected-agents.yaml'),
 ];

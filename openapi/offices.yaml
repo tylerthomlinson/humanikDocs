@@ -52,7 +52,7 @@ tags:
       boot, so a change needs a restart. See
       [Protocols](/docs/humi/protocols#when-a-protocol-is-in-force).
   - name: Allocations
-    description: The data, sites, apps, and browsers an office may reach.
+    description: The data, sites and apps an office may reach.
   - name: Identity
     description: The office's service account, its keys, and what it may do.
   - name: Tenant libraries
@@ -1055,7 +1055,7 @@ paths:
 
         **Some things are never copied:** HumaChat conversations, Telegram and
         WhatsApp, phone numbers, email addresses, connected accounts, channel
-        memberships, calendars, browsers, and workflows that name the original.
+        memberships, calendars, and workflows that name the original.
         The report lists the ones the original had under `notCopied`.
 
         **Scheduled tasks arrive paused** unless `crons` is `running`. One-time
@@ -2996,46 +2996,6 @@ paths:
                     error: includeIntegrations must be a string[]
         '403':
           $ref: '#/components/responses/Forbidden'
-
-  /offices/{officeId}/browsers:
-    parameters:
-      - $ref: '#/components/parameters/OfficeId'
-    get:
-      tags: [Allocations]
-      summary: List allocated browsers
-      operationId: listOfficeBrowsers
-      description: |
-        Lists the cloud browsers this office may reach. Requires `office:read`.
-
-        **This lists browsers. It does not grant them.** Unlike namespaces,
-        apps, and websites, a browser is not allocated to an office. Access is
-        membership based, granted on the browser itself with
-        [Grant access to a browser](/docs/api-reference/browsers/members/addBrowserMember),
-        which accepts a service account key.
-
-        That is why this tag has no matching POST or DELETE for browsers. This
-        endpoint is the office side view of grants made elsewhere.
-      parameters:
-        - $ref: '#/components/parameters/WorkspaceId'
-      responses:
-        '200':
-          description: The browsers allocated to this office.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    const: true
-                  browsers:
-                    type: array
-                    items:
-                      type: object
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500':
-          $ref: '#/components/responses/ServerError'
 
   /offices/{officeId}/iam:
     parameters:

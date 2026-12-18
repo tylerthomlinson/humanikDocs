@@ -52,13 +52,13 @@ What is in these docs:
   chat with your humi. Installing it and humanikd, first steps, its screens, updating, uninstalling
   and troubleshooting.
 - Humanik Cloud: the hosting part of HumanikOS. It runs the managed agents service, the machines
-  behind offices, cloud browsers and web services you deploy from GitHub: sizes, pricing, sleep
-  and scaling, deploys, secrets, scheduled requests and reliability.
+  behind offices, and web services you deploy from GitHub: sizes, pricing, sleep and scaling,
+  deploys, secrets, scheduled requests and reliability.
 - Products: Nova (each person's own assistant, what it asks you to approve, and the Humanik Nova
   Framework it runs on: the agent loop, tools, tool formats per model provider, context and runs), HumaChat (direct
   messages, groups and channels with people and humi), HumaDocs (documents and signing) and
   Humanik Custom Plugins (connecting other systems' APIs to a huma).
-- Building with HumanikOS: workspaces, connected agents, contacts, phone, calendars, the bulletin,
+- Building with HumanikOS: workspaces, connected agents, contacts, phone, calendars,
   data (namespaces, tables, files), workflows, notifications, delegation, models, and billing and
   budgets.
 - Platform behaviour: the response format, errors, pagination and rate limits.

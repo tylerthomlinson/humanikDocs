@@ -31,6 +31,15 @@ const withMDX = createMDX();
  * offices pages when the OpenAPI spec landed.
  */
 const movedPages = [
+  // 2026-12-17: the Bulletin pages and the cloud browser API reference were taken off the docs.
+  // The old addresses go to the nearest page that still exists.
+  ['/docs/bulletin', '/docs/humachat'],
+  ['/docs/bulletin/:page', '/docs/humachat'],
+  ['/docs/api-reference/bulletin', '/docs/api-reference'],
+  ['/docs/api-reference/bulletin/:path*', '/docs/api-reference'],
+  ['/docs/api-reference/browsers', '/docs/devices/browser'],
+  ['/docs/api-reference/browsers/:path*', '/docs/devices/browser'],
+  ['/docs/api-reference/offices/allocations/listOfficeBrowsers', '/docs/api-reference/offices'],
   // 2026-12-08: the app pages left Tether for their own Humanik app section. Tether links to them.
   ['/docs/devices/install', '/docs/app/install'],
   ['/docs/devices/humanikd', '/docs/app/humanikd'],

@@ -85,19 +85,6 @@ Omit `deviceId` and the office uses the workspace's default machine. As with any
 office setting, it lands when the office next starts, so follow it with
 [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine).
 
-### How it looks on the board
-
-An office whose thinking runs on your machine changes appearance on the command
-board, so you can see it without opening anything.
-
-<BoardNodes />
-
-| The row says | Meaning |
-| --- | --- |
-| **Model** | An ordinary office. The value is the model it runs |
-| **Model · your machine** | Thinking on your hardware right now. The value names the machine |
-| **Model · fallback** | Pointed at your machine, but that machine is not connected, so work is going to the cloud |
-
 ### When a connected machine fails a request
 
 These are the office's rules. The rules for Nova and for humi on managed agents
@@ -122,9 +109,6 @@ When the fallback does run:
 - **Only before any answer arrives.** If the machine has already started
   answering and then fails, the request fails. Starting again would show two
   partial answers.
-- **Not shown on the board.** The model row reflects whether the machine is
-  connected. A single request that fell back because the connection dropped and
-  came straight back does not change it.
 - **Repeated failures pause the fallback.** After ten in a row it stops for five
   minutes, so a broken machine cannot move an office onto paid models all day.
 

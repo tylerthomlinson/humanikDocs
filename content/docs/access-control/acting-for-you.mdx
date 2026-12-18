@@ -42,8 +42,8 @@ Every other path, from an API key to a workflow step, uses that same check; see
 
   <rect x="24" y="172" width="320" height="112" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
   <text x="40" y="196" fontSize="14" fontWeight="600" fill="var(--color-fd-foreground)">1. Which item is this?</text>
-  <text x="40" y="218" fontSize="12" fill="var(--color-fd-muted-foreground)">The namespace, office, browser or</text>
-  <text x="40" y="234" fontSize="12" fill="var(--color-fd-muted-foreground)">calendar named, and the workspace</text>
+  <text x="40" y="218" fontSize="12" fill="var(--color-fd-muted-foreground)">The namespace, office or calendar</text>
+  <text x="40" y="234" fontSize="12" fill="var(--color-fd-muted-foreground)">named, and the workspace</text>
   <text x="40" y="250" fontSize="12" fill="var(--color-fd-muted-foreground)">it really belongs to. An item that</text>
   <text x="40" y="266" fontSize="12" fill="var(--color-fd-muted-foreground)">cannot be found is refused.</text>
 
@@ -111,7 +111,7 @@ Waking an office needs what waking it through the API needs.
 
 ## The workspace is checked, not assumed
 
-When Nova acts on a namespace, a browser, a calendar or a project, the platform
+When Nova acts on a namespace, a calendar or a project, the platform
 looks up which workspace that item really belongs to, and checks your
 permissions there. Asking Nova in one workspace about a namespace that belongs
 to another workspace is checked against the other workspace, and is refused if
@@ -146,7 +146,7 @@ your permissions at that moment. See
 checks anywhere on the platform. To see what Nova will refuse for someone, test
 with that person's account or another member account, never the owner's.
 
-**Some checks are in addition to permissions.** A browser or a calendar is
+**Some checks are in addition to permissions.** A calendar is
 shared with specific people and humi. Nova needs both the permission and
 that membership, the same as the API.
 

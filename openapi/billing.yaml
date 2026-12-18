@@ -8,8 +8,8 @@ info:
     Two meters, paid from one prepaid credit balance held for your account.
 
     **Model use** is charged to the balance when each piece of work finishes.
-    **Compute** is the machine time of offices, cloud browsers, web services
-    and containers on Humanik Cloud, charged to the same balance once an hour.
+    **Compute** is the machine time of offices, web services and containers
+    on Humanik Cloud, charged to the same balance once an hour.
     If the balance is below zero after an hourly charge and any automatic top
     up, every running machine on the account is stopped until the balance is
     $1 or more.
@@ -92,7 +92,7 @@ components:
       in: query
       required: false
       description: |
-        Only work in this workspace: Nova, its employees and its cloud browsers.
+        Only work in this workspace: Nova and its employees.
         From [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces).
         Send `console` for Nova working at account level, outside any workspace.
       schema:
@@ -115,8 +115,8 @@ components:
       in: query
       required: false
       description: |
-        Only one kind of work: `nova`, `office` (an AI employee) or `browser`
-        (a cloud browser). Sent with `officeId`, any kind other than `office`
+        Only one kind of work: `nova` or `office` (an AI employee). Older
+        records can also have the kind `browser`. Sent with `officeId`, any kind other than `office`
         returns nothing.
       schema:
         type: string
@@ -140,8 +140,7 @@ components:
       description: |
         Only the machines of offices in this workspace. From
         [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces).
-        Web services and cloud browsers belong to no workspace, so they never
-        match. Ignored when `officeId` or `serviceId` is sent.
+        Web services belong to no workspace, so they never match. Ignored when `officeId` or `serviceId` is sent.
       schema:
         type: string
         examples: [ws_a1b2c3]
@@ -275,7 +274,7 @@ components:
           description: The employee's office, or an empty string when no office was involved.
         browserId:
           type: [string, 'null']
-          description: Set when a cloud browser did the work.
+          description: Kept for older records. `null` on new work.
         source:
           type: string
           description: |
@@ -290,7 +289,7 @@ components:
             kind:
               type: string
               enum: [nova, office, browser]
-              description: Nova, an AI employee, or a cloud browser.
+              description: Nova or an AI employee. Older records can also have `browser`.
             workspace:
               type: [object, 'null']
               properties:
@@ -956,9 +955,8 @@ paths:
       description: |
         Individual pieces of model work and what each cost, newest first.
 
-        Each entry says **who spent it** in `origin`: Nova, an AI employee, or a
-        cloud browser, with the workspace, employee or browser by its current
-        name. Work on your own model account is listed too, with
+        Each entry says **who spent it** in `origin`: Nova or an AI employee,
+        with the workspace and employee by their current name. Work on your own model account is listed too, with
         `totalCostUsd` of zero and its real cost in `computedCostUsd`.
 
         Paginated. Take the last entry's `id` from one page and send it as
@@ -1774,8 +1772,7 @@ paths:
         and have no lines.
 
         Each line says **what used the time** in `origin`: an office (with its
-        current name and workspace), a web service, a cloud browser or a
-        container. Names are looked up when you read, so a renamed office shows
+        current name and workspace), a web service or a container. Names are looked up when you read, so a renamed office shows
         its new name on old charges. A name that cannot be found is `null`, and
         `origin.missing` says which part was not found. A service you have
         since deleted keeps its ID and type.
@@ -1847,7 +1844,7 @@ paths:
           description: |
             Only offices in this workspace. From
             [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces).
-            Web services, browsers and containers belong to no workspace, so
+            Web services and containers belong to no workspace, so
             they never match. Ignored when `serviceId` or `officeId` is sent.
           schema: { type: string }
       responses:
@@ -2303,8 +2300,7 @@ paths:
                     type: array
                     description: |
                       Present only with `includeServices=true`. Services with
-                      no matching office, such as web services and cloud
-                      browsers.
+                      no matching office, such as web services.
                     items: { $ref: '#/components/schemas/ComputeEstimateService' }
                 required: [success, summary]
               examples:

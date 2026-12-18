@@ -1,6 +1,6 @@
 ---
 title: Machine lifecycle
-description: How a machine starts, runs, stops, is replaced and recovers, for offices, cloud browsers and web services, and what a request sees at each step.
+description: How a machine starts, runs, stops, is replaced and recovers, for offices and web services, and what a request sees at each step.
 ---
 
 Every service on Humanik Cloud runs on machines that come and go. This page
@@ -32,7 +32,6 @@ for it:
 | Service | What starts it |
 | --- | --- |
 | Office | Something arriving for the huma that runs on it, such as a message, or [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine) |
-| Cloud browser | A request to the browser |
 | Web service | A request to its public address, a deploy, or [Start a service](/docs/api-reference/cloud/services/startCloudService) |
 
 The request that starts a machine is held open while the machine starts, and is
@@ -42,7 +41,6 @@ served once the machine is ready. The wait has a limit:
 | --- | --- |
 | Office | 300 seconds |
 | Web service | 240 seconds |
-| Cloud browser | 180 seconds |
 
 If no machine is ready by then, the request gets a `503`:
 
@@ -144,8 +142,7 @@ need `cloud:manage`.
 - The call answers within a few seconds and does not wait for the machine to be
   ready. The machine shows on the Instances page once it has started.
 
-Offices and cloud browsers start on their own work, so they cannot be started
-this way.
+Offices start on their own work, so they cannot be started this way.
 
 ## Stopping or deleting a service
 
@@ -229,7 +226,7 @@ What you see depends on how the start was asked for:
 
 | Start asked for by | Response |
 | --- | --- |
-| A request to a sleeping web service, office or browser | `402` straight away, with the message in `error` |
+| A request to a sleeping web service or office | `402` straight away, with the message in `error` |
 | [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine) | `502`, with the message in `error` |
 | A web service deploy, or [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine) | Accepted, then the deploy is marked failed with the message |
 
@@ -242,7 +239,7 @@ seconds to resume after the credit arrives.
 
 ## Where machines run
 
-Offices and web services run in the United States (Ohio). Cloud browsers, device
+Offices and web services run in the United States (Ohio). Device
 connections, workflow runs and workspace copies run in Canada (Toronto). See
 [Where work runs](/docs/cloud/where-work-runs).
 

@@ -1254,7 +1254,7 @@ paths:
         - Every table is dropped, with its rows.
         - Every bucket is deleted, with its files and their earlier versions.
         - Every source stops accepting data. Its web address stops working.
-        - Every office and browser that was connected to the namespace is
+        - Every office that was connected to the namespace is
           disconnected.
 
         This is not reversible and nothing is archived first. Take a copy of

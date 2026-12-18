@@ -62,13 +62,8 @@ operations are in this section. Two asset types are not:
 | Asset | Allocated by | Used by the office |
 | --- | --- | --- |
 | Namespaces · apps · websites | **This API** | Directly |
-| Browsers | [The browser's member list](/docs/api-reference/browsers/members/addBrowserMember), accepts a key | `GET /offices/{officeId}/browsers` lists only |
 | **Phone numbers** | **The console only** | Yes, with its own key |
 | **Email addresses** | Console or API | Yes, with its own key |
-
-**Browsers are membership based, not allocated.** Access is granted on the
-browser itself, and that endpoint accepts a service account key, so it is
-automatable. The office side listing is a view of grants made there.
 
 **Phone numbers cannot be bought or allocated with a key**, because acquiring
 one spends money and claims a public identity. Once a person has allocated it,

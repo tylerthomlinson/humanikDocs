@@ -614,6 +614,12 @@ components:
           required: [mode]
           properties:
             mode: { type: string, enum: [default, safeguard] }
+            model:
+              type: string
+              description: >-
+                Managed agents only. The platform model that writes the checkpoint
+                when a long chat is compacted. Leave it out to use the huma's own
+                model. See [Context and compaction](/docs/managed-agents/context-and-compaction#who-writes-the-checkpoint).
         memory:
           type: object
           required: [enabled]
@@ -2866,6 +2872,7 @@ paths:
         | `thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `adaptive` |
         | `subagents` | `{ enabled, maxConcurrent? }`; `maxConcurrent` 1 to 32. To turn them off send `enabled: false` |
         | `compaction.mode` | `default` or `safeguard` |
+        | `compaction.model` | A platform model id, not a Tether pick. Optional |
         | `memory` | `{ enabled }` |
         | `userTimezone` | An IANA time zone name, for example `America/New_York` or `UTC` |
 

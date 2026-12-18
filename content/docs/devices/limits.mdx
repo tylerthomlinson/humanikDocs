@@ -78,7 +78,9 @@ the platform model, or when the chat started before the huma thought with this
 machine. If the huma seems to have missed something said earlier, repeat it in a
 new message.
 
-Tether Model is not affected. It sends the whole conversation with every call.
+Tether Model is not affected. It sends the whole conversation with every call, and Humanik
+compacts it when it grows large. Humanik does not compact a Tether Runtime session: Claude Code
+compacts its own. See [Context and compaction](/docs/managed-agents/context-and-compaction#where-this-applies).
 
 ## Errors and fixes
 

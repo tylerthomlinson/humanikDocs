@@ -943,6 +943,111 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500': { $ref: '#/components/responses/ServerError' }
 
+  /ai/chats/{chatId}/context:
+    get:
+      operationId: getNovaChatContext
+      summary: Get how full a chat is
+      tags: [Running Nova]
+      description: |
+        How much of the model's input limit the chat used on its last run, and
+        where it will be compacted. The console's context meter reads this.
+
+        The count is what the model provider measured on the chat's last run
+        (the whole prompt: instructions, tools and history), not an estimate of
+        the next one. It is `null` before the chat's first run and right after
+        the chat was compacted, until the next run measures the smaller chat.
+        How compaction works is on
+        [Context and compaction](/docs/managed-agents/context-and-compaction).
+
+        Only the calling identity's own chats can be read.
+
+        **Permission:** `nova:read` @ `workspace/{workspaceId}`
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          description: |
+            The chat to read. IDs come from
+            [List chats](/docs/api-reference/nova/running-nova/listNovaChats),
+            or from `chatId` on a
+            [prompt response](/docs/api-reference/nova/running-nova/runNovaCycle).
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WorkspaceIdQuery'
+        - name: modelId
+          in: query
+          required: false
+          description: |
+            Show the budget for this model instead of the chat's last one, for
+            example before you switch models. Model ids come from
+            [List models](/docs/api-reference/nova/preferences/listNovaModels).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  chatId: { type: string }
+                  modelId:
+                    type: string
+                    description: The model the budget is for. Absent when the chat has not run yet and no `modelId` was sent.
+                  resolvedSlug:
+                    type: string
+                    description: The model's entry in the model catalog.
+                  unknown:
+                    type: boolean
+                    description: |
+                      `true` when the model catalog does not know the model. There is
+                      no budget, and `usedShare` and `triggerShare` are `null`.
+                  usedTokens:
+                    type: [integer, 'null']
+                    description: Input tokens of the last run's largest call, as the provider measured them.
+                  measuredAt:
+                    type: string
+                    format: date-time
+                  budget:
+                    type: [object, 'null']
+                    properties:
+                      window: { type: integer, description: "The model's context window." }
+                      maxCompletion: { type: integer, description: The output tokens reserved for the reply. }
+                      inputLimit: { type: integer, description: "`window` minus `maxCompletion`: the input a call may carry." }
+                      trigger: { type: integer, description: The input size at which the chat is compacted, 75% of `inputLimit`. }
+                  usedShare:
+                    type: [number, 'null']
+                    description: "`usedTokens` divided by `inputLimit`. Over 1 means the last call passed the limit."
+                  triggerShare:
+                    type: [number, 'null']
+                    description: "`trigger` divided by `inputLimit`: 0.75."
+                  floorInputTokens:
+                    type: integer
+                    description: |
+                      The size first measured after the last compact. The chat is not
+                      compacted again until it has grown 10% of `inputLimit` past it.
+                  status:
+                    type: string
+                    enum: [idle, compacting, done, failed]
+                  waiting:
+                    type: boolean
+                    description: A new message is being held until a running compact finishes.
+                  lastCompactAt:
+                    type: string
+                    format: date-time
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such chat for the calling identity in this workspace.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
   /ai/voice/run:
     post:
       operationId: runNovaVoiceCycle

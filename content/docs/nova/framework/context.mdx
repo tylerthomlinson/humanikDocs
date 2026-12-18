@@ -46,20 +46,20 @@ prompt small, and the model loads the one it needs.
 
 ## The conversation
 
-The conversation the model reads is the chat's **summary**, when there is one, and
-the messages after it. When a summary is made, the most recent 6 exchanges are kept
-word for word and everything before them goes into the summary.
+The conversation the model reads is the chat's **checkpoint**, when there is one, and
+the messages after it. When a chat grows large, the older part is replaced by the
+checkpoint, a structured summary, and the newest messages stay word for word. This is
+**compaction**.
 
-**When a summary is made.** After a turn completes, the Nova Framework compares the
-largest prompt the turn sent with a threshold:
+**When a chat is compacted.** When the input the model provider measured on a call
+reaches 75% of the model's input limit (its context window minus the room kept for
+the reply). The Nova Framework checks after a run, before the first call of a run,
+and between tool rounds. The numbers, what the checkpoint keeps and who writes it are
+on [Context and compaction](/docs/managed-agents/context-and-compaction).
 
-| Run | Summarizes when the prompt passes |
-| --- | --- |
-| **A huma** | 80% of its **Context** size (60% with **Compaction** set to safeguard). Both are on the huma's **Config** |
-| **Nova** | 70% of the model's window, and never more than 250,000 tokens |
-
-The chat shows "Summarizing" while it runs and "Conversation summarized" when it is
-saved. The model can also ask for a summary at any time with `forceSummarize`.
+The context meter shows "Compacting" while it runs, and the chat shows "Conversation
+summarized" when it is saved. The model can also ask for one at any time with
+`forceSummarize`.
 
 **On Tether Runtime the machine keeps the conversation.** Claude Code on your
 machine holds its own session, and only the newest message is sent each turn, so
@@ -68,23 +68,28 @@ the Nova Framework does not summarize those turns. See
 
 ## When it does not fit
 
-A turn that uses many tools can grow past the model's window. The Nova Framework
-makes room in two ways, and gives up cleanly when it cannot.
+A turn that uses many tools grows without any new message. Before each call, the
+turn's own tool results older than the last 3 steps are made smaller:
 
-| When | What happens |
+| When the last call used | What happens to those older tool results |
 | --- | --- |
-| **The last request used more than 70% of the window** | Before the next call, each tool result over 24,000 characters is cut, keeping its start and its end |
-| **The model refuses a request as too long, on the first pass** | The chat is summarized and the conversation rebuilt from the summary, then the call is made again |
-| **The model refuses a request as too long, on a later pass** | Tool results are cut to 6,000 characters, and the prompt's list of this turn's tool calls shrinks to one short line each, then the call is made again |
-| **Still too long after 3 tries, or nothing left to cut** | The turn fails with the reason |
+| **30% of the input limit** | A result longer than 4,000 characters keeps its first 1,500 and last 1,500 characters |
+| **50% of the input limit** | If they still hold 50,000 characters or more, each is replaced by a short note that it was cleared |
+
+Messages from before this turn are never touched, and the newest results stay whole.
+If the model provider still refuses a call as too long, the run makes the prompt
+smaller (on the first call by compacting the chat, later by cutting this turn's tool
+results) and tries again, up to 3 times. Then the turn fails with the reason.
 
 A cut result is marked in the text the model reads, so it knows something was left
-out and can ask again with a narrower request.
+out and can ask again with a narrower request. The details are on
+[Context and compaction](/docs/managed-agents/context-and-compaction#inside-one-long-turn).
 
 ## What is not guaranteed
 
-- **A summary loses detail.** The recent exchanges are kept word for word; older
-  ones are only as good as the summary.
+- **A checkpoint loses detail.** The newest messages are kept word for word, and the
+  person's own words are quoted in it; everything else is only as good as the
+  checkpoint.
 - **Loaded skills do not carry over.** A skill or protocol loaded in one turn is
   loaded again in the next turn when it is needed.
 

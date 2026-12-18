@@ -30,6 +30,7 @@ running, and nothing is billed.
 | **Acts with** | The huma's own roles, checked on every tool call |
 | **Plugin calls** | On Humanik's servers, each call in a fresh process. The agent never sees a plugin secret |
 | **Files kept between turns** | None |
+| **Long conversations** | Compacted into a checkpoint near the model's limit. See [Context and compaction](/docs/managed-agents/context-and-compaction) |
 | **Thinks with your machine** | Yes, through [Tether](/docs/devices) |
 
 ## When to choose managed agents
@@ -66,6 +67,11 @@ To put a huma here, pick **Managed agents** when you create it, or use
     title="Approvals and cards"
     href="/docs/managed-agents/approvals-and-cards"
     description="What waits for you in a run you start."
+  />
+  <Card
+    title="Context and compaction"
+    href="/docs/managed-agents/context-and-compaction"
+    description="How a long conversation stays inside the model's window."
   />
   <Card
     title="Billing and fallback"

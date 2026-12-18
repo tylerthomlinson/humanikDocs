@@ -1,0 +1,194 @@
+---
+title: Context and compaction
+description: How a long conversation with Nova or a huma stays inside the model's context window on the Humanik Nova Framework. The input limit, when a chat is compacted, what the checkpoint keeps, what the model is told about its room, and the meter in the console.
+---
+
+A model can read only so much at once: its **context window**. On the Humanik Nova Framework, a
+conversation with [Nova](/docs/nova) or with a [huma](/docs/humi) on managed agents is kept inside
+that window automatically. When a chat grows large, the older part is replaced by a **checkpoint**,
+a structured summary, and the newest messages stay word for word. This is **compaction**.
+
+This page covers the numbers that decide when a chat is compacted, the checks that run before and
+during a turn, what a checkpoint keeps, what the model is told about its room, and the meter in the
+console. How a turn runs is on [One turn](/docs/managed-agents/one-turn).
+
+## What counts against the window
+
+Every model call sends the whole prompt again: the instructions, the tool list, the chat history and
+this turn's tool results. All of it counts, not only the messages. A Nova call with a few short
+messages can already carry tens of thousands of tokens of instructions and tools. This is why Nova
+loads a skill's tools only when it needs them (see
+[How a huma knows what it has](/docs/humi/tools#how-a-huma-knows-what-it-has)).
+
+The numbers come from the **model catalog**: the real context window of each model, read from
+OpenRouter's public model list and kept by Humanik. The model picked for the chat decides the
+numbers, so switching models changes them.
+
+| Number | What it is | Example: a model with a 200,000 token window |
+| --- | --- | --- |
+| **Window** | The model's context window, from the model catalog | 200,000 |
+| **Reserved for the reply** | The output tokens kept free for the answer. 4,096 unless the run sets more | 4,096 |
+| **Input limit** | The window minus the reserve: the most input one call may carry | 195,904 |
+| **Compaction point** | 75% of the input limit | 146,928 |
+
+The count is what the model provider **measured** on the call, not an estimate. Humanik stores the
+largest call of each run, and that is the size the next check judges.
+
+## When a chat is compacted
+
+A chat is compacted when its last measured input reaches the compaction point. There are three
+checks, and each uses the same rule.
+
+| Check | When it runs | What happens when the chat is over the point |
+| --- | --- | --- |
+| **After a run** | When a reply is done, failed or stopped at the pass limit | The chat is compacted in the background, so the next message starts small |
+| **Before the first call of a run** | When a new message arrives | The chat is compacted first, then the run goes on with the checkpoint |
+| **Between tool rounds** | Before each later call in the same turn, once the turn's own last call reached the point | The chat is compacted once, then the turn goes on. At most once a turn |
+
+**Only one compaction runs for a chat at a time.** When a message arrives while one is running, the
+new run waits for it, for up to 90 seconds, then goes on. A compaction that has not finished after 5
+minutes is treated as dead, and the next check may start a new one.
+
+**A chat is not compacted again right away.** After a compaction, the first size measured is kept as
+the chat's floor. The chat is compacted again only when it is over the compaction point **and** has
+grown by at least 10% of the input limit past that floor. Instructions and tools cannot be
+summarized, so a chat whose fixed part already sits near the point would otherwise be compacted after
+every message and gain nothing. With the example model, a chat whose floor is 150,000 is next
+compacted at 169,590 or above.
+
+**A model the catalog does not know** has no budget. The run then uses its older rule: it summarizes
+at 70% of the window it was given, at most 250,000 tokens. For a huma, its **Context tokens** and
+**Compaction** settings on the Config page apply only in this case.
+
+## Inside one long turn
+
+A turn that calls many tools grows without any new message. Before each call, the turn's own older
+tool results are made smaller. Messages from before this turn are never touched, and the
+newest results stay whole, so the model always has what it just read:
+
+| When the last call used | What happens to tool results older than the last 3 steps |
+| --- | --- |
+| **30% of the input limit** | A result longer than 4,000 characters keeps its first 1,500 and last 1,500 characters, with a note of what was cut |
+| **50% of the input limit** | If those older results still hold 50,000 characters or more, each is replaced by "[Old tool result content cleared]" |
+
+The results of the last three steps are never cut, so the model always has what it just read. If
+the model provider still refuses a call as too long, the run makes the prompt smaller (on the first
+call by compacting the chat, later by cutting this turn's tool results) and tries again, up to 3
+times.
+
+## What a checkpoint keeps
+
+The checkpoint is written from the older part of the chat by the model the chat runs on (see
+[Who writes the checkpoint](#who-writes-the-checkpoint)). It is not free text: it has nine fixed
+headings, always in this order, and "(none)" under a heading with nothing to record, so the model
+reading it later always finds the same parts in the same place:
+
+| Heading | Holds |
+| --- | --- |
+| **Goal** | What the person is trying to get done |
+| **Pending asks** | Requests not answered yet |
+| **In progress** | Work started and not finished |
+| **Next** | The next steps that were agreed |
+| **Done** | What was finished, with its results |
+| **Decisions** | Choices made, and why |
+| **Constraints** | Rules the person set: limits, preferences, things not to do |
+| **Exact identifiers** | IDs, names, addresses and numbers, copied exactly |
+| **Unverified** | Claims nobody checked yet |
+
+**The person's own words are quoted, not paraphrased.** Each point that came from a message cites
+it, and the message is quoted under that point. Messages that are not cited go under **Recent
+messages (verbatim)**. Quotes take up to 16,000 tokens in all, and one message up to 2,000 tokens;
+a longer message keeps its first 300 characters.
+
+**The newest messages are not summarized.** About the last 20,000 tokens of the chat stay word for
+word (10% of the window for a model with a window under 200,000). The checkpoint itself aims at
+6,000 tokens, less on a small window.
+
+**A checkpoint is checked before it is saved.** It must have every heading, cite only messages
+that exist, and stay under 1.5 times its target size. If not, it is written again once. A later
+compaction updates the same checkpoint rather than summarizing a summary.
+
+**A checkpoint has a hard size limit: 1.5 times its target, 9,000 tokens on a large window.** If
+it is still over that after the second try, the oldest items under **Done** are removed first,
+then the last lines are cut, with a line saying so. So the checkpoint cannot grow from one
+compaction to the next.
+
+**So a chat can go on for as long as you keep it.** Right after a compaction the history is at most
+the checkpoint, the quotes and the newest messages: about 45,000 tokens on a 200,000-token model,
+and about a quarter of any smaller window. Each compaction brings the chat back well under the
+compaction point. The instructions and tools come on top, and the newest message is always kept
+whole, however long it is.
+
+### Who writes the checkpoint
+
+| The chat runs on | The checkpoint is written by | If that fails |
+| --- | --- | --- |
+| **A cloud model** | The same model, with the same key | Claude Haiku on Humanik's key, not billed to you |
+| **Tether Model** (a model on your machine) | The same model, on your machine. The chat is not sent to the cloud | Nothing is saved, and the next run tries again |
+| **A huma with a compaction model set** | That model (a platform model) | Claude Haiku on Humanik's key, not billed to you |
+
+"Fails" means the model gave no usable checkpoint twice, or the call errored or took more than
+three minutes.
+
+**The summary call is billed like any other call of the chat's model.** Under the same billing
+mode as the run: your credits, your own provider key, or nothing for Tether. A compaction during
+a run is part of that run's usage; one made after the run is a separate usage entry for the
+same run. The Claude Haiku fallback is not billed to you.
+
+**A huma can name a cheaper model for it.** Set `compaction.model` in the huma's config through the
+API to a platform model. Leave it out to use the huma's own model.
+
+While a compaction runs, the chat shows that it is summarizing the earlier conversation, and then
+how many messages were compressed. The messages stay in the chat's history in the console; only what
+the model is sent changes.
+
+## What the model is told
+
+On every call, the model is told its room in one line, for example: "Context: 39,338 of 195,904
+input tokens used (20%), measured on your last call. The chat is compacted at 146,928 (75%)." From
+60% of the input limit it is also told to ask tools for only what it needs and to finish the current
+step before starting a large new read. Nova and humi can answer a question about their own context
+from this line.
+
+## The meter in the console
+
+The console shows how full a Nova chat is, from the last run:
+
+| Where | What it shows |
+| --- | --- |
+| **Nova's overview** | A ring with the percent used, the tokens used and the compaction point |
+| **Next to the model picker in Nova's full chat** | A small ring and the percent. Hover it for the tokens, a bar with the compaction point, and when the chat was last compacted |
+
+The meter is grey below 60%, amber from 60%, and red from the compaction point. It shows "Compacting"
+while a compaction runs, and a dash before the chat's first run or right after a compaction, until
+the next run measures the smaller chat. It follows the model picker: pick another model and it shows
+that model's limit. The same numbers come from
+[Get how full a chat is](/docs/api-reference/nova/running-nova/getNovaChatContext).
+
+## Where this applies
+
+| Where the turn runs | Compaction |
+| --- | --- |
+| **Nova**, and **a huma on managed agents** | Everything on this page |
+| **A huma thinking with Tether Model** (a model on your machine) | The whole conversation is sent with every call, and it is compacted after a run, by the same model on your machine. Most local models are not in the model catalog, so the older rule above applies. There is no check before a call or between tool rounds |
+| **A huma thinking with Tether Runtime** | Not compacted by Humanik. Only the newest message is sent, and the agent on your machine keeps and compacts its own session. See [Only the newest message is sent](/docs/devices/limits#only-the-newest-message-is-sent) |
+| **A huma in an office** | The office's agent, OpenClaw, compacts its own session, using the **Compaction** setting on the Config page |
+
+## What is not guaranteed
+
+- **A checkpoint is a summary.** It keeps the person's own words and every identifier it finds, but
+  a detail from the summarized part can still be lost. Repeat what matters in a new message.
+- **The meter shows the last run, not the next one.** A long new message or a large tool result can
+  take the next call past it.
+- **Compaction cannot shrink the instructions and the tools.** When they and the newest messages
+  alone come near the input limit, compaction cannot help. Start a new chat.
+- **A huma's chat has no meter yet.** The meter is in Nova's views only.
+
+## Next steps
+
+<Cards>
+  <Card title="Context in the Nova Framework" href="/docs/nova/framework/context" description="Everything the Nova Framework puts in front of the model, and where the conversation fits." />
+  <Card title="One turn" href="/docs/managed-agents/one-turn" description="What happens from the message to the answer, and every way a turn can end." />
+  <Card title="Tools and skills" href="/docs/humi/tools" description="Why a huma loads a skill's details only when it needs them." />
+  <Card title="Limits" href="/docs/managed-agents/limits" description="The run deadline, passes in a turn, and busy answers." />
+</Cards>

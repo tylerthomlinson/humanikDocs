@@ -64,6 +64,9 @@ turn.
 **Each pass checks billing first.** Before every model call, the Humanik API
 checks your balance and budgets. If the check says stop, or cannot be made, the
 turn stops here. See [Billing and fallback](/docs/managed-agents/billing-and-fallback).
+Before the first call, and again once this turn has grown past the compaction point, the chat's
+size is checked, and an older part may be compacted first. See
+[Context and compaction](/docs/managed-agents/context-and-compaction).
 
 </Step>
 <Step>
@@ -92,7 +95,8 @@ sum up what it did and what is left, and that summary is the reply.
 <Step>
 
 **The run is recorded.** The model use is reported for billing, the conversation
-is saved, and the reply appears in the chat. In HumaChat the reply is posted in
+is saved, and the reply appears in the chat. If the chat is now past its compaction point, it is
+compacted in the background before the next message. In HumaChat the reply is posted in
 the thread as the huma. The huma's state goes back to **Ready**, or to
 **Waiting on you** if it left a card for you to answer (see
 [Approvals and cards](/docs/managed-agents/approvals-and-cards)).

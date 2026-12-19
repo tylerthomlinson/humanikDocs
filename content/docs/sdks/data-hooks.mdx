@@ -1,0 +1,276 @@
+---
+icon: pebble-integration
+title: Data hooks
+description: "Read and write a namespace from your React app: useQuery and useMutation call named queries on your own server, which runs them with your key as the signed-in user."
+---
+
+Data hooks let a React app show and change rows in a [namespace](/docs/namespaces) without
+holding your key and without sending SQL. Your server lists the queries and changes the app
+may make, each with a name, an input check and the statement it runs. The browser calls them
+by name, with `useQuery` and `useMutation` from `@humanikio/react`.
+
+This page covers why the browser asks by name, defining the queries, mounting the route,
+the hooks, checking input, filtering by user, errors, limits, and what is not guaranteed. It
+builds on [Namespaces](/docs/sdks/namespaces), which covers `ns.sql` and the rest of the
+client.
+
+```
+your user's browser              your server                                  Humanik
+useQuery('myOrders',     ──HTTP──▶  createDataHandler:                ──HTTPS──▶  /sql/run
+  { status: 'open' })            sign-in, name, limit, input check,
+(no key, no SQL)                 run the statement as that user
+```
+
+## Why the browser asks by name
+
+| Reason | What it means |
+| --- | --- |
+| **The key cannot be in a browser** | Anyone who opens the page could copy it, and it reads the whole namespace. `new Humanik()` refuses to start in a browser |
+| **Humanik does not know your users** | One key sees every row. Only your server knows who is signed in, so only it can add `where customer_email = ${user.email}` |
+| **A name is easy to check** | The browser sends `myOrders` and `{ status: 'open' }`. Your server owns the statement. A route that ran SQL from the browser would give every visitor the key's whole access |
+
+## Install
+
+```bash
+npm install @humanikio/sdk @humanikio/react
+```
+
+| | |
+| --- | --- |
+| **Versions** | `@humanikio/sdk` 0.3.0 or later, `@humanikio/react` 0.2.0 or later |
+| **React** | 18 or 19. `@humanikio/react` has no other dependency |
+| **Your server** | Node 20 or later, Bun, Deno or an edge runtime. Next.js and Express have adapters |
+| **A key** | A service account key with a role on the namespace, as in [What it needs](/docs/sdks/namespaces#what-it-needs) |
+
+## 1. Define the queries and changes
+
+On your server, list each query and each change (a mutation) by name. `dataKit<User>()` takes
+the type of your signed-in user, so every `run` knows it:
+
+```ts
+// app/api/data/[...path]/route.ts (Next.js)
+import { createDataHandler, dataKit, DataError } from '@humanikio/sdk/server';
+import { toNextRoute } from '@humanikio/sdk/server/next';
+import { z } from 'zod';
+import { getSession } from '@/lib/session';
+
+type User = { id: string; email: string };
+type Order = { id: string; item: string; total: number; status: string };
+
+const { query, mutation, define } = dataKit<User>();
+
+const data = define({
+  queries: {
+    myOrders: query({
+      input: z.object({ status: z.enum(['open', 'shipped']) }),
+      run: ({ ns, user, input }) =>
+        ns.sql<Order>`select id, item, total, status from orders
+          where customer_email = ${user.email} and status = ${input.status}
+          order by created_at desc limit 50`,
+    }),
+  },
+  mutations: {
+    cancelOrder: mutation({
+      input: z.object({ id: z.string().uuid() }),
+      run: async ({ ns, user, input }) => {
+        const r = await ns.sql`update orders set status = 'cancelled'
+          where id = ${input.id} and customer_email = ${user.email} and status = 'open'`;
+        if (r.rowsAffected === 0) throw new DataError('not_found', 'No open order with that id.', 404);
+        return { cancelled: input.id };
+      },
+    }),
+  },
+});
+
+export type AppData = typeof data;
+```
+
+| Part | What it does |
+| --- | --- |
+| `query({ input, run })` | `run` returns rows: the result of `ns.sql`, `ns.run` or `table(name).rows.list()` |
+| `mutation({ input, run })` | `run` returns any JSON value, which the browser receives |
+| `run`'s argument | `ns` (this route's namespace), `client` (for another namespace), `user` (from your sign-in), `input` (checked), `request` |
+| Names | Letters, digits and `_`, starting with a letter. `define` refuses any other name |
+| `AppData` | The type the hooks read. Export it; the browser imports only the type |
+
+Values in `ns.sql` go to Humanik as `$1`, `$2` and are never joined into the statement; see
+[Values with $1, $2](/docs/namespaces/sql#values-with-1-2).
+
+## 2. Mount the route
+
+```ts
+// the same file, below the definition
+const handler = createDataHandler({
+  data,
+  namespaceId: process.env.ORDERS_NAMESPACE_ID!,
+  auth: async (request) => (await getSession(request))?.user ?? null,
+});
+
+export const { POST } = toNextRoute(handler);
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `data` | required | The definition from step 1 |
+| `namespaceId` | required | The namespace every `ns` points at |
+| `auth(request, native)` | required | Your signed-in user, or `null`. `null` answers `401` |
+| `apiKey`, `workspaceId`, `baseURL` | from the environment | As for [the client](/docs/sdks/client). Or pass a ready `client` |
+| `limits.perMinute` | 120 | Calls per user per minute, queries and changes together |
+| `limiter` | in memory | Where the counts live. Give a shared one when you run more than one server |
+| `limitKey(user)` | `user.id` | What a limit counts by |
+| `onError(err, request)` | none | For your logs. It gets every failure with Humanik's own message |
+
+On Express, mount it with `app.use('/api/data', toExpressRouter(handler))` from
+`@humanikio/sdk/server/express`; `auth` then gets Express's `req` as its second argument.
+
+## 3. Use the hooks
+
+Make the hooks once, typed from your definition:
+
+```ts
+// lib/data.ts
+import { createDataHooks } from '@humanikio/react';
+import type { AppData } from '@/app/api/data/[...path]/route';
+
+export const { useQuery, useMutation, client, invalidate } = createDataHooks<AppData>({ api: '/api/data' });
+```
+
+`import type` brings in only the types, so no server code and no statement reaches the
+browser's bundle. A wrong name or a wrong input field is an error in your editor.
+
+```tsx
+function Orders() {
+  const orders = useQuery('myOrders', { status: 'open' });
+  const cancel = useMutation('cancelOrder', { invalidates: ['myOrders'] });
+
+  if (orders.status === 'loading') return <p>Loading…</p>;
+  if (orders.status === 'error') return <p>Could not load orders ({orders.error?.code}).</p>;
+
+  return (
+    <ul>
+      {orders.rows.map((o) => (
+        <li key={o.id}>
+          {o.item}, ${o.total}{' '}
+          <button disabled={cancel.status === 'running'} onClick={() => cancel.mutate({ id: o.id })}>
+            Cancel
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### `useQuery(name, input, options)`
+
+| Returns | What it is |
+| --- | --- |
+| `rows` | The rows, typed from your statement. `[]` before the first answer |
+| `data` | `{ rows, rowCount, truncated }`. `truncated` is true when more rows matched than came back |
+| `status` | `loading` until the first answer, then `success` or `error`. `idle` while `enabled` is false |
+| `isFetching` | A request is out. The last answer stays on screen meanwhile |
+| `error` | A `DataRouteError`, or `null` |
+| `refetch()` | Load again now |
+
+| Option | What it does |
+| --- | --- |
+| `enabled` | `false` sends nothing until it turns true. Use it to wait for something the input needs |
+| `refetchInterval` | Load again every this many milliseconds while the component is shown |
+
+Two components that ask for the same name and the same input share one request and one
+answer. An input of `{ a, b }` is the same as `{ b, a }`.
+
+### `useMutation(name, options)`
+
+| Returns | What it is |
+| --- | --- |
+| `mutate(input)` | Sends the change. Resolves to the answer, or to `null` with `error` set. It never throws |
+| `status` | `idle`, `running`, `success` or `error` |
+| `data`, `error` | The last answer, the last failure |
+| `reset()` | Back to `idle` |
+
+`invalidates` names the queries to load again after a success, so the list shows the change.
+`onSuccess(data)` runs after it. A change is never sent twice on its own: if it fails, your
+user decides whether to try again.
+
+### Outside React
+
+`client.query(name, input)` and `client.mutate(name, input)` are the same calls as plain
+promises that throw a `DataRouteError`. Use them with TanStack Query, SWR, or code outside a
+component. `createDataClient<AppData>({ api })` makes a client without the hooks.
+
+## Checking input
+
+`input` takes any [Standard Schema](https://standardschema.dev): zod 3.24 or later, valibot 1
+or arktype 2. Or a plain function that returns the checked value and throws to refuse it:
+
+```ts
+input: (raw) => {
+  const id = (raw as { id?: unknown })?.id;
+  if (typeof id !== 'string') throw new Error('id is required');
+  return { id };
+},
+```
+
+A refused input answers `400 invalid_input` before anything runs, with `issues`, one per field:
+`[{ path: 'status', message: '…' }]`. A query or change without `input` refuses any input it
+is sent.
+
+## Filtering by user
+
+`user` comes from your `auth`, never from the browser's request, so a statement that filters by
+`user.email` shows each person only their own rows. **Every statement that reads or changes a
+person's rows needs that filter.** The data hooks do not add it for you: Humanik does not know
+your users, and the key sees every row.
+
+For a change, put the filter in the `where` of the same statement, as `cancelOrder` does. A
+separate "does this row belong to them" check followed by an update leaves a gap between the
+two.
+
+## Errors
+
+Every failure reaches the browser as a `DataRouteError` with a `code`. Branch on `code`, never
+on `message`.
+
+| `code` | Status | When |
+| --- | --- | --- |
+| `unauthorized` | 401 | `auth` returned `null`: sign in again |
+| `not_found` | 404 | No query or change with that name |
+| `invalid_request` | 400 | The body was not JSON |
+| `invalid_input` | 400 | The input check refused it; `issues` lists the fields |
+| `rate_limited` | 429 | Over the per-user limit, or Humanik's own; `retryAfter` is in seconds |
+| Your own | 400 to 499 | `run` threw a `DataError('code', 'message', status)` |
+| `query_failed`, `mutation_failed` | 500 | Anything else `run` threw, including Humanik refusing the statement |
+| `not_configured` | 503 | The route has no key, workspace or `namespaceId` |
+| `network_error` | 0 | No answer reached the browser |
+| `invalid_response` | any | The answer was not the route's JSON: check `api` |
+
+The browser never sees the statement, the table's real name or Humanik's error text, because
+they would show your schema. Those go to `onError`. A query answers only `rows`, `rowCount` and
+`truncated`; a change that returns the result of `ns.sql` is cut to `rows`, `rowCount` and
+`rowsAffected`.
+
+## What is not guaranteed
+
+- **No live updates.** A query shows the table when it ran. `refetchInterval` loads it again on
+  a timer, and `invalidates` after a change.
+- **No cache between tabs or visits.** Each page load starts empty.
+- **No transaction across calls.** Two changes are not undone together if the second fails.
+  Put work that must happen together in one statement.
+- **No more than 200 rows from SQL.** `truncated` tells you when there were more.
+- **The default limiter counts per server.** With more than one server, each counts on its own
+  until you pass a shared `limiter`.
+
+## An example app
+
+`examples/data-hooks-next/` in the [SDK's repository](https://github.com/tylerthomlinson/humanikSdk)
+is a Next.js page that lists the signed-in user's orders and cancels one, with a demo sign-in
+so you can switch users and see each one's own rows.
+
+## Next steps
+
+<Cards>
+  <Card title="Namespaces" href="/docs/sdks/namespaces" description="ns.sql, tables, rows and search, and the errors the client throws." />
+  <Card title="Running SQL" href="/docs/namespaces/sql" description="What a statement may do, values with $1, and what is refused." />
+  <Card title="React hooks for chat" href="/docs/sdks/react" description="useHumaChat and useHumaThreads, the same pattern for a huma." />
+</Cards>

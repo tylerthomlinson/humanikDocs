@@ -15,7 +15,8 @@ The client is on [The client](/docs/sdks/client), the route that serves your use
 [The route handler](/docs/sdks/route-handler), and the browser side is on
 [React hooks](/docs/sdks/react). The same client also reads and writes your
 [namespaces](/docs/namespaces) and runs SQL on them; that is on
-[Namespaces](/docs/sdks/namespaces).
+[Namespaces](/docs/sdks/namespaces). To show and change those rows from a React app, see
+[Data hooks](/docs/sdks/data-hooks).
 
 ## What is in the package
 
@@ -24,10 +25,10 @@ Two packages: `@humanikio/sdk` for your server, and `@humanikio/react` for the b
 | Import | What it is | Use it when |
 | --- | --- | --- |
 | `@humanikio/sdk` | **The client.** `new Humanik()` and the HumaChat calls: open the direct message, threads, send, read, wait for the answer, stop. Also `humanik.namespace(id)`: tables, rows, search and SQL | Your server talks to the huma itself: a job, a form handler, a script. Or it reads and writes your data, for a dashboard or a form |
-| `@humanikio/sdk/server` | **The route handler.** One route on your server that gives each signed-in user of your app their own threads with the huma, with limits | People in a browser chat with the huma through your app |
+| `@humanikio/sdk/server` | **The route handlers.** One route on your server that gives each signed-in user of your app their own threads with the huma, with limits. And `createDataHandler`, one route that runs your app's named queries on a namespace as the signed-in user | People in a browser chat with the huma, or see their own rows, through your app |
 | `@humanikio/sdk/server/next` | The route handler as a Next.js app router route | Your app is on Next.js |
 | `@humanikio/sdk/server/express` | The route handler as Express middleware | Your app is on Express |
-| `@humanikio/react` | **The React hooks.** `useHumaChat` and `useHumaThreads`, for the chat in the browser. They talk to the route handler, never to Humanik | Your app's front end is React |
+| `@humanikio/react` | **The React hooks.** `useHumaChat` and `useHumaThreads`, for the chat in the browser, and `useQuery` and `useMutation` for [your rows](/docs/sdks/data-hooks). They talk to your route handlers, never to Humanik | Your app's front end is React |
 
 Everything from `@humanikio/sdk` runs only on your server, because it holds your
 [service account](/docs/access-control/service-accounts) key. `@humanikio/react` is a
@@ -101,5 +102,6 @@ under the MIT licence.
   <Card title="The route handler" href="/docs/sdks/route-handler" description="One route that gives each of your users their own threads, with limits." />
   <Card title="React hooks" href="/docs/sdks/react" description="The chat in the browser: the message shows at once, the answer is matched to it." />
   <Card title="Namespaces" href="/docs/sdks/namespaces" description="Read and write your tables, and run SQL with values kept apart, from your server." />
+  <Card title="Data hooks" href="/docs/sdks/data-hooks" description="useQuery and useMutation in React, running named queries on your server as the signed-in user." />
   <Card title="Put a huma in your app" href="/docs/humachat/apps" description="The same flow as HTTP requests, with every rule HumaChat applies." />
 </Cards>

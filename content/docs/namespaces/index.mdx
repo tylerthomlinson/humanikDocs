@@ -103,7 +103,8 @@ are removed, and the stored files are deleted with them.
 - **It does not give you database credentials.** Every read and write is
   mediated by the platform. Your own code reaches the tables through the
   [API](/docs/api-reference/namespaces) or the
-  [TypeScript SDK](/docs/sdks/namespaces).
+  [TypeScript SDK](/docs/sdks/namespaces), and a React app through
+  [data hooks](/docs/sdks/data-hooks) on your own server.
 - **It does not check an arriving payload's values against your table.** A
   source maps incoming field names onto your columns and refuses a payload that
   carries none of them, but it does not check types or formats. A

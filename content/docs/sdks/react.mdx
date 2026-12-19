@@ -22,6 +22,9 @@ useHumaThreads                  thread, limits
 The hooks hold the chat's state; you draw it. There are no components, no styles and no
 markdown rendering in the package.
 
+The same package also has `useQuery` and `useMutation`, for showing and changing rows in a
+namespace through your server. They are on [Data hooks](/docs/sdks/data-hooks).
+
 ## Install
 
 ```bash
@@ -242,6 +245,6 @@ long-poll open. The hooks are safe under React StrictMode.
 
 <Cards>
   <Card title="The route handler" href="/docs/sdks/route-handler" description="The routes these hooks call, the limits, and where ownership is kept." />
-  <Card title="The client" href="/docs/sdks/client" description="Talk to the huma from your own server code." />
+  <Card title="Data hooks" href="/docs/sdks/data-hooks" description="useQuery and useMutation for your namespace's rows, in the same package." />
   <Card title="Put a huma in your app" href="/docs/humachat/apps" description="Every rule HumaChat applies to an app, as HTTP requests." />
 </Cards>

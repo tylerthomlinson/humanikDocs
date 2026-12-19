@@ -5,6 +5,7 @@
     "client",
     "route-handler",
     "react",
-    "namespaces"
+    "namespaces",
+    "data-hooks"
   ]
 }

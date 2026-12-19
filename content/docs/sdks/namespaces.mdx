@@ -295,6 +295,9 @@ export async function GET() {
 ("my orders"), and your route chooses the statement. A route that runs whatever the browser
 sends hands every visitor the key's whole access.
 
+[Data hooks](/docs/sdks/data-hooks) build this pattern for you: you list the named queries
+once on your server, and React calls them with `useQuery` and `useMutation`, typed end to end.
+
 ## What is not guaranteed
 
 - **No live updates.** A result is the table at the moment of the call. To see new rows, call
@@ -310,5 +313,5 @@ sends hands every visitor the key's whole access.
 <Cards>
   <Card title="Running SQL" href="/docs/namespaces/sql" description="What a statement may do, values with $1, and what is refused, and why." />
   <Card title="How your data is kept apart" href="/docs/namespaces/isolation" description="The namespace's own database roles, and what Postgres refuses on its own." />
-  <Card title="The client" href="/docs/sdks/client" description="Settings, request options, retries and every error class." />
+  <Card title="Data hooks" href="/docs/sdks/data-hooks" description="Show and change these rows from React, through named queries on your server." />
 </Cards>

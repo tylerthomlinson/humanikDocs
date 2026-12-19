@@ -1,7 +1,7 @@
 ---
 icon: pebble-integration
 title: TypeScript SDK
-description: "@humanikio/sdk puts a huma in your app from TypeScript: a client for HumaChat on your server, and a route handler that gives each of your users their own threads."
+description: "@humanikio/sdk puts a huma in your app from TypeScript: a client for HumaChat and your namespaces on your server, and a route handler that gives each of your users their own threads."
 ---
 
 `@humanikio/sdk` is the TypeScript package for putting a [huma](/docs/humi) in your own
@@ -13,7 +13,9 @@ work ended.
 This page covers what is in the package, what it needs, and which part to start with.
 The client is on [The client](/docs/sdks/client), the route that serves your users is on
 [The route handler](/docs/sdks/route-handler), and the browser side is on
-[React hooks](/docs/sdks/react).
+[React hooks](/docs/sdks/react). The same client also reads and writes your
+[namespaces](/docs/namespaces) and runs SQL on them; that is on
+[Namespaces](/docs/sdks/namespaces).
 
 ## What is in the package
 
@@ -21,7 +23,7 @@ Two packages: `@humanikio/sdk` for your server, and `@humanikio/react` for the b
 
 | Import | What it is | Use it when |
 | --- | --- | --- |
-| `@humanikio/sdk` | **The client.** `new Humanik()` and the HumaChat calls: open the direct message, threads, send, read, wait for the answer, stop | Your server talks to the huma itself: a job, a form handler, a script |
+| `@humanikio/sdk` | **The client.** `new Humanik()` and the HumaChat calls: open the direct message, threads, send, read, wait for the answer, stop. Also `humanik.namespace(id)`: tables, rows, search and SQL | Your server talks to the huma itself: a job, a form handler, a script. Or it reads and writes your data, for a dashboard or a form |
 | `@humanikio/sdk/server` | **The route handler.** One route on your server that gives each signed-in user of your app their own threads with the huma, with limits | People in a browser chat with the huma through your app |
 | `@humanikio/sdk/server/next` | The route handler as a Next.js app router route | Your app is on Next.js |
 | `@humanikio/sdk/server/express` | The route handler as Express middleware | Your app is on Express |
@@ -47,7 +49,7 @@ your user's browser        your server                            Humanik
 | Need | Detail |
 | --- | --- |
 | **A runtime** | Node 20 or later, Bun, Deno, or an edge runtime with `fetch`. The package ships both ES modules and CommonJS, each with its own types |
-| **A key** | A service account key with `groupchat:send` and `groupchat:read` on the workspace and `huma:use` on the huma. Step 1 of [Put a huma in your app](/docs/humachat/apps#1-make-a-service-account-and-its-key) makes it |
+| **A key** | A service account key with `groupchat:send` and `groupchat:read` on the workspace and `huma:use` on the huma. Step 1 of [Put a huma in your app](/docs/humachat/apps#1-make-a-service-account-and-its-key) makes it. For namespaces, the key needs a role on the namespace instead; see [What it needs](/docs/sdks/namespaces#what-it-needs) |
 | **The workspace ID and the huma ID** | The huma's ID is its `id` in [List humi](/docs/api-reference/humi/humi/listHumas) |
 
 ```bash
@@ -98,5 +100,6 @@ under the MIT licence.
   <Card title="The client" href="/docs/sdks/client" description="Threads, send, wait for the answer, stop, and every error." />
   <Card title="The route handler" href="/docs/sdks/route-handler" description="One route that gives each of your users their own threads, with limits." />
   <Card title="React hooks" href="/docs/sdks/react" description="The chat in the browser: the message shows at once, the answer is matched to it." />
+  <Card title="Namespaces" href="/docs/sdks/namespaces" description="Read and write your tables, and run SQL with values kept apart, from your server." />
   <Card title="Put a huma in your app" href="/docs/humachat/apps" description="The same flow as HTTP requests, with every rule HumaChat applies." />
 </Cards>

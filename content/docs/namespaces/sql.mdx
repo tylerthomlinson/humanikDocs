@@ -4,7 +4,7 @@ description: Query and change a namespace, test a statement before you keep it, 
 ---
 
 A namespace is backed by real Postgres tables, and you can write real SQL
-against them. There are three places to do it, and they all run the same
+against them. There are four places to do it, and they all run the same
 statement through the same checks. Every statement runs as one of the
 namespace's own database roles, so Postgres refuses anything outside the
 namespace. How that works is on
@@ -15,6 +15,7 @@ namespace. How that works is on
 | **SQL Editor**, on the namespace | Exploring, one-off changes, building a statement |
 | **Transform on ingest**, on a source | Reshaping every record as it arrives. See [Transform on ingest](/docs/namespaces/transform) |
 | **Run SQL**, in a workflow | Asking the database a question mid-sequence. See [Steps](/docs/workflows/steps) |
+| **Your own code**, through [the API](/docs/api-reference/namespaces/sql/runSql) or the [TypeScript SDK](/docs/sdks/namespaces) | Dashboards and apps. Values go in `params`; see [Values with $1, $2](#values-with-1-2) |
 
 ## Test run, then run
 
@@ -64,6 +65,44 @@ RETURNING id, status, updated_at;
 
 Without it you get a count of rows affected and no detail. This catches people
 out on `INSERT` in particular, where `RETURNING id` is usually what you wanted.
+
+## Values with $1, $2
+
+When you run SQL from your own code through
+[the API](/docs/api-reference/namespaces/sql/runSql), write `$1`, `$2` … where
+each value goes, and send the values in a separate `params` list, in the same
+order:
+
+```json
+{
+  "sql": "SELECT id, total FROM orders WHERE customer_id = $1 AND created_at >= $2",
+  "params": [42, "2026-12-01"]
+}
+```
+
+Send every value a person typed, or that came from outside your code, this way.
+Pasted into the statement, a value with a quote in it changes what the
+statement means. Sent in `params`, a quote, a `--` or a `/*` stays part of the
+value.
+
+The server puts each value into the statement as a quoted value, before any of
+the checks on this page run, so the statement is checked with its values in
+place.
+
+| Value in `params` | Goes in as | Example |
+| --- | --- | --- |
+| Text | Quoted, with no type, so Postgres reads it as the column's type | `"2026-12-01"` compares with a date column |
+| Number | The number | `42`, `-5`, `19.99` |
+| `true`, `false`, `null` | As they are | `null` |
+| Object or array | JSON, as `jsonb` | `{"tier": "gold"}` |
+
+A request is refused, with the reason in `error`, when a `$n` has no value, a
+value is never used, `params` has more than 100 values, or a `$n` runs into the
+text next to it (write `$1::int`, not `$1abc`). A `$1` inside quotes or a
+comment is text, and is left alone. The response's `executedSQL` shows the
+statement with the values in place, so do not log it if the values are private.
+
+The [TypeScript SDK](/docs/sdks/namespaces) sends every value this way for you.
 
 ## Read and read-write
 

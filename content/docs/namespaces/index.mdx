@@ -101,7 +101,9 @@ are removed, and the stored files are deleted with them.
 ## What a namespace does not do
 
 - **It does not give you database credentials.** Every read and write is
-  mediated by the platform.
+  mediated by the platform. Your own code reaches the tables through the
+  [API](/docs/api-reference/namespaces) or the
+  [TypeScript SDK](/docs/sdks/namespaces).
 - **It does not check an arriving payload's values against your table.** A
   source maps incoming field names onto your columns and refuses a payload that
   carries none of them, but it does not check types or formats. A
@@ -133,6 +135,11 @@ are removed, and the stored files are deleted with them.
     title="How your data is kept apart"
     href="/docs/namespaces/isolation"
     description="Every namespace has its own database roles, so Postgres refuses the rest."
+  />
+  <Card
+    title="From your code"
+    href="/docs/sdks/namespaces"
+    description="Read and write tables and run SQL from your server with the TypeScript SDK."
   />
   <Card
     title="Who can run SQL"

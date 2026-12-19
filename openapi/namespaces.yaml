@@ -2291,6 +2291,16 @@ paths:
         [Search rows](/docs/api-reference/namespaces/search/searchRecords). Use
         [Insert a row](/docs/api-reference/namespaces/rows/insertRow) when they
         need to be found by meaning.
+
+        **Send values in `params`, not in the statement.** Write `$1`, `$2` …
+        in `sql` where each value goes, and send the values in `params`, in
+        that order. The server puts each one in as a quoted value before any
+        check runs, so a quote or a `--` inside a value stays part of the value
+        and cannot change the statement. Text goes in without a type, so
+        `'42'` compares with a number column and `'2026-12-01'` with a date
+        column; `true`, `false` and `null` go in as they are; an object or an
+        array goes in as `jsonb`. `executedSQL` shows the values in place. See
+        [Values with $1, $2](/docs/namespaces/sql#values-with-1-2).
       parameters:
         - name: workspaceId
           in: query
@@ -2308,7 +2318,13 @@ paths:
               properties:
                 sql:
                   type: string
-                  examples: ["UPDATE orders SET status = 'late' WHERE due_at < now() AND status = 'open'"]
+                  examples: ["SELECT id, total FROM orders WHERE customer_id = $1 AND created_at >= $2"]
+                params:
+                  type: array
+                  maxItems: 100
+                  description: 'Values for `$1`, `$2` … in `sql`, in order. Each is text, a number, `true`, `false`, `null`, an object or an array. Every value must be used, and every `$n` must have a value. A `$1` inside quotes or a comment is left alone.'
+                  items: {}
+                  examples: [[42, "2026-12-01"]]
                 dryRun:
                   type: boolean
                   description: '`true` undoes the statement after it runs. Default `false`.'
@@ -2347,7 +2363,7 @@ paths:
                     type: string
                     description: The statement as it ran, with each table's database name in place of `tableName`.
         '400':
-          description: '`sql` missing, a statement type other than `SELECT`, `INSERT` or `UPDATE` (only `SELECT` for a caller with read access), a table outside this namespace, a function that is not on the allowed list, the statement ran longer than 8 seconds, or the database refused it. Every failure here is the statement''s, so read `error`.'
+          description: '`sql` missing, a statement type other than `SELECT`, `INSERT` or `UPDATE` (only `SELECT` for a caller with read access), a table outside this namespace, a function that is not on the allowed list, the statement ran longer than 8 seconds, or the database refused it. With `params`: `params` is not an array or has more than 100 values, a `$n` has no value, a value is never used, a `$n` touches the text next to it, or a value is a number that is not finite or text with a NUL character. Every failure here is the statement''s, so read `error`.'
           content:
             application/json:
               schema:

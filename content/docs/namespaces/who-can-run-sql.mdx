@@ -32,7 +32,7 @@ takes effect on the next statement.
 | Who is asking | What is checked | Level |
 | --- | --- | --- |
 | **You, in the console** | Your roles on the namespace | Read-write with `datasource:manage`. The SQL editor is shown only to people who have it |
-| **Your code, with a service account key** | The key's roles | Read-write with `datasource:manage`, read with `datasource:read` |
+| **Your code, with a service account key** ([TypeScript SDK](/docs/sdks/namespaces)) | The key's roles | Read-write with `datasource:manage`, read with `datasource:read` |
 | **Nova** | Your roles. Nova acts as you and has no permissions of its own | The same as yours |
 | **A huma on managed agents** | Its own roles, **and** the namespace must be allocated to it | The lower of the two |
 | **A huma on an office** | The office's key counts as its huma: the huma's roles and its allocation | The lower of the two |

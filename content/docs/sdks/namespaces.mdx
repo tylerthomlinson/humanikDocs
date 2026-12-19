@@ -1,0 +1,314 @@
+---
+icon: pebble-integration
+title: Namespaces
+description: "Read and write your namespace's tables, and run SQL on them, from your own server with @humanikio/sdk."
+---
+
+A [namespace](/docs/namespaces) is a set of Postgres tables that belongs to your workspace. The
+SDK reads and writes them, and runs SQL on them, through the Humanik API, so your app can show a
+dashboard of your orders or record a sale without a database connection of its own.
+
+This page covers what the client needs, running SQL with values kept apart from the statement,
+tables and columns, reading and writing rows, search by meaning, retries, errors, and how to
+serve many users of your app from one key. The settings the client takes are on
+[The client](/docs/sdks/client#settings); what a statement may do is on
+[Running SQL](/docs/namespaces/sql).
+
+```ts
+import Humanik from '@humanikio/sdk';
+
+const humanik = new Humanik();
+const ns = humanik.namespace('3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90');
+
+const { rows } = await ns.sql<{ id: string; total: number }>`
+  select id, total from orders where customer_id = ${customerId} order by total desc limit 20
+`;
+```
+
+## What it needs
+
+| Need | Detail |
+| --- | --- |
+| **The package** | `@humanikio/sdk` 0.2.0 or later, on your server. Like every part of the client, it refuses to start in a browser |
+| **A key** | A [service account](/docs/access-control/service-accounts) key. To read, give the account [Viewer](/docs/access-control/roles) (`viewer`) on the namespace. To write as well, give it Data Source Manager (`datasource-manager`) |
+| **The namespace ID** | The `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces), or from `humanik.namespaces.list()` below |
+
+Grant the role on the namespace itself, `workspace/ws_a1b2c3/namespace/<namespace ID>`, unless
+the app really needs every namespace in the workspace. A key with Viewer can run a `SELECT` and
+nothing else, so a dashboard that only reads cannot change a row even if its code has a bug.
+
+## Your namespaces
+
+| Call | What it does |
+| --- | --- |
+| `humanik.namespaces.list()` | Every namespace in the client's workspace, oldest first. Needs the role on the workspace: a key granted one namespace is refused here with `403` |
+| `humanik.namespaces.get(id)` | One namespace: `name`, `description`, and whether search by meaning is on (`embeddingsEnabled`) |
+| `humanik.namespace(id)` | A handle for one namespace. It sends no request, so make one wherever you need it |
+
+Everything below hangs off the handle, `ns`.
+
+## Running SQL
+
+`ns.sql` runs one `SELECT`, `INSERT` or `UPDATE`. Write it as a tagged template: each `${value}`
+is sent to the API as `$1`, `$2` … with the value in a separate `params` list.
+
+```ts
+const since = new Date('2026-12-01');
+const { rows, rowCount, truncated } = await ns.sql`
+  select customer_id, sum(total) as spent
+  from orders
+  where created_at >= ${since} and status = ${status}
+  group by customer_id
+  order by spent desc
+`;
+```
+
+What the API receives:
+
+```json
+{
+  "sql": "select customer_id, sum(total) as spent from orders where created_at >= $1 and status = $2 group by customer_id order by spent desc",
+  "params": ["2026-12-01T00:00:00.000Z", "open"]
+}
+```
+
+**A value never becomes part of the SQL text.** The API puts each value in as a quoted value
+after its own checks, so a customer name with a quote in it, or text that looks like SQL, is
+stored and compared as text. This is why `ns.sql` is a template and not a function that takes a
+string: the short way to write a query is also the safe way. How the API places each value is on
+[Values with $1, $2](/docs/namespaces/sql#values-with-1-2).
+
+**Use table names as they are in the console.** `orders` is right; the API rewrites it to the
+table's real name in the database. Every table must belong to this namespace.
+
+### SQL built in code
+
+A template cannot hold a column name or a sort direction as a value, because those are part of
+the statement, not data. When your code builds the statement, use `ns.run` with `$1`, `$2` …
+written in by you, and the values as a list:
+
+```ts
+const column = allowedColumns.includes(input.sort) ? input.sort : 'created_at';
+const result = await ns.run(
+  `select id, total from orders where region = $1 order by ${column} desc limit 50`,
+  [input.region],
+);
+```
+
+Only put text into the statement that your own code chose, as with the list of allowed columns
+above. Anything a person typed goes in the list.
+
+`ns.run` also takes options, which the template cannot:
+
+| Option | What it does |
+| --- | --- |
+| `dryRun: true` | Runs the statement, returns what it did, then undoes it. Use it to check an `UPDATE` before running it for real |
+| `signal`, `timeout`, `requestId` | As on every call, see [The client](/docs/sdks/client#settings) |
+
+### The result
+
+| Field | What it is |
+| --- | --- |
+| `rows` | The rows, at most 200. Typed by the template's type argument, `ns.sql<Order>`; the SDK does not check the columns at run time |
+| `rowCount` | How many rows the statement returned in all |
+| `truncated` | `true` when there were more than 200 and only the first 200 are in `rows` |
+| `rowsAffected` | Rows changed, for an `INSERT` or `UPDATE` |
+| `operationType` | `select`, `insert` or `update` |
+| `dryRun` | `true` when the statement was undone |
+| `executedSQL` | The statement as it ran, with each value in place |
+
+**Check `truncated` in a dashboard.** A chart drawn from the first 200 of 5,000 rows looks
+complete. Aggregate in SQL (`sum`, `count`, `group by`) so the answer fits in 200 rows, or read
+pages with [`rows.list`](#reading-rows).
+
+**Do not log `executedSQL` if the values are private.** It holds the values as text, which is
+useful for finding a mistake and exactly what you do not want in a shared log.
+
+### Values
+
+| Value | Sent as | Postgres reads it as |
+| --- | --- | --- |
+| Text | Text | The column's type, so `'42'` compares with a number and `'2026-12-01'` with a date |
+| A number | The number | A number |
+| `true`, `false`, `null` | As they are | A boolean, or an empty value |
+| A `Date` | Its ISO 8601 text, `2026-12-01T00:00:00.000Z` | A date or timestamp, by the column |
+| An object or an array | JSON | `jsonb` |
+
+These throw a `HumanikError` before any request is sent: `undefined` (send `null`), `NaN` or
+`Infinity`, a `bigint` (send it as text), an invalid `Date`, a function, text with a NUL
+character, and more than 100 values in one statement.
+
+### What a statement may do
+
+The rules are the same as everywhere SQL runs in Humanik, and the API enforces them, not the
+SDK. In short: `SELECT`, `INSERT` and `UPDATE` only; an `UPDATE` needs a `WHERE`; only the
+[allowed functions](/docs/namespaces/isolation#which-functions-are-allowed); 8 seconds at most;
+and the statement runs as the namespace's own database role, so Postgres refuses any table
+outside it. A `SELECT` needs the read role and a write needs Data Source Manager. The full list,
+with the reasons, is on [Running SQL](/docs/namespaces/sql).
+
+Rows written with SQL are not prepared for [search by meaning](#search-by-meaning). Use
+`rows.insert` when they need to be found that way.
+
+## Tables and columns
+
+| Call | Returns |
+| --- | --- |
+| `ns.tables.list()` | Each table's `tableName`, `columnCount` and `createdAt` |
+| `ns.table('orders').schema()` | Each column's `name`, `type` (the database's type name, such as `timestamp with time zone`), `nullable`, `defaultValue`, `isPrimaryKey`, and `foreignKey` when it references another table |
+
+Creating, changing and dropping tables is done in the console, not from the SDK. Other apps,
+workflows and humi read the same tables, so a change to their shape is made once, on purpose.
+
+## Reading rows
+
+`ns.table(name).rows.list()` reads one page of rows without SQL, newest first by default.
+
+```ts
+const page = await ns.table('orders').rows.list({
+  filters: { status: 'open', region: ['east', 'west'] },
+  orderBy: 'total',
+  limit: 50,
+});
+// page.rows: up to 50 rows. page.count: every row matching the filters.
+```
+
+| Parameter | Default | What it does |
+| --- | --- | --- |
+| `limit` | 50 | Rows in this page |
+| `offset` | 0 | Rows to skip |
+| `orderBy` | `created_at` | The column to sort by |
+| `ascending` | `false` | `true` sorts oldest or smallest first |
+| `select` | every column | The columns to return, as a list |
+| `filters` | none | Column to value; every pair must match |
+
+A filter value matches like this: text, a number or a boolean matches rows equal to it; `null`
+matches rows where the column is empty; a list matches rows equal to any item. For anything
+else (greater than, a text search, a join), use `ns.sql`.
+
+**Page by the rows you received, not by `limit`.** The database can return fewer rows than
+`limit` asks for, so move `offset` forward by `page.rows.length` until you have `page.count`
+rows.
+
+## Writing rows
+
+| Call | What it does | Returns |
+| --- | --- | --- |
+| `rows.insert(data)` | Adds one row | The row as stored, with its system columns such as `id` and `created_at` |
+| `rows.insertMany(rows)` | Adds many rows | `insertedCount`, `failedCount`, `ids` |
+| `rows.update(rowId, data)` | Changes the row with this `id` | `updatedCount` and the changed `rows` |
+| `rows.updateWhere(filters, data)` | Changes every row matching `filters` | `updatedCount` and the changed `rows` |
+| `rows.delete(rowId)` | Deletes the row with this `id` | `deletedCount` |
+| `rows.deleteWhere(filters)` | Deletes every row matching `filters` | `deletedCount` |
+
+Every write needs Data Source Manager on the namespace. `filters` takes the same shape as in
+`rows.list`, and must name at least one column.
+
+<Callout type="warn">
+  **A delete cannot be undone.** SQL cannot delete rows, on purpose; these two calls can, and
+  there is no recycle bin. Check `filters` with `rows.list` first: it returns the same rows the
+  delete would remove.
+</Callout>
+
+**`insertMany` can partly succeed.** Rows go in batches. When a batch fails, the call throws a
+`BadRequestError` and the batches before it are kept: `error.body.insertedCount` and
+`error.body.failedCount` say how many. Rows written this way are prepared for search by meaning
+when search is on for the namespace.
+
+## Search by meaning
+
+```ts
+const result = await ns.table('tickets').search('customers angry about late delivery', { matchLimit: 10 });
+
+if (result.searchable) {
+  for (const m of result.matches) console.log(m.similarity, m.payload);
+} else {
+  console.log(result.reason, result.remedy);
+}
+```
+
+Search finds rows by what they mean, not by matching words, and it is off until you turn on
+search for the namespace. When nothing could have matched, `searchable` is `false` and `reason`
+says why (`embeddings_disabled` or `no_embedded_rows`), with `remedy` saying what to do. An
+empty `matches` with `searchable: true` is a real "nothing matched". How it works and which
+writes prepare a row is on [Searching rows by meaning](/docs/namespaces/files/searching-rows).
+
+## Retries
+
+The client retries a failed call up to `maxRetries` times (default 2), with backoff, unless
+sending it again could do the work twice.
+
+| Call | Retried after |
+| --- | --- |
+| Reads: `list`, `get`, `schema`, `rows.list`, `search` | `429`, `500`, `502`, `503`, `504`, a timeout, a dropped connection |
+| `ns.sql` / `ns.run` with a statement that starts with `SELECT`, or a dry run | The same as a read |
+| Any other statement, and every row write | `429` only |
+
+**A write that may have reached the API is never sent twice.** If an `INSERT` times out, it may
+have run: sending it again could add the row twice. The client throws instead, and your code
+decides, for example by reading the table to see whether the row is there. A `429` is always
+retried, because the API refused the request before running it.
+
+## Errors
+
+The same error classes as the rest of the client, chosen by status. Branch on the class, never
+on the `error` text, which is written for people and can change.
+
+| Error | Status | When |
+| --- | --- | --- |
+| `HumanikError` | none | A value the SDK refuses, before any request |
+| `BadRequestError` | `400` | The statement or the row was refused: a statement type other than `SELECT`, `INSERT` or `UPDATE`, a table outside the namespace, a function not on the list, more than 8 seconds, a `$n` with no value, or the database refused it. `error.error` says which |
+| `AuthenticationError` | `401` | The key is wrong or revoked |
+| `PermissionDeniedError` | `403` | The key's account lacks the role. `error.action` names what to grant, such as `datasource:manage`, and `error.resource` where |
+| `NotFoundError` | `404` | No table with that name in the namespace. A namespace ID that is not in your workspace is usually refused with `403` first, so the answer does not say whether it exists |
+| `RateLimitError` | `429` | Too many requests. Retried for you first |
+| `InternalServerError` | `5xx` | The API failed. Reads are retried for you first |
+
+Every error carries `requestId`. Log it to find the request later.
+
+## Serving many users of your app
+
+The key sees the whole namespace. Humanik does not know which of your app's users asked, so it
+cannot limit a query to that user's rows. **Your server decides what each user may see**, by
+taking the user from your own sign-in and putting it in the query:
+
+```ts
+// app/api/my-orders/route.ts (Next.js)
+import Humanik from '@humanikio/sdk';
+import { auth } from '@/lib/auth';
+
+const humanik = new Humanik();
+const ns = humanik.namespace(process.env.ORDERS_NAMESPACE_ID!);
+
+export async function GET() {
+  const user = await auth();
+  if (!user) return new Response('Sign in first', { status: 401 });
+
+  const { rows } = await ns.sql`
+    select id, total, status from orders where customer_email = ${user.email} order by created_at desc limit 50
+  `;
+  return Response.json(rows);
+}
+```
+
+**Never pass a browser's SQL to `ns.run`.** The browser asks your route for something by name
+("my orders"), and your route chooses the statement. A route that runs whatever the browser
+sends hands every visitor the key's whole access.
+
+## What is not guaranteed
+
+- **No live updates.** A result is the table at the moment of the call. To see new rows, call
+  again.
+- **No transaction across calls.** Each call is its own statement. Two calls are not undone
+  together if the second fails.
+- **No more than 200 rows from SQL.** `truncated` tells you when there were more.
+- **No check of row types at run time.** `ns.sql<Order>` tells your editor the shape; if the
+  table changes, the rows change with it.
+
+## Next steps
+
+<Cards>
+  <Card title="Running SQL" href="/docs/namespaces/sql" description="What a statement may do, values with $1, and what is refused, and why." />
+  <Card title="How your data is kept apart" href="/docs/namespaces/isolation" description="The namespace's own database roles, and what Postgres refuses on its own." />
+  <Card title="The client" href="/docs/sdks/client" description="Settings, request options, retries and every error class." />
+</Cards>

@@ -1,0 +1,142 @@
+---
+title: Give a huma a phone number
+description: Buy a number, give it to a workspace, and pick it on a huma's Voice page so the huma answers calls on it and calls people from it. The rules for who holds a number, and how to take it back.
+---
+
+A [huma](/docs/humi) on [managed agents](/docs/managed-agents) answers calls on
+one number of its own and phones people from it. Getting a number there takes
+three steps, each on a different page and often done by a different person.
+
+This page covers the three steps, the rule of one number per huma and one huma
+per number, how to take a number back, and the same steps over the API. A huma
+on an office answers the number its office holds instead: see
+[Phone numbers](/docs/phone). What the huma does on its calls is on
+[A huma's phone calls](/docs/phone/huma-calls).
+
+## Three steps
+
+| Step | Where in the console | Who can do it | What it does |
+| --- | --- | --- | --- |
+| **1. Buy it** | **Assets**, **Phone numbers** | A signed-in person with `tenant:manage` on the console. A key cannot | Your organization owns the number and pays for it every month |
+| **2. Give it to a workspace** | The number's page, **Assignment** tab, allocate it to a workspace | A signed-in person with `phone:manage` on the workspace | The number joins the workspace. Your people can text and call from it in the [CRM](/docs/crm) |
+| **3. Pick it for the huma** | The huma's **Voice** page, **Phone calls** tab, **Phone number**, then switch **Answer calls** on | `huma:manage` on the huma and `phone:manage` on the workspace. Also over the API, with a key | The huma answers calls on it and can call people from it |
+
+**Picking it is giving it to the huma.** There is no separate step under
+**Assets**. Once picked, the number also shows in the huma's **Asset
+allocations**.
+
+**Only the workspace's numbers are offered.** A number that has not been given to
+the workspace (step 2) is not in the picker. Over the API it is refused with
+`409` `number_not_in_workspace`.
+
+**Switching Answer calls on sets the number to answer.** A number set to take
+messages only (`voicemail-only`, the default for a new number) is moved to
+answer with AI. A number that rings your people first (`staff-first`) keeps
+doing that, and the huma answers when nobody takes the call. A number set to
+ring only your people (`staff-only`) never reaches the huma. See
+[Who answers](/docs/phone/answering).
+
+## One number per huma, one huma per number
+
+A huma answers calls on one number. A number is answered by one huma.
+
+**Picking a number another huma answers asks you to take it over.** The console
+says "{name} answers calls on this number now. Taking over moves the number to
+this huma and switches phone calls off for the other one." Over the API, the
+answer is `409` `number_voice_taken` with the other huma's id, and sending
+`takeOver: true` moves the number.
+
+**Picking a different number keeps phone calls as they were.** If **Answer
+calls** is on, it stays on, and the huma answers on the new number from that
+moment. A new number that took messages only is set to answer with AI, as
+switching **Answer calls** on would do. The old number is taken from the huma
+and stays in the workspace.
+
+**Several humi can still text from one number.** Picking a number decides who
+answers its calls. Texts follow the number's own routing, not the pick. See
+[Text messaging](/docs/phone/texting). A huma can also have other numbers for
+texting, given to it from its office; only the one picked here answers calls.
+
+## Taking it back
+
+| You | What happens |
+| --- | --- |
+| Pick **No number** on the huma's Voice page | The number is taken from the huma, its phone calls are switched off, and the number stays in the workspace |
+| Archive or delete the huma | The same, and its voice agent is deleted. Restoring an archived huma does not give the number back: pick it again |
+| Take the number out of the workspace | The number is taken from the huma, and its phone calls are switched off |
+| Release the number | The same, and the number is no longer your organization's. See [Taking a number back](/docs/phone#taking-a-number-back) |
+| Move the huma to an office | The pick is kept, but calls do not reach the huma while it runs there. They go to the office's huma if that office holds the number, else to voicemail. Calls reach it again when it is back on managed agents |
+
+Taking a number off an office does not change which huma answers it for calls.
+
+## Over the API
+
+Steps 1 and 2 are console only: see [Phone numbers API](/docs/api-reference/phone-and-email).
+Step 3 takes a service account key.
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| `GET` | [`/w/{workspaceId}/humas/{humaId}/voice/numbers`](/docs/api-reference/humi/voice/listHumaVoiceNumbers) | `huma:inspect` @ the huma |
+| `PUT` | [`/w/{workspaceId}/humas/{humaId}/voice/phone-number`](/docs/api-reference/humi/voice/setHumaVoiceNumber) | `huma:manage` @ the huma, and `phone:manage` @ the workspace |
+| `PUT` | [`/w/{workspaceId}/humas/{humaId}/voice`](/docs/api-reference/humi/voice/updateHumaVoice) | `huma:manage` @ the huma |
+
+First list the workspace's numbers that take calls, then pick one, then switch
+phone calls on.
+
+#### Request
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/numbers" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{
+  "success": true,
+  "numbers": [
+    { "e164": "+16135550142", "sid": "PN0123456789abcdef0123456789abcdef", "label": "Front desk", "voiceHumaId": null, "heldByThisHuma": false, "officeId": null, "routeTo": null }
+  ]
+}
+```
+
+#### Request
+
+```bash
+curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/phone-number" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "e164": "+16135550142" }'
+```
+
+#### Request
+
+```bash
+curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "phone": { "enabled": true } }'
+```
+
+Both `PUT` calls answer `200` with the huma's voice settings as they are now.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="A huma's phone calls"
+    href="/docs/phone/huma-calls"
+    description="How a call reaches the huma, the calls it places, and the limits."
+  />
+  <Card
+    title="Voice"
+    href="/docs/humi/voice"
+    description="The voice, the speaking model, the greeting and who may change them."
+  />
+  <Card
+    title="Who answers"
+    href="/docs/phone/answering"
+    description="A number's own answer mode, and how it combines with a huma."
+  />
+</Cards>

@@ -1,0 +1,266 @@
+---
+title: A huma's phone calls
+description: How a huma on managed agents answers its number and calls people. The order a call is answered in, what the huma knows and can do on a call, the three ways a call is started and who approves it, following and hanging up a call, the limits, and what is kept.
+---
+
+A [huma](/docs/humi) on [managed agents](/docs/managed-agents) answers calls on
+its own number and phones people from it, as itself, with the tools you allow on
+calls. Every call lands in the contact's conversation in the [CRM](/docs/crm),
+with a summary and a transcript.
+
+This page covers incoming calls, then what the huma knows and can do on a call,
+then the calls it places, how to follow and hang up a call, the limits, what
+each refusal looks like, and what is kept. Setting up the number is on
+[Give a huma a phone number](/docs/phone/huma-number). A huma on an office
+answers the way [The path of a call](/docs/phone/how-a-call-works) describes.
+
+## How a call reaches the huma
+
+When someone calls the number, the steps run in this order, and the first that
+applies takes the call:
+
+1. **The number takes messages only** (`voicemail-only`): the caller reaches
+   [voicemail](/docs/phone/voicemail). Nobody is rung.
+2. **The number rings your people** (`staff-only` or `staff-first`): they are
+   rung first. With `staff-first`, a call nobody took goes on to step 3. With
+   `staff-only`, it goes to voicemail. See [Who answers](/docs/phone/answering).
+3. **The huma that answers on this number takes it**, if its **Answer calls** is
+   on, it runs on managed agents, and its voice agent is ready.
+4. **Otherwise, the huma of the office that holds the number**, if there is one.
+5. **Otherwise, voicemail.**
+
+**A call that fails after it started goes to voicemail**, never to silence.
+
+**The switch is read when a call starts**, and for a call the huma places, again
+when the person answers. Switching **Answer calls** off never cuts a call already
+answered; a placed call that is still ringing ends when it is picked up, with a
+short message.
+
+**How it works underneath.** The call is connected to the huma's voice agent at
+the voice provider, ElevenLabs, which hears the caller, has the speaking model
+write each reply, and speaks it in the huma's voice. The huma's tools are reached
+through a [tool session](/docs/managed-agents/tool-sessions) that lasts as long
+as the call and ends with it. That tool session is locked to the voice provider's
+connection: its token works for nothing else. See [Voice](/docs/humi/voice#how-a-spoken-conversation-works).
+
+## What the huma knows on a call
+
+| It is told | Where it comes from |
+| --- | --- |
+| **Who is on the line** | The CRM contact with the other person's number: name, job and company, stage, tags, whether they opted out, and the 5 newest staff notes |
+| **Earlier calls** | Summaries of the last 3 finished calls this huma had with this number |
+| **Why it is calling** (calls it places) | The purpose given when the call was started |
+| **Your phone instructions** | The huma's **Phone instructions**, put first |
+
+What the huma is told for a call, and what is said on it, is sent to the voice
+provider that runs the call.
+
+**A caller's number can be faked.** The huma is told so: it uses notes and tags
+but does not read them out, and it does not hand out account details or other
+people's information because of the number alone. Do not give it phone
+tools that would hand private data to whoever says the right name.
+
+## What the huma can do on a call
+
+**Only the tools on its phone list.** The list is empty by default, so on a call
+the huma has no tools until you add some. Add them on the huma's **Voice** page,
+**Phone tools** tab. Filter by **Source**, **From** and **Status**; **Turn on the
+N shown** appears once you have filtered. When a caller asks for something it
+has no tool for, the huma says so and explains why the list is short.
+
+**Nothing that needs approval.** A call cannot show a card. Tools marked **Needs
+approval: not on calls** cannot be switched on in the console. Added over the
+API, they stay on the list and are refused on every call. Any other action held
+for approval is refused on a call too.
+
+**Phone instructions apply only to calls, and come first.** At most 4,000
+characters. Where they differ from the rest of the huma's instructions, they
+win. They cannot add tools: the server keeps to the phone list.
+
+## Calls the huma places
+
+A huma calls from its own number. There are three ways a call starts, and in
+each one something different is the approval.
+
+| Way | What approves the call | Needs |
+| --- | --- | --- |
+| **From the CRM**: the contact's **Call** button, **Call with a huma** | Pressing **Start call** | `phone:call` on the workspace and `huma:use` on that huma |
+| **Over the API**: [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall) | The request itself | A key or a person with `huma:use` on the huma and `phone:call` on the workspace |
+| **The huma decides to call**, with its own call tool, in a [scheduled run](/docs/managed-agents/scheduled-runs) or a run started with an API key | Nothing more: the call is approved automatically within the huma's roles, see below | The huma's own roles allow `phone:call`. The built-in [Office Agent](/docs/access-control/roles) role does |
+
+**Asking a huma to call someone in its chat does not place the call today.** The
+call tool is held for approval in a chat, and a card raised in a HumaChat
+conversation, which is where a huma's direct message lives, does not show there
+(see [Approvals and cards](/docs/managed-agents/approvals-and-cards#what-is-not-held-today)).
+So the call waits for an approval nobody can give. To have a huma call someone
+now, use **Call with a huma** in the CRM, below.
+
+**In a run nobody is watching, the huma's call is placed without a card.** In a
+[scheduled run](/docs/managed-agents/scheduled-runs), and in a run started with
+an API key, every action the approval rules hold is approved automatically
+within the huma's own roles, and the call tool is one of them. This is how a huma
+makes calls on a schedule: a morning run that phones the day's appointments to
+confirm them, or a run your system starts when an order is late. The limits
+below still apply to every call, and the huma's roles must allow `phone:call`.
+To stop a huma calling on its own, take `phone:call` out of its roles. See
+[Approvals and cards](/docs/managed-agents/approvals-and-cards#runs-nobody-is-watching).
+
+### From the CRM
+
+<Steps>
+<Step>
+
+**Open the contact and press Call.** The menu shows **Call from {number}** (you
+call from the browser), **Switch number**, and **Call with a huma** ("It calls
+from its own number").
+
+</Step>
+<Step>
+
+**Pick Call with a huma, then a huma.** Only humi that can call now are listed,
+each with its number and **Free** or **On 2 calls**. With none, the list says
+"No huma can make calls yet. Switch phone calls on and give it a number in a
+huma's Voice settings."
+
+</Step>
+<Step>
+
+**Write Why is it calling?** It is required, up to 2,000 characters, and the huma
+is told it.
+
+</Step>
+<Step>
+
+**Press Start call with {name}.** The huma calls now.
+
+</Step>
+</Steps>
+
+The same menu calls from the browser yourself: **Call from {number}** dials at
+once from the number picked for texts, and **Switch number** dials from another
+and makes it the picked number for texts too. See
+[Calling from the browser](/docs/phone/staff-calling).
+
+## Following a call and hanging up
+
+A call you started shows in the corner of every workspace page while it runs,
+with a blue ring around the huma's face, and stays through page changes and a
+reload. It is your view of the call: you are not on it.
+
+| Shows | Means |
+| --- | --- |
+| **Calling {name}** | Ringing, for up to 30 seconds |
+| **{name} · 01:12** | Answered. The huma is talking |
+| **Hanging up** | You pressed **Hang up** |
+| **Call ended** | It finished |
+| **No answer** | Nobody answered within 30 seconds |
+| **The line was busy** | The other line was busy |
+| **Hung up before it was answered** | The call was cancelled while it rang |
+| **The call did not go through** | The phone network could not connect it |
+
+Unfold it to see who the huma is calling, why, and **Hang up**. A ringing call is
+cancelled; an answered one is ended. Once the call is over, **Close** removes
+it, and it goes away by itself 20 seconds later.
+
+Over the API, follow a call with
+[Get a call](/docs/api-reference/humi/phone-calls/getHumaCall) and end it with
+[Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall).
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/calls" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "to": "+16135550199", "purpose": "Ask whether Thursday at 2 still works." }'
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "call": { "callId": "out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47", "callSid": "CA0123456789abcdef0123456789abcdef", "from": "+16135550142", "to": "+16135550199" } }
+```
+
+The example number is in the fictional 555-01xx range, which a huma refuses to
+dial: use a real one.
+
+#### Request
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/calls/out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+Read it every few seconds while `over` is `false`. `status` goes from `placing`
+to `queued` (ringing) to `connected`, then ends as `completed`, `busy`,
+`no-answer`, `failed` or `canceled`.
+
+## Limits
+
+| Limit | Value | When it is reached |
+| --- | --- | --- |
+| **Where it can call** | Canada and the US: `+1` and ten digits. Toll-free numbers are allowed | `422` `call_destination_refused` |
+| **Refused numbers** | Premium and special numbers, service codes such as 911, fictional 555-01xx numbers, and its own number | `422` `call_destination_refused` |
+| **Calls a day** | 20 for each huma, the day in UTC. A call counts once it passes the checks (number, destination, purpose), even if the phone network then does not place it (`502`). A refused request does not count | `429` `call_limit_reached` |
+| **Calls at once** | 2 for each huma | `429` `call_limit_reached`; **On 2 calls** in the CRM |
+| **Rings for** | 30 seconds | The call ends as `no-answer` |
+| **Longest call** | 30 minutes, incoming and outgoing | The call ends |
+| **Numbers** | One per huma for calls | |
+
+The calls-a-day and calls-at-once limits count calls the huma places. They are
+limits on the huma, not the API [rate limit](/docs/rate-limits).
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| The huma has no phone number, or it is archived | `409` `voice_needs_number` |
+| The number cannot be called | `422` `call_destination_refused`, and `message` says why |
+| 20 calls today, or 2 calls now | `429` `call_limit_reached`, and `message` says which |
+| Its phone calls are off, it is not on managed agents, its voice agent is not ready or its last voice change was not taken, or voice is off for the service | `501` `voice_not_live` |
+| The phone network did not take the call | `502` `call_not_placed`. It still counts toward the 20 a day |
+| The caller does not hold `huma:use` and `phone:call` | `403`, naming the action |
+
+## What is kept
+
+**Every call lands in the contact's conversation**, next to their texts and
+email: who, which direction, the status, how long it lasted, a summary, and the
+transcript, with each turn labelled as the huma or the other person. Steps where
+the huma used a tool are not in the transcript. See [CRM](/docs/crm).
+
+**The transcript arrives after the call ends**, not turn by turn. A call nobody
+answered is closed with its status.
+
+**Recording follows the number's setting** for calls your huma is on, in both
+directions. See [Recording and transcripts](/docs/phone/recording-and-transcripts).
+
+## What is not guaranteed
+
+- **A matched caller is a guess.** The contact is found by the caller's number,
+  and a number can be faked.
+- **A dropped call may have no transcript.** The transcript comes from the voice
+  provider after the call; if it never arrives, the call keeps its status and
+  length only.
+- **Switching Answer calls off does not stop a call in progress.** Use **Hang
+  up** for a call the huma placed. A call it answered ends when the caller hangs
+  up, or at 30 minutes.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Give a huma a phone number"
+    href="/docs/phone/huma-number"
+    description="Buy a number, give it to the workspace, and pick it for the huma."
+  />
+  <Card
+    title="Voice"
+    href="/docs/humi/voice"
+    description="The voice, the speaking model and the greeting."
+  />
+  <Card
+    title="CRM"
+    href="/docs/crm"
+    description="The contact's conversation, where every call lands."
+  />
+</Cards>

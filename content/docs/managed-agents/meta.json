@@ -12,6 +12,10 @@
     "scheduled-runs",
     "billing-and-fallback",
     "limits",
-    "security"
+    "security",
+    "---A huma's tools for any agent---",
+    "outside-the-loop",
+    "tool-sessions",
+    "tool-session-mcp"
   ]
 }

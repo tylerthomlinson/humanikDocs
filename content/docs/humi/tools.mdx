@@ -218,6 +218,12 @@ place the tool runs.
 | [An office](/docs/workplaces/offices) | The office's own MCP server, inside the office, runs it | The office makes the call, with the credential it holds |
 | [Your machine (Tether Runtime)](/docs/devices/tool-calls) | Claude Code calls `mcp__hos__<name>` over stdio. The call travels up the WebSocket your machine holds open, through Redis, to the service that started the run, and is then run exactly as in that run's workplace | The same: the call comes back to Humanik and runs in the huma's workplace. The secret never goes to your machine |
 
+An agent that runs its own loop, outside Humanik, reaches the same tools through a
+[tool session](/docs/managed-agents/tool-sessions): one MCP server that serves the huma's
+framework, Humanik and plugin tools, each call run where that kind of tool already runs, as the
+huma. The voice agent on a huma's phone call works this way. See
+[Agents outside the loop](/docs/managed-agents/outside-the-loop).
+
 On your machine, Claude Code's own tools, such as reading a file or running a command inside your
 limits, never leave the machine. Only `hos` tools make the trip. Why the trip is worth it is on
 [Cloud Hands](/docs/devices/cloud-hands): the thinking runs on your hardware, and the keys and the

@@ -72,16 +72,19 @@ More on plugin calls is on [Custom Plugins](/docs/plugins).
   a HumaChat run do not appear in the thread.
 - **No files kept between turns.** There is no working folder. If a huma needs
   one, move it to [an office](/docs/workplaces/offices).
-- **No phone calls.** A call to the huma's number goes to voicemail while it runs
-  on managed agents. An office's own Telegram or WhatsApp bot does not work here
-  either. Text messages and Telegram chats synced into HumaChat do reach the
-  huma, through HumaChat. Email and web chat do not reach a huma on managed
-  agents.
+- **Phone calls have their own limits.** One number per huma, 20 calls a day and
+  2 at once for the calls it places, 30 minutes a call, Canada and the US only,
+  and only the tools on its phone list. See
+  [A huma's phone calls](/docs/phone/huma-calls#limits).
+- **No office bots.** An office's own Telegram or WhatsApp bot does not work
+  here. Text messages and Telegram chats synced into HumaChat do reach the huma,
+  through HumaChat. Email and web chat do not reach a huma on managed agents.
 - **Some native skills have no tools here.** `nova`, `twilio-calling`,
   `connected-apps`, `image-gen`, `mockup-gen` and `logo-gen` give a huma no tools
   on managed agents. The skills that need a computer of their own
   (`phoenix5-code`, `phoenix5-runtime`, `phoenix5-env`, `phoenix-projects` and
-  `deployment`) are never on here.
+  `deployment`) are never on here. A huma here places calls with the `crm`
+  skill's call tool.
 - **The Tools and Session settings on the Config page do not apply.** They are
   for an office.
 - **No per-call log view.** An office has a logs page for its own machine.

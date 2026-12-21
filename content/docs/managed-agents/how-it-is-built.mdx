@@ -85,6 +85,11 @@ A Humanik tool is offered only when the huma's own roles allow it on the
 workspace. A tool the huma may not use is left out of the run, so the model
 never picks it.
 
+An agent that runs its own loop can use the same three kinds of tool without the
+agent loop, through a [tool session](/docs/managed-agents/tool-sessions). That is
+how a huma's [voice](/docs/humi/voice) works on a phone call. See
+[Agents outside the loop](/docs/managed-agents/outside-the-loop).
+
 ## How a tool call reaches where it runs
 
 When the model picks a tool, the agent loop does not run it itself. It sends the

@@ -429,7 +429,8 @@ paths:
         Deletes the workspace and what it holds. Each thing is removed the way
         its own delete removes it:
 
-        - **Deleted:** its offices (and their Humanik Cloud services), its
+        - **Deleted:** its offices (and their Humanik Cloud services), each
+          huma's voice agent at the voice provider, its
           databases (tables, buckets and files), workflows (parked runs are
           cancelled), Nova scheduled tasks, data source ingest URLs, calendars
           (booking links stop working), chats, settings and its
@@ -473,6 +474,7 @@ paths:
                       ingestRoutes: { type: integer }
                       calendars: { type: integer }
                       browsers: { type: integer }
+                      humaVoiceAgents: { type: integer, description: Humi whose voice agent was deleted. }
                       agents: { type: integer }
                       roleAssignments: { type: integer }
                       cloudProject: { type: boolean }
@@ -486,7 +488,7 @@ paths:
                   warnings:
                     type: array
                     items: { type: string }
-                    description: Parts that did not finish. The workspace is deleted all the same.
+                    description: Parts that did not finish. The workspace is deleted all the same. A voice agent that could not be deleted is named here.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

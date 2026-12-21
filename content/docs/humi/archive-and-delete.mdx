@@ -44,6 +44,11 @@ to where it runs is **Unassign**: see [Moving a huma](/docs/workplaces/moving-a-
 Archived humi are hidden from the **Humi** list. Choose **Show archived** to see
 them.
 
+**Its phone number is taken from it.** It stops answering calls on the number
+picked on its [Voice](/docs/humi/voice) page, its phone calls are switched off,
+and its voice agent is deleted. The number stays in the workspace. Restoring the
+huma does not give the number back: pick it again.
+
 **Some changes are still accepted on an archived huma today.** The console says
 an archived huma cannot be changed. These are refused with `409` and
 `huma_archived`: saving Soul or Operating, saving a memory file, Config and
@@ -63,7 +68,9 @@ removes:
 - its skills, plugins and protocols;
 - its chats;
 - its change notices;
-- its own service account, so nothing can act as it again.
+- its own service account, so nothing can act as it again;
+- its voice agent. The number it answered calls on is taken from it and stays in
+  the workspace.
 
 ### If the huma runs somewhere
 

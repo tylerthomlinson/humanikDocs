@@ -24,7 +24,7 @@ info:
     | --- | --- |
     | `huma:read` | See that a huma exists: its directory entry and where it runs |
     | `huma:inspect` | Read what is inside it: documents, memory, settings, skills, plugins, protocols, change notices |
-    | `huma:use` | Run it |
+    | `huma:use` | Run it, talk to it out loud, and start a tool session on it |
     | `huma:manage` | Change it |
 
     The vault has its own actions (`vault:list`, `vault:write`) at
@@ -33,6 +33,13 @@ info:
     A huma's own service account may read itself (`huma:read`, `huma:inspect`)
     and list its vault's secret names without a grant. It never gets
     `huma:use` or `huma:manage` that way.
+
+    A huma's voice and phone calls are under **Voice** and **Phone calls**:
+    picking its phone number also needs `phone:manage`, and placing a call
+    with it also needs `phone:call`, both on the workspace. Guides:
+    [Voice](/docs/humi/voice) and [A huma's phone calls](/docs/phone/huma-calls).
+    **Tool sessions** give an agent that runs its own loop the huma's tools
+    over MCP: [Tool sessions](/docs/managed-agents/tool-sessions).
 
     Guides: [Humi](/docs/humi) and [Workplaces](/docs/workplaces).
 
@@ -66,6 +73,12 @@ tags:
     description: Things in the workspace given to a huma, such as phone numbers or databases.
   - name: Workplaces
     description: Every place a huma can run in a workspace, and the models and machines it can think with.
+  - name: Voice
+    description: A huma's voice, its phone number, the tools a caller can reach, and the speaking models it can use.
+  - name: Phone calls
+    description: Have a huma phone someone, follow the call, and hang up.
+  - name: Tool sessions
+    description: Give an agent that runs its own loop a huma's tools over MCP, acting as the huma.
 
 components:
   securitySchemes:
@@ -191,11 +204,12 @@ components:
             | 400 | `invalid_input` |
             | 403 | `forbidden`, `not_assigned_to_workspace` |
             | 404 | `huma_not_found`, `not_found`, `office_not_found`, `session_not_found` |
-            | 409 | `huma_archived`, `office_has_huma`, `huma_has_runs_on`, `huma_not_placed`, `huma_needs_unassign`, `runs_on_changed`, `needs_office_until_cutover`, `no_vault_yet`, `tenant_secret_managed_elsewhere`, `office_has_no_huma`, `huma_has_no_identity`, `run_in_progress`, `definition_too_large` |
-            | 429 | `huma_busy` |
+            | 409 | `huma_archived`, `office_has_huma`, `huma_has_runs_on`, `huma_not_placed`, `huma_needs_unassign`, `runs_on_changed`, `needs_office_until_cutover`, `no_vault_yet`, `tenant_secret_managed_elsewhere`, `office_has_no_huma`, `huma_has_no_identity`, `run_in_progress`, `definition_too_large`, `huma_not_managed`, `voice_needs_number`, `number_not_in_workspace`, `number_voice_taken` |
+            | 422 | `call_destination_refused` |
+            | 429 | `huma_busy`, `call_limit_reached` |
             | 500 | `internal_error`, `office_copy_failed` |
-            | 501 | `not_supported_yet`, `managed_not_live` |
-            | 502 | `compile_failed`, `vault_unavailable`, `run_not_started` |
+            | 501 | `not_supported_yet`, `managed_not_live`, `voice_not_live`, `tool_sessions_not_live` |
+            | 502 | `compile_failed`, `vault_unavailable`, `run_not_started`, `voice_agent_sync_failed`, `voice_agent_unreachable`, `call_not_placed`, `tool_session_not_started` |
         message:
           type: string
           description: Plain words for a person. Do not branch on it; it may change.
@@ -220,6 +234,16 @@ components:
         resource:
           type: string
           description: The resource it was checked on, for example `workspace/ws_a1b2c3/huma/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90`.
+
+    ThirdPartyAgentRefused:
+      type: object
+      description: The answer when a connected third-party agent calls an operation it may not use.
+      required: [success, error]
+      properties:
+        success: { type: boolean, const: false }
+        error:
+          type: string
+          description: A sentence saying why and what to do instead. There is no `message`, `action` or `resource`.
 
     RunsOn:
       type: object
@@ -856,6 +880,14 @@ components:
           type: string
           enum: [read, readWrite]
           description: '`databases` only: what the huma''s SQL may do on this namespace. Missing means `readWrite`.'
+        source:
+          type: string
+          enum: [direct]
+          description: |
+            `direct`: given to the huma itself rather than copied from an office.
+            Today only the phone number picked on the huma's Voice page, which
+            also carries `settings.e164` and `settings.voice: true`. Missing
+            means copied from the office the huma runs on, or ran on.
         allocatedAt: { type: string, format: date-time }
         allocatedBy: { type: string }
 
@@ -1109,6 +1141,275 @@ components:
         error: { type: [string, 'null'] }
         errorAt: { type: [string, 'null'], format: date-time }
 
+    HumaVoiceSettings:
+      type: object
+      description: |
+        A huma's voice: one set of settings used in two places, talking in the
+        app (`web`) and phone calls (`phone`). A huma that was never set up
+        answers the defaults shown on each field. Voice works only while the
+        huma runs on managed agents.
+      required: [voice, voiceSettings, llm, language, firstMessage, web, phone, elevenLabs, updatedAt, updatedBy]
+      properties:
+        voice:
+          type: object
+          description: Who speaks.
+          required: [voiceId]
+          properties:
+            voiceId:
+              type: string
+              description: |
+                The voice's id at the voice provider, ElevenLabs: 20 or more
+                letters and digits. Default `cgSgspJ2msm6clMCkdW9` (Jessica).
+                Pick a voice on the huma's **Voice** page in the console.
+            name: { type: [string, 'null'], description: "The voice's name, for lists." }
+            category: { type: [string, 'null'] }
+            description: { type: [string, 'null'] }
+            previewUrl: { type: [string, 'null'] }
+            labels:
+              type: [object, 'null']
+              additionalProperties: { type: string }
+        voiceSettings:
+          type: object
+          description: How the voice is delivered.
+          properties:
+            stability: { type: number, minimum: 0, maximum: 1, description: 'Default 0.5.' }
+            similarityBoost: { type: number, minimum: 0, maximum: 1, description: 'Default 0.75.' }
+            speed: { type: number, minimum: 0.7, maximum: 1.2, description: 'Default 1.' }
+        llm:
+          type: object
+          description: The speaking model, which writes what the huma says out loud.
+          properties:
+            model:
+              type: string
+              description: |
+                An id from
+                [List speaking models](/docs/api-reference/humi/voice/listHumaSpeakingModels).
+                Default `gpt-6-luna`. Older records may hold a slug such as
+                `openai/gpt-4o-mini`; it is read as the matching speaking model.
+                It is not the model in the huma's
+                [Thinks with](/docs/humi/thinks-with).
+            temperature: { type: number, minimum: 0, maximum: 1, description: 'Default 0.5.' }
+        language:
+          type: string
+          description: The language it speaks and listens in, as a tag such as `en` or `en-GB`. Default `en`.
+          examples: [en]
+        firstMessage:
+          type: [string, 'null']
+          maxLength: 500
+          description: |
+            The greeting: what it says first, on a call and when a talk starts.
+            `null` (the default): it waits for the other person to speak.
+        web:
+          type: object
+          required: [enabled]
+          properties:
+            enabled: { type: boolean, description: 'Talk in the app. Default `true`.' }
+        phone:
+          type: object
+          required: [enabled, number, allowedTools, instructions]
+          properties:
+            enabled:
+              type: boolean
+              description: Whether it answers calls on its number and can place calls. Default `false`. Needs a number.
+            number:
+              description: The number it answers calls on, or `null`.
+              oneOf:
+                - type: 'null'
+                - type: object
+                  required: [e164, sid]
+                  properties:
+                    e164: { type: string, examples: ['+16135550142'] }
+                    sid: { type: string, description: "The number's id, as in the huma's allocations." }
+            allowedTools:
+              type: array
+              items: { type: string }
+              description: |
+                The tools a caller can reach, by name. Empty by default: on a
+                call the huma has no tools until you add some. Choices come from
+                [List phone tool choices](/docs/api-reference/humi/voice/listHumaPhoneTools).
+            instructions:
+              type: [string, 'null']
+              maxLength: 4000
+              description: |
+                Used only on phone calls, and put first: where they differ from
+                the rest of the huma's instructions, these win. They cannot add
+                tools. `null` (the default): none.
+            enabledBy:
+              type: string
+              description: Who last switched phone calls on.
+        elevenLabs:
+          description: |
+            The huma's voice agent at the voice provider, ElevenLabs, or `null`
+            before one is made. It is made the first time phone calls are
+            switched on or the first time someone talks with the huma in the
+            app, and updated each time these settings change after that.
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                agentId: { type: string }
+                status:
+                  type: string
+                  enum: [ok, error]
+                  description: '`error`: the last change did not reach the voice provider. `lastError` says why.'
+                lastError: { type: [string, 'null'] }
+                syncedAt: { type: string, format: date-time }
+                settingsHash: { type: string, description: Changes when the settings sent change. }
+        updatedAt: { type: [string, 'null'], format: date-time }
+        updatedBy: { type: [string, 'null'] }
+
+    HumaVoicePatch:
+      type: object
+      description: |
+        What to change. Every field is optional and nested objects are merged,
+        so changing the voice never resets the model. The phone number is set
+        with [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
+      properties:
+        voice:
+          type: object
+          properties:
+            voiceId:
+              type: string
+              description: |
+                A voice id at the voice provider. There is no API list of voices
+                yet: pick the voice on the huma's **Voice** page in the console,
+                and read its id with
+                [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice).
+            name: { type: string, description: 'Send it with a new `voiceId`, or the name is cleared.' }
+        voiceSettings:
+          type: object
+          properties:
+            stability: { type: number, minimum: 0, maximum: 1 }
+            similarityBoost: { type: number, minimum: 0, maximum: 1 }
+            speed: { type: number, minimum: 0.7, maximum: 1.2 }
+        llm:
+          type: object
+          properties:
+            model: { type: string, description: 'An id from [List speaking models](/docs/api-reference/humi/voice/listHumaSpeakingModels).' }
+            temperature: { type: number, minimum: 0, maximum: 1 }
+        language: { type: string }
+        firstMessage: { type: [string, 'null'], maxLength: 500, description: 'Empty or `null` removes it.' }
+        web:
+          type: object
+          properties:
+            enabled: { type: boolean }
+        phone:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            allowedTools:
+              type: array
+              maxItems: 200
+              items: { type: string, pattern: '^[A-Za-z0-9_.:-]{1,128}$' }
+              description: The whole list. It replaces the list saved.
+            instructions: { type: [string, 'null'], maxLength: 4000, description: 'Empty or `null` removes them.' }
+
+    HumaVoiceNumberChoice:
+      type: object
+      description: One of the workspace's numbers that can take calls, and who answers it.
+      properties:
+        e164: { type: string, examples: ['+16135550142'] }
+        sid: { type: string, description: "The number's id." }
+        label: { type: [string, 'null'], description: "The number's name in the workspace." }
+        voiceHumaId:
+          type: [string, 'null']
+          description: The huma that answers calls on it, or `null`.
+        heldByThisHuma: { type: boolean }
+        officeId:
+          type: [string, 'null']
+          description: The office whose huma it reaches when no huma holds it for calls.
+        routeTo:
+          type: [string, 'null']
+          description: Where texts to the number go. Texting does not change when a huma picks the number.
+
+    PhoneToolChoice:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string, description: "The first part of the tool's own description." }
+        kind:
+          type: string
+          enum: [framework, hos, plugin]
+          description: |
+            `framework`: its memory, skills and protocols. `hos`: a Humanik tool
+            its roles allow. `plugin`: a tool of one of its active plugins.
+        group:
+          type: string
+          description: 'The skill or plugin it belongs to, `Humanik` for base tools, or `Memory, skills and protocols`.'
+        held:
+          type: boolean
+          description: |
+            Held for approval. A call cannot ask for approval, so a held tool
+            is refused on a call even if it is on the list.
+
+    SpeakingModel:
+      type: object
+      properties:
+        id: { type: string, examples: [gpt-6-luna] }
+        provider: { type: string, enum: [OpenAI, Google, Anthropic, Open models] }
+        deprecated: { type: boolean, description: Being retired. }
+        retiresAt: { type: [string, 'null'], description: 'The date it is retired, when `deprecated`.' }
+        replacement: { type: [string, 'null'], description: The model it is moved to. }
+        maxContext: { type: [integer, 'null'] }
+        reasoningEfforts:
+          type: array
+          items: { type: string }
+          description: The thinking settings it takes, lowest first. A huma's voice always uses the lowest.
+
+    CallingHuma:
+      type: object
+      properties:
+        humaId: { type: string }
+        name: { type: string }
+        avatar: { type: [string, 'null'] }
+        e164: { type: string, description: "The huma's own number: the one the person called sees." }
+        busy: { type: boolean, description: Already on 2 calls. A new call would be refused. }
+
+    HumaCallPlaced:
+      type: object
+      properties:
+        callId:
+          type: string
+          description: The call, for [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall) and [Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall).
+          examples: [out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47]
+        callSid: { type: string, description: "The phone network's id for the call." }
+        from: { type: string, description: "The huma's own number." }
+        to: { type: string, description: 'The number called, written as `+1` and ten digits.' }
+
+    HumaCallState:
+      type: object
+      properties:
+        callId: { type: string }
+        status:
+          type: string
+          enum: [placing, queued, connected, ending, completed, busy, no-answer, failed, canceled]
+          description: |
+            `placing`: asked for, not yet taken. `queued`: ringing.
+            `connected`: answered, the huma is talking. Then one of
+            `completed`, `busy`, `no-answer`, `failed`, `canceled`. `ending`
+            appears only in the answer to Hang up a call.
+        over: { type: boolean, description: '`true` once the status is final.' }
+        to: { type: string }
+        from: { type: string }
+        contactId: { type: [string, 'null'], description: The CRM contact the call is recorded on. }
+        startedAt: { type: [string, 'null'], format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time }
+
+    ToolSessionStarted:
+      type: object
+      properties:
+        toolSessionId: { type: string, examples: [ts_0f8c2a51-3d7e-4b9a-8e61-2c4f9d0b7a13] }
+        token:
+          type: string
+          description: |
+            The session's token. Shown once, never stored by Humanik. Send it
+            as `Authorization: Bearer <token>` on every request to `mcpUrl`.
+        mcpUrl:
+          type: string
+          description: The tool session MCP server, the same for every session.
+          examples: ['https://api.humanik.io/api/v1/tool-sessions/mcp']
+        expiresAt: { type: string, format: date-time }
+
   responses:
     BadRequest:
       description: '`error: invalid_input`. A field is missing or has the wrong form. `message` names it.'
@@ -1131,6 +1432,24 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/AccessDenied' }
+    ForbiddenOrThirdParty:
+      description: |
+        The caller's roles do not allow the action named on the operation (the
+        body names the action and the resource), or the caller is a connected
+        third-party agent (`error` holds a sentence, with no `message`).
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/AccessDenied'
+              - $ref: '#/components/schemas/ThirdPartyAgentRefused'
+          examples:
+            roles:
+              summary: The roles do not allow it
+              value: { success: false, error: Forbidden, message: "No matching policy for action 'huma:use' on resource 'workspace/ws_a1b2c3/huma/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90'", action: 'huma:use', resource: 'workspace/ws_a1b2c3/huma/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90' }
+            thirdParty:
+              summary: A connected third-party agent
+              value: { success: false, error: 'A connected agent talks to AI employees through HumaChat. Start a direct message with the employee instead.' }
     HumaNotFound:
       description: '`error: huma_not_found`. No huma with that id in this workspace.'
       content:
@@ -1138,6 +1457,15 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     ServerError:
       description: '`error: internal_error`. A server failure. Safe to retry after a few seconds.'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    VoiceNotLive:
+      description: |
+        `error: voice_not_live`. Voice is not available for this huma now. The
+        `message` says why: its phone calls are off, it does not run on
+        managed agents, its voice agent is not ready, it is archived, or voice
+        is not switched on for the service.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -1475,6 +1803,10 @@ paths:
         the answer is `502` `vault_unavailable` and the huma is not deleted (if
         `unassign=true` was sent, it has already been taken off its place).
 
+        **Its phone number and voice agent go.** The number it answered calls
+        on is taken from it and stays in the workspace, and its voice agent at
+        the voice provider is deleted.
+
         ```bash
         curl -X DELETE "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90?unassign=true&deleteVault=false" \
           -H "Authorization: Bearer $HOS_KEY"
@@ -1644,6 +1976,13 @@ paths:
       description: |
         Sets the huma's `status` to `archived`. Everything it has is kept,
         its vault included, and it keeps its place.
+
+        **Its phone number is taken from it.** The number it answered calls
+        on is no longer its own, its phone calls are switched off, and its
+        voice agent at the voice provider, ElevenLabs, is deleted. The number
+        stays in the workspace. Restoring the huma does not give the number
+        back: pick it again with
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
 
         An archived huma does not run: a run answers `409` `huma_archived`, and
         an office that holds it does not start. It cannot be placed on another
@@ -3908,8 +4247,8 @@ paths:
 
         | Kind | What it holds |
         | --- | --- |
-        | `channels` | Chat channels and phone numbers that reach the huma |
-        | `voice` | Its phone voice |
+        | `channels` | Chat channels and phone numbers that reach the huma. The number it answers calls on is here with `source: direct` and `settings.voice: true`; see [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) |
+        | `voice` | An older copy of its office's phone voice. A huma's own voice is [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice) |
         | `apps` | Connected app accounts |
         | `websites` | Websites |
         | `browser` | Kept in the answer for older clients |
@@ -3945,7 +4284,14 @@ paths:
               example:
                 success: true
                 allocations:
-                  channels: []
+                  channels:
+                    - id: PN0123456789abcdef0123456789abcdef
+                      type: phoneNumber
+                      label: '+16135550142'
+                      settings: { e164: '+16135550142', voice: true }
+                      source: direct
+                      allocatedAt: '2026-12-20T15:00:00.000Z'
+                      allocatedBy: uid_k29fj3
                   voice: []
                   apps: []
                   websites: []
@@ -3971,7 +4317,8 @@ paths:
       description: |
         Two kinds can be given here. The others (`channels`, `voice`,
         `apps`, `websites`) are given on the office's own pages in the console
-        and answer `400` here.
+        and answer `400` here. A phone number for calls is given with
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
 
         | `kind` | `id` is | `label` | Where the huma must run |
         | --- | --- | --- | --- |
@@ -4116,6 +4463,804 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/voice:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Voice]
+      summary: Get voice settings
+      operationId: getHumaVoice
+      description: |
+        The huma's voice settings, used when people talk to it in the app and
+        on its phone calls. A huma that was never set up answers the defaults.
+
+        `live` says whether voice is switched on for the service. While it is
+        `false`, settings save but no call reaches a huma and no talk starts.
+
+        Voice works only while the huma runs on
+        [managed agents](/docs/managed-agents). See [Voice](/docs/humi/voice).
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, voice, live]
+                properties:
+                  success: { type: boolean, const: true }
+                  voice: { $ref: '#/components/schemas/HumaVoiceSettings' }
+                  live: { type: boolean }
+              example:
+                success: true
+                live: true
+                voice:
+                  voice: { voiceId: cgSgspJ2msm6clMCkdW9, name: Jessica, category: premade, description: null, previewUrl: null, labels: null }
+                  voiceSettings: { stability: 0.5, similarityBoost: 0.75, speed: 1 }
+                  llm: { model: gpt-6-luna, temperature: 0.5 }
+                  language: en
+                  firstMessage: null
+                  web: { enabled: true }
+                  phone: { enabled: false, number: null, allowedTools: [], instructions: null }
+                  elevenLabs: null
+                  updatedAt: null
+                  updatedBy: null
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Voice]
+      summary: Change voice settings
+      operationId: updateHumaVoice
+      description: |
+        Changes the huma's voice, its speaking model, language and greeting,
+        and switches talk in the app and phone calls on or off. Send only what
+        changes. The phone number is set with
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
+
+        **Switching phone calls on needs a number first**, or the answer is
+        `409` `voice_needs_number`. It also sets the number to answer with AI
+        if it was set to take messages only (`voicemail-only`). A number set to
+        ring your people first (`staff-first`) keeps doing that, and the huma
+        answers when nobody takes the call. A number set to ring only your
+        people (`staff-only`) never reaches the huma. See
+        [Who answers](/docs/phone/answering).
+
+        **The huma's voice agent is made at the voice provider, ElevenLabs,**
+        the first time phone calls are switched on (or the first time someone
+        talks with the huma in the app). After that, every change is sent to
+        it. If the provider does not take a change, the answer is `502`
+        `voice_agent_sync_failed` and the settings are saved all the same. If
+        the huma already had a voice agent, `elevenLabs.status` is `error`; if
+        the agent was being made, `elevenLabs` stays `null`. Send any change
+        again to retry. Until a change is taken, the huma does not answer or
+        place calls: calls go to the office's huma or to voicemail. A talk in
+        the app tries the update again when it starts. A huma with no voice
+        agent yet sends nothing: the change
+        answers `200`, and a refusal comes when the agent is first made.
+
+        **A call in progress is never cut.** Switching phone calls off stops
+        the next call.
+
+        **`phone.allowedTools` replaces the whole list.** Read the current list
+        with [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice)
+        and the choices with
+        [List phone tool choices](/docs/api-reference/humi/voice/listHumaPhoneTools).
+
+        `llm.model` is checked against
+        [List speaking models](/docs/api-reference/humi/voice/listHumaSpeakingModels).
+        `voice.voiceId` is checked for its shape only. There is no API list of
+        voices yet: pick the voice on the huma's **Voice** page in the console.
+
+        ```bash
+        curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "firstMessage": "Hi, this is the front desk. How can I help?", "phone": { "enabled": true } }'
+        ```
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HumaVoicePatch' }
+            examples:
+              phoneOn:
+                summary: Switch phone calls on with a greeting
+                value: { firstMessage: 'Hi, this is the front desk. How can I help?', phone: { enabled: true } }
+              tools:
+                summary: Let callers use its protocols
+                value: { phone: { allowedTools: [listMyProtocols, applyProtocol] } }
+              instructions:
+                summary: Phone instructions
+                value: { phone: { instructions: "You answer the phone for the finance team. When you can't help, say someone will call back within one business day." } }
+      responses:
+        '200':
+          description: Saved. The settings as they are now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  voice: { $ref: '#/components/schemas/HumaVoiceSettings' }
+        '400':
+          description: |
+            `error: invalid_input`. A field has the wrong form, or `llm.model`
+            is not one of the speaking models. `message` names it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: |
+            `error: huma_archived` ("This huma is archived."), or
+            `error: voice_needs_number` ("Pick a phone number for this huma
+            before switching phone calls on.").
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: |
+            `error: voice_agent_sync_failed`. The voice provider did not take
+            the change. The settings were saved; send a change again to retry.
+            Until a change is taken, the huma does not answer or place calls:
+            calls go to the office's huma or to voicemail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/phone-number:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    put:
+      tags: [Voice]
+      summary: Set the huma's phone number
+      operationId: setHumaVoiceNumber
+      description: |
+        Picks the number the huma answers calls on and calls from, or clears it
+        with `null`. The number must already be one of the workspace's numbers:
+        get the choices from
+        [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers).
+
+        **One number per huma, and one huma per number.** A number another huma
+        answers is refused with `409` `number_voice_taken` and that huma's id
+        in `holderHumaId`. Send `takeOver: true` to move it: the other huma's
+        phone calls are switched off and the number leaves its assets.
+
+        **Picking a different number keeps phone calls as they were.** If they
+        are on, the huma answers on the new number from now, and a new number
+        set to take messages only (`voicemail-only`) is set to answer with AI.
+        If they are off, switch them on with
+        [Change voice settings](/docs/api-reference/humi/voice/updateHumaVoice).
+        Sending the number it already has changes nothing. `null` clears the
+        number and switches phone calls off.
+
+        The number is added to the huma's
+        [allocations](/docs/api-reference/humi/allocations/listHumaAllocations)
+        under `channels`. Texts to the number do not change: they follow the
+        number's own routing, and several humi may text from one number.
+
+        See [Give a huma a phone number](/docs/phone/huma-number).
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/numbers" \
+          -H "Authorization: Bearer $HOS_KEY"
+
+        curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/phone-number" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "e164": "+16135550142" }'
+        ```
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`,
+        and `phone:manage` @ `workspace/{workspaceId}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [e164]
+              properties:
+                e164:
+                  type: [string, 'null']
+                  description: |
+                    The number, written as `+` and digits, or `null` to clear it.
+                    From [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers).
+                  examples: ['+16135550142']
+                takeOver:
+                  type: boolean
+                  description: Move the number from the huma that answers it now.
+            examples:
+              pick: { summary: Pick a number, value: { e164: '+16135550142' } }
+              takeOver: { summary: Take it from another huma, value: { e164: '+16135550142', takeOver: true } }
+              clear: { summary: Clear it, value: { e164: null } }
+      responses:
+        '200':
+          description: Saved. The settings as they are now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  voice: { $ref: '#/components/schemas/HumaVoiceSettings' }
+        '400':
+          description: |
+            `error: invalid_input`. `e164` is not a number like `+15551234567`,
+            or the number cannot take calls.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: |
+            `error: number_not_in_workspace` (allocate it to the workspace first),
+            `error: number_voice_taken` (another huma answers it; the body adds
+            `holderHumaId`), or `error: huma_archived`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    properties:
+                      holderHumaId: { type: string, description: 'With `number_voice_taken`: the huma that answers it now.' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/numbers:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Voice]
+      summary: List the workspace's call numbers
+      operationId: listHumaVoiceNumbers
+      description: |
+        The workspace's numbers that can take calls, with the huma that answers
+        each one. These are the numbers
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
+        accepts. A number the organization owns but has not given to this
+        workspace is not listed: see [Give a huma a phone number](/docs/phone/huma-number).
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  numbers: { type: array, items: { $ref: '#/components/schemas/HumaVoiceNumberChoice' } }
+              example:
+                success: true
+                numbers:
+                  - { e164: '+16135550142', sid: PN0123456789abcdef0123456789abcdef, label: Front desk, voiceHumaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90, heldByThisHuma: true, officeId: null, routeTo: null }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/phone-tools:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Voice]
+      summary: List phone tool choices
+      operationId: listHumaPhoneTools
+      description: |
+        Every tool this huma has that could be put on its phone tool list, as
+        one flat list. Which ones are on is `phone.allowedTools` in
+        [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice).
+
+        **A caller reaches only the tools on the list.** Anyone can phone a
+        number, and a caller's number can be faked, so the list is empty until
+        you add tools. A tool with `held: true` needs a person's approval,
+        which a call cannot ask for: it is refused on a call even when listed.
+
+        Humanik tools are listed only where the huma's own roles allow them.
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  tools: { type: array, items: { $ref: '#/components/schemas/PhoneToolChoice' } }
+              example:
+                success: true
+                tools:
+                  - { name: listMyProtocols, description: "List this huma's protocols: rules for a kind of conversation or task.", kind: framework, group: 'Memory, skills and protocols', held: false }
+                  - { name: updateContact, description: 'Update fields on an existing contact (name, phone, email, company, title, status, optedOut). Only the provided fields change. Setting optedOut=true blocks ALL outbound to the contact; only set it back to false on the contact''s explicit request.', kind: hos, group: CRM, held: false }
+                  - { name: placeCall, description: 'Phone a person from your own phone number and talk with them by voice.', kind: hos, group: CRM, held: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: '`error: huma_has_no_identity`. The huma has no service account, so it has no tools.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/speaking-models:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Voice]
+      summary: List speaking models
+      operationId: listHumaSpeakingModels
+      description: |
+        The models the huma's voice can speak with, read from the voice
+        provider, ElevenLabs, and kept for an hour. `current` is the one this
+        huma uses now. A model marked `deprecated` still works until
+        `retiresAt`.
+
+        The speaking model writes what the huma says out loud. It is separate
+        from the huma's [Thinks with](/docs/humi/thinks-with) model, and it
+        always runs with its lowest thinking setting, so it answers quickly.
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  models: { type: array, items: { $ref: '#/components/schemas/SpeakingModel' } }
+                  current: { type: [string, 'null'] }
+              example:
+                success: true
+                current: gpt-6-luna
+                models:
+                  - { id: gpt-6-luna, provider: OpenAI, deprecated: false, retiresAt: null, replacement: null, maxContext: 272000, reasoningEfforts: [none, low, medium, high, xhigh, max] }
+                  - { id: gpt-4o-mini, provider: OpenAI, deprecated: true, retiresAt: '2027-01-14T00:00:00Z', replacement: gpt-6-luna, maxContext: 128000, reasoningEfforts: [] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500':
+          description: '`error: internal_error`. The list could not be read from the voice provider. Retry after a few seconds.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/callers:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+    get:
+      tags: [Phone calls]
+      summary: List humi that can call now
+      operationId: listHumaCallers
+      description: |
+        The humi you can have place a call right now: each runs on managed
+        agents, has phone calls on and a number, and you hold `huma:use` on
+        it. Humi that cannot call are left out. `busy` means it is already on
+        2 calls, so a new call would be refused.
+
+        This is the list the CRM's **Call with a huma** shows.
+
+        **Permission:** `phone:call` @ `workspace/{workspaceId}`, and
+        `huma:use` @ `workspace/{workspaceId}/huma/{humaId}`, checked per row.
+      responses:
+        '200':
+          description: OK, sorted by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  callers: { type: array, items: { $ref: '#/components/schemas/CallingHuma' } }
+              example:
+                success: true
+                callers:
+                  - { humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90, name: Front desk, avatar: null, e164: '+16135550142', busy: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/calls:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    post:
+      tags: [Phone calls]
+      summary: Have a huma call someone
+      operationId: placeHumaCall
+      description: |
+        The huma phones `to` from its own number now and talks with the person
+        who answers, for the reason in `purpose`. It is told the purpose, and
+        what the CRM knows about the contact, when the call connects.
+
+        **This request is the approval.** Nothing else asks, the same as
+        pressing **Start call** in the CRM: a person or a key holding
+        `huma:use` on the huma and `phone:call` on the workspace can make the
+        huma call. Those two permissions are the control, so grant them with
+        care.
+
+        | Rule | Value |
+        | --- | --- |
+        | Where it can call | Canada and the US only: `+1` and ten digits. Toll-free numbers are allowed. Premium and special numbers, service codes such as 911, fictional 555-01xx numbers and its own number are refused |
+        | Calls a day | 20 for each huma. The day is in UTC. A call counts once it passes the checks (number, destination, purpose), even if the phone network then does not place it (`502`). A refused request does not count |
+        | Calls at once | 2 for each huma |
+        | Rings for | 30 seconds, then `no-answer` |
+        | Longest call | 30 minutes |
+
+        `contactId` records the call on that CRM contact, which must be in
+        this workspace and have the number `to`. Without it, the call is
+        recorded on the contact that has the number, or a new contact.
+
+        The answer comes once the call is placed, not when it is answered.
+        Follow it with [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall).
+        The transcript and a summary go on the contact's conversation when it
+        ends. See [A huma's phone calls](/docs/phone/huma-calls).
+
+        ```bash
+        curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/calls" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "to": "+16135550199", "purpose": "Ask whether Thursday at 2 still works." }'
+        ```
+
+        The example number is in the fictional 555-01xx range, which a huma
+        refuses to dial: use a real number.
+
+        **Permission:** `huma:use` @ `workspace/{workspaceId}/huma/{humaId}`,
+        and `phone:call` @ `workspace/{workspaceId}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, purpose]
+              properties:
+                to:
+                  type: string
+                  description: The number to call. Spaces, brackets, dots and hyphens are removed first.
+                  examples: ['+16135550199']
+                purpose:
+                  type: string
+                  description: Why the huma is calling and what it should get done. The first 2000 characters are kept.
+                contactId:
+                  type: string
+                  description: |
+                    The CRM contact to record the call on. IDs come from
+                    [List contacts](/docs/api-reference/crm/contacts/listContacts).
+                  examples: [con_7f3b2a]
+      responses:
+        '200':
+          description: Placed. It is ringing or about to ring.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  call: { $ref: '#/components/schemas/HumaCallPlaced' }
+              example:
+                success: true
+                call: { callId: out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47, callSid: CA0123456789abcdef0123456789abcdef, from: '+16135550142', to: '+16135550199' }
+        '400':
+          description: |
+            `error: invalid_input`. `to` or `purpose` is missing, or
+            `contactId` is not a contact of this workspace with that number.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: '`error: voice_needs_number`. The huma has no phone number.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: |
+            `error: call_destination_refused`. The number is outside Canada
+            and the US, premium or special, a service code, fictional, or the
+            huma's own. `message` says which.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: |
+            `error: call_limit_reached`. The huma has made 20 calls today (UTC),
+            or is on 2 calls now. `message` says which. This is a limit on the
+            huma, not the API rate limit: retry after a call ends, or the next
+            day.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '501': { $ref: '#/components/responses/VoiceNotLive' }
+        '502':
+          description: '`error: call_not_placed`. The phone network did not take the call. It still counts toward the 20 a day.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/calls/{callId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+      - name: callId
+        in: path
+        required: true
+        description: |
+          The call. IDs come from the answer of
+          [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall).
+        schema: { type: string, examples: [out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47] }
+    get:
+      tags: [Phone calls]
+      summary: Get a call
+      operationId: getHumaCall
+      description: |
+        Where a call the huma placed is now. Read it every few seconds while
+        `over` is `false`; the console reads it every 3 seconds. Every read is
+        fresh.
+
+        **Permission:** `huma:use` @ `workspace/{workspaceId}/huma/{humaId}`,
+        and `phone:call` @ `workspace/{workspaceId}`.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  call: { $ref: '#/components/schemas/HumaCallState' }
+              example:
+                success: true
+                call: { callId: out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47, status: connected, over: false, to: '+16135550199', from: '+16135550142', contactId: con_7f3b2a, startedAt: '2026-12-20T15:04:11.000Z', endedAt: null }
+        '400':
+          description: '`error: invalid_input`. That is not a call id.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found` ("No such call for this huma.").'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/voice/calls/{callId}/end:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+      - name: callId
+        in: path
+        required: true
+        description: |
+          The call. IDs come from the answer of
+          [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall).
+        schema: { type: string, examples: [out_5b1e9c2d-7a4f-4e1b-9d3a-0c6f8e2b1a47] }
+    post:
+      tags: [Phone calls]
+      summary: Hang up a call
+      operationId: endHumaCall
+      description: |
+        Ends a call the huma placed. A call still ringing is cancelled
+        (`canceled`); a call that was answered is ended (`completed`). The
+        answer says `ending`; read [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall)
+        for the final status. A call already over answers as it is, so sending
+        this twice is safe.
+
+        **Permission:** `huma:use` @ `workspace/{workspaceId}/huma/{humaId}`,
+        and `phone:call` @ `workspace/{workspaceId}`.
+      responses:
+        '200':
+          description: Asked to end, or already over.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  call: { $ref: '#/components/schemas/HumaCallState' }
+        '400':
+          description: '`error: invalid_input`. That is not a call id.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found` ("No such call for this huma.").'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '501': { $ref: '#/components/responses/VoiceNotLive' }
+        '502':
+          description: '`error: call_not_placed`. The phone network has not taken the call yet. Try again in a moment.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/{humaId}/tool-sessions:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    post:
+      tags: [Tool sessions]
+      summary: Start a tool session
+      operationId: startHumaToolSession
+      description: |
+        Gives an agent that runs its own loop the huma's tools, its skills and
+        its memory, over MCP, for a set time. The agent sends MCP requests to
+        `mcpUrl` with `token`. Every tool call acts as the huma, with the
+        huma's own roles, never as you: Humanik checks those roles on every
+        Humanik tool call. Ending the session stops every tool. See [Tool sessions](/docs/managed-agents/tool-sessions) and
+        [The tool session MCP server](/docs/managed-agents/tool-session-mcp).
+
+        **The token is shown once.** Humanik keeps only a hash of it.
+
+        **It lasts 60 minutes unless you ask.** `minutes` is at least 1;
+        anything over 120 is cut to 120. End it sooner with
+        [End a tool session](/docs/api-reference/humi/tool-sessions/endHumaToolSession).
+
+        **The tools are fixed when it starts.** A change to the huma applies to
+        the next session. Its roles are still checked on every Humanik tool
+        call, so a removed role stops those tools at once; plugin, skill and
+        memory tools keep going until the session ends. `allowedTools` narrows the session
+        to those tool names; `[]` gives it none.
+
+        Only a huma on [managed agents](/docs/managed-agents) can have one.
+        A [connected third-party agent](/docs/connected-agents) cannot start
+        one: it talks to a huma in HumaChat.
+
+        ```bash
+        curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/tool-sessions" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "minutes": 30 }'
+        ```
+
+        **Permission:** `huma:use` @ `workspace/{workspaceId}/huma/{humaId}`
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes:
+                  type: number
+                  minimum: 1
+                  default: 60
+                  description: How long it lasts. Over 120 is cut to 120.
+                allowedTools:
+                  type: array
+                  maxItems: 500
+                  items: { type: string, minLength: 1, maxLength: 128 }
+                  description: |
+                    Only these tools, by exact name. Missing means all of the
+                    huma's tools. The names are what `tools/list` returns in a
+                    session started without this field, or the `name` of each
+                    entry in List phone tool choices.
+            examples:
+              default: { summary: One hour, every tool, value: {} }
+              narrow: { summary: Half an hour, two tools, value: { minutes: 30, allowedTools: [listMyProtocols, readMemory] } }
+      responses:
+        '201':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      success: { type: boolean, const: true }
+                  - $ref: '#/components/schemas/ToolSessionStarted'
+              example:
+                success: true
+                toolSessionId: ts_0f8c2a51-3d7e-4b9a-8e61-2c4f9d0b7a13
+                token: hts_Zk3v9QmXr2LpT0aYb7cDq8WnE5sR1uJ4hG6fA2xB0cM
+                mcpUrl: 'https://api.humanik.io/api/v1/tool-sessions/mcp'
+                expiresAt: '2026-12-20T16:04:11.000Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrThirdParty' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: |
+            `error: huma_not_managed` (the huma runs on an office; move it to
+            managed agents first), `huma_not_placed` (it has no workplace),
+            `huma_has_no_identity`, or `huma_archived`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '501':
+          description: '`error: tool_sessions_not_live`. Tool sessions are not switched on for the service.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: '`error: tool_session_not_started`. The managed agents service did not take it. Nothing was left half made; start again.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/{humaId}/tool-sessions/{toolSessionId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+      - name: toolSessionId
+        in: path
+        required: true
+        description: |
+          The session. IDs come from the answer of
+          [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession).
+        schema: { type: string, examples: [ts_0f8c2a51-3d7e-4b9a-8e61-2c4f9d0b7a13] }
+    delete:
+      tags: [Tool sessions]
+      summary: End a tool session
+      operationId: endHumaToolSession
+      description: |
+        Ends the session now. Its token stops working on the next request.
+        `ended` is `false` when the session was already over or is not this
+        huma's.
+
+        ```bash
+        curl -X DELETE "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/tool-sessions/ts_0f8c2a51-3d7e-4b9a-8e61-2c4f9d0b7a13" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `huma:use` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  ended: { type: boolean }
+              example: { success: true, ended: true }
+        '400':
+          description: '`error: invalid_input`. That is not a tool session id.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrThirdParty' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /w/{workspaceId}/humas/{humaId}/plugins:

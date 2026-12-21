@@ -3,9 +3,13 @@ title: Who answers
 description: Sending a number to your huma, to your people in order, or to both.
 ---
 
-Every number decides for itself who picks up. One line can go straight to an
+Every number decides for itself who picks up. One line can go straight to a
 huma while another rings three people first and falls back to the huma
 behind them.
+
+**The huma** is the one that answers calls on the number, picked on its
+**Voice** page (see [Give a huma a phone number](/docs/phone/huma-number)), or
+else the huma of the office that holds the number.
 
 <AnswerModes />
 
@@ -76,6 +80,10 @@ You can replace it with your own, per number, and an empty greeting is a real
 setting: the huma answers and says nothing, leaving the caller to speak
 first.
 
+A huma on managed agents uses its own **Greeting**, set on its
+[Voice](/docs/humi/voice) page, not the number's. It has none by default, so it
+waits for the caller to speak until you set one.
+
 <Callout type="warn">
   **Silence is not a good default, which is why it is not the default.** A call
   answered into silence usually means the caller talks first, into what feels to
@@ -85,7 +93,7 @@ first.
 
 ## When the huma cannot take the call
 
-An office that has been idle is not running, and starting one takes longer than
+On an office, an office that has been idle is not running, and starting one takes longer than
 a caller will wait. When a call arrives for a huma whose office is asleep the caller rings
 for about eight seconds and reaches voicemail, while the machine wakes in the
 background. The next call connects normally.
@@ -93,6 +101,11 @@ background. The next call connects normally.
 This applies to `ai` and to `staff-first` after the cascade has run out. See
 [The path of a call](/docs/phone/how-a-call-works) for why it works this way, and
 [Where offices run](/docs/cloud/offices) for keeping an office awake.
+
+A huma on managed agents has no machine to wake. If it cannot take the call (its
+**Answer calls** is off, or it is not on managed agents now), the call goes to
+the huma of the office that holds the number, or to voicemail. See
+[A huma's phone calls](/docs/phone/huma-calls#how-a-call-reaches-the-huma).
 
 ## Configuring it
 
@@ -105,7 +118,9 @@ settings and their defaults are listed in
   **A new number answers nothing until you choose.** The default is
   `voicemail-only`. Handing a number to an office does not by itself put its
   huma on the phone: you may have done that so it can send texts. Turning
-  answering on is a separate choice, made on the number's Routing tab.
+  answering on is a separate choice, made on the number's Routing tab. Switching
+  **Answer calls** on, on a huma's **Voice** page, also sets a number that only
+  takes messages to answer with AI.
 </Callout>
 
 ## Next steps

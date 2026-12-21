@@ -12,7 +12,7 @@ what you can change and what it starts as.
 
 ## Where these live
 
-In the console: **Assets**, then **Phone Numbers**, then pick a number. The
+In the console: **Assets**, then **Phone numbers**, then pick a number. The
 settings are grouped into tabs that match the groups below.
 
 | Tab | Holds |
@@ -21,7 +21,7 @@ settings are grouped into tabs that match the groups below.
 | **Routing** | Who answers a call, and the opening line |
 | **Messaging** | Opt out instructions, and text messaging |
 | **Voicemail** | The greeting, message length, and call recording |
-| **Offices** | Which offices hold the number, and which one receives inbound |
+| **Assignment** | Which offices hold the number, which one receives inbound, and giving the number to a workspace. Which huma answers calls on a number for a huma on managed agents is set on that huma's **Voice** page instead |
 
 ## Who can change them
 
@@ -40,6 +40,10 @@ what does that.
 
 Paths and permissions are listed in
 [Phone numbers and email](/docs/api-reference/phone-and-email).
+
+Picking the number a huma answers calls on is the exception: it is on the Humi
+API and accepts a key. See
+[Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
 
 ---
 
@@ -120,9 +124,10 @@ them to work.
 
 **Letting a huma answer needs a huma.** The setting does nothing until
 one receives the number, and while that is the case the console disables it and
-points you at the number's **Offices** tab. Which huma receives a number, and
+points you at the number's **Assignment** tab. Which huma receives a number, and
 how several can hold one while only one gets the incoming messages, is in
-[Phone numbers](/docs/phone).
+[Phone numbers](/docs/phone). For a huma on managed agents, pick the number on
+the huma's **Voice** page: see [Give a huma a phone number](/docs/phone/huma-number).
 
 ---
 

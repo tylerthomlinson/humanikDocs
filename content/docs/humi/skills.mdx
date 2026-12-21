@@ -130,7 +130,7 @@ Not every native skill works in every workplace:
 | `plugins` | Call its plugins | Yes | Yes |
 | `group-chats` | Take part in HumaChat channels | Yes | Yes |
 | `data-plane` | Query and manage the databases it is allocated | Yes | Yes |
-| `crm` | Contacts, notes, tags, pipelines and opportunities | Yes | Yes |
+| `crm` | Contacts, notes, tags, pipelines and opportunities, and placing a phone call | Yes | Yes |
 | `humadocs` | HumaDocs templates, documents and signers | Yes | Yes |
 | `hierarchy` | Read the workspace's chart of who sits where | Yes | Yes |
 | `navigation` | Find console pages and send people to them | Yes | Yes |
@@ -141,6 +141,10 @@ Not every native skill works in every workplace:
 | `connected-apps` | Call connected third-party accounts, such as Slack or Notion | No tools yet | Yes |
 | `image-gen`, `mockup-gen`, `logo-gen` | Generate images, page mockups and logo marks | No tools yet | Yes |
 | `phoenix5-code`, `phoenix5-runtime`, `phoenix5-env`, `phoenix-projects`, `deployment` | Work on code projects and deploy them | Never. They need a machine | Yes |
+
+On managed agents, a huma's calls come from the `crm` skill's call tool, and
+need phone calls set up on its [Voice](/docs/humi/voice) page; `twilio-calling` is
+the office's calling skill. See [A huma's phone calls](/docs/phone/huma-calls).
 
 **On managed agents, a native skill that has no tools there can still be
 switched on.** It gives the huma nothing until it has tools. The console lists

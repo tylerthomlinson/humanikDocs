@@ -50,6 +50,15 @@ action happens only when the card is approved.
 Credentials and keys are never typed into a chat or a text message. The form writes
 them straight to secure storage, and Nova does not see them.
 
+**A huma's own phone call** (its call tool, on managed agents) is placed without
+a card in a scheduled run or a run started with a key, within the huma's roles.
+In a chat it is held, and a huma's card does not show in HumaChat today, so ask
+for the call with **Call with a huma** in the CRM instead. See
+[A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places). **In a [tool session](/docs/managed-agents/tool-sessions)**
+(a huma's phone call, a talk in the app, or an agent outside Humanik) nothing can
+be approved: a held action is refused and the agent is told to have it done in
+the app. See [Approvals and cards](/docs/managed-agents/approvals-and-cards#tool-sessions).
+
 ## Approving in the app
 
 The card shows exactly what will happen. For a scheduled task that is the full

@@ -15,6 +15,9 @@ back off. What every other error status means is on
 | The operation has a limit and you are under it | The normal response, with `X-RateLimit-Limit` and `X-RateLimit-Remaining` |
 | The operation has a limit and you are over it | `429`, with a `Retry-After` header and `retryAfter` in the body, both in seconds |
 
+A `429` with `error: call_limit_reached` is a huma's call limit, not the rate
+limiter. See [A huma's phone calls](/docs/phone/huma-calls#limits).
+
 ## Headers
 
 Operations that carry a limit return these headers:

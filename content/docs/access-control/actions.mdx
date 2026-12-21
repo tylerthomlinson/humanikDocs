@@ -281,18 +281,24 @@ talking to it and changing it can be given apart.
 | --- | --- | --- |
 | `huma:read` | See a huma in the directory: its name, title, description, avatar, status and where it runs. | `huma` |
 | `huma:inspect` | See what a huma carries: its soul, operating text, memory, settings and plugins. Never secret values. | `huma` |
-| `huma:use` | Chat with a huma and start its sessions. This is the check for a direct message with a huma in [HumaChat](/docs/humachat), and for running it from its page. | `huma` |
-| `huma:manage` | Change a huma: its identity, documents, settings (including what it [thinks with](/docs/humi/thinks-with)), skills, plugins, what it is allocated and where it runs. | `huma` |
+| `huma:use` | Chat with a huma and start its sessions. This is the check for a direct message with a huma in [HumaChat](/docs/humachat), for running it from its page, for [talking with it out loud](/docs/humi/talk-in-the-app), and for starting a [tool session](/docs/managed-agents/tool-sessions) on it. With `phone:call`, it also lets you [have the huma call someone](/docs/phone/huma-calls). | `huma` |
+| `huma:manage` | Change a huma: its identity, documents, settings (including what it [thinks with](/docs/humi/thinks-with) and its [voice](/docs/humi/voice)), skills, plugins, what it is allocated and where it runs. | `huma` |
 
 A huma's own service account can read itself (`huma:read` and `huma:inspect`) without a grant.
 It never manages, uses or changes itself that way. See
 [Roles and policies](/docs/access-control/roles#humi-and-the-office-agent-role).
 
 <Accordions>
-<Accordion title="Endpoints that need `huma:use` (3)">
+<Accordion title="Endpoints that need `huma:use` (9)">
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
+- [Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall)
+- [End a tool session](/docs/api-reference/humi/tool-sessions/endHumaToolSession)
+- [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall)
+- [List humi that can call now](/docs/api-reference/humi/phone-calls/listHumaCallers)
 - [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations)
+- [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall)
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
+- [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
 </Accordion>
 </Accordions>
 
@@ -343,12 +349,21 @@ you.
 | --- | --- | --- |
 | `phone:read` | See the phone numbers a workspace holds. | `workspace` |
 | `phone:send` | Send a text message from a workspace number. | `workspace` |
-| `phone:call` | Place a call from the browser. | `workspace` |
-| `phone:manage` | Allocate and deallocate phone numbers to a workspace. | `workspace` |
+| `phone:call` | Place a call from the browser, or have a huma call someone. | `workspace` |
+| `phone:manage` | Allocate and deallocate phone numbers to a workspace, and pick the number a huma answers calls on. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `phone:send` (1)">
 - [Send an SMS to a contact](/docs/api-reference/crm/messaging/sendContactMessage)
+</Accordion>
+<Accordion title="Endpoints that need `phone:call` (4)">
+- [Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall)
+- [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall)
+- [List humi that can call now](/docs/api-reference/humi/phone-calls/listHumaCallers)
+- [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall)
+</Accordion>
+<Accordion title="Endpoints that need `phone:manage` (1)">
+- [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
 </Accordion>
 </Accordions>
 
@@ -863,8 +878,6 @@ Usually that means they gate a console-only surface. See
 - `groupchat:manage`
 - `groupchat:read:all`
 - `phone:read`
-- `phone:call`
-- `phone:manage`
 - `email:manage`
 - `profile:manage`
 - `subscription:read`

@@ -44,9 +44,9 @@ MCP carries its messages over one of two transports:
 
 | | |
 | --- | --- |
-| **What we share** | Tools are listed with a name, a description and a JSON Schema for their arguments, and called by name. Results are text, and pictures where a tool returns one |
-| **What is ours** | The list is made for each huma from the tools Humanik ships and the huma's own plugin endpoints. Every plugin call runs in the huma's workplace, with the plugin's credential added there |
-| **What we do not claim** | There is no MCP endpoint you can connect to from outside, and a plugin cannot be an MCP server |
+| **What Humanik shares with MCP** | Tools are listed with a name, a description and a JSON Schema for their arguments, and called by name. Results are text, and pictures where a tool returns one |
+| **What is Humanik's own** | The list is made for each huma from the tools Humanik ships and the huma's own plugin endpoints. Every plugin call runs in the huma's workplace, with the plugin's credential added there |
+| **What Humanik does not claim** | A plugin cannot be an MCP server, and a huma's tool list is not a general MCP endpoint. To use one huma's tools from your own agent, start a [tool session](/docs/managed-agents/tool-session-mcp) |
 
 ## What is on a huma's tool list
 
@@ -95,10 +95,20 @@ key is copied to it. This is
 [Cloud Hands](/docs/devices/cloud-hands).
 The full path is in [How a tool call travels](/docs/devices/tool-calls).
 
+## For an agent outside Humanik
+
+Humanik also runs an MCP server for agents it does not run. A
+[tool session](/docs/managed-agents/tool-sessions) gives any MCP client one
+address and one token, and that client gets one huma's tools (its framework
+tools, its Humanik tools and its plugin tools) and its skills, each call run as
+the huma. Claude Code can connect to it like any other HTTP MCP server. This is
+how a huma's voice works on a phone call. The server is described on
+[The tool session MCP server](/docs/managed-agents/tool-session-mcp).
+
 ## Connected agents do not use MCP
 
 A [connected agent](/docs/connected-agents) is an agent you run elsewhere and sign in to
-HumanikOS. It does not call a huma's tools, over MCP or any other way. It uses the HumanikOS HTTP
+HumanikOS. It does not call a huma's tools, over MCP or any other way, and it cannot start a tool session. It uses the HumanikOS HTTP
 API with its own token, and it works with humi by sending them messages in
 [HumaChat](/docs/humachat). The huma then uses its own tools.
 

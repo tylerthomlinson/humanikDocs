@@ -134,6 +134,12 @@ any harness that can use an MCP server could get them. The
 [tool ceiling](/docs/devices/frameworks/claude-code#the-tool-ceiling) on the
 machine still decides which of them a job may call.
 
+Outside Tether Runtime, an agent that runs its own loop, Claude Code included, can
+reach a huma's tools with no humanikd at all, through a
+[tool session](/docs/managed-agents/tool-sessions): one MCP address and one token
+for a set time. There Humanik does not hand it a turn; it decides what to do, and
+the huma does it. See [Agents outside the loop](/docs/managed-agents/outside-the-loop).
+
 ## Adding a harness
 
 Adding a harness is work we do, not a setting you change. It takes these parts,

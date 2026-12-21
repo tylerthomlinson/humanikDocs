@@ -2,6 +2,8 @@
   "title": "Phone",
   "pages": [
     "index",
+    "huma-number",
+    "huma-calls",
     "how-a-call-works",
     "answering",
     "voicemail",

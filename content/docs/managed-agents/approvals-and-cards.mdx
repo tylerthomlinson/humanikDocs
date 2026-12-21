@@ -12,6 +12,12 @@ the console. It explains what makes a card, what the huma does while it waits,
 how you answer, and what runs when you do. What is not held today is at the end.
 Nova's own cards are on [Approvals](/docs/nova/approvals).
 
+**A huma's card does not show in HumaChat today.** A huma's chat in the console
+is its HumaChat direct message, and cards are not drawn there. A run started
+there that raises a card waits for an answer that cannot be given in that
+thread. The steps below describe how a card works where cards are shown. See
+[What is not held today](#what-is-not-held-today).
+
 ## What makes a card
 
 | Card | When the huma makes one |
@@ -67,8 +73,25 @@ an API key, never leave a card waiting, since nobody is there to answer it.
 | An action the approval rules hold | Runs without a card, checked against the huma's roles before the hold and again when it runs. A closed card is saved as a record |
 | A question | Refused. The huma puts the question in its answer |
 
+That includes a phone call the huma decides to make: in a run nobody is watching,
+it is placed with no card, within the huma's roles and its
+[call limits](/docs/phone/huma-calls#limits). This is how a huma calls on a
+schedule. To stop it, take `phone:call` out of the huma's roles.
+
 An API key cannot answer a card either. A request that sends a card answer with
 a key is refused with `400`.
+
+## Tool sessions
+
+A [tool session](/docs/managed-agents/tool-sessions) is how a huma's phone call,
+a talk in the app, or an agent outside Humanik uses the huma's tools. Nobody in
+the app is watching it, and the agent cannot approve its own action, so nothing
+is approved during one.
+
+| What the agent reaches | In a tool session |
+| --- | --- |
+| An action the approval rules hold | Refused. The tool result tells the agent it needs a person to approve it in the Humanik app, so it can say so |
+| A question | Refused. The agent is told to ask the person directly |
 
 ## What is not held today
 
@@ -79,6 +102,8 @@ a key is refused with `400`.
 - **Cards do not appear in HumaChat.** On managed agents only a reply's text
   reaches a [HumaChat](/docs/humachat) thread. A card raised during a HumaChat
   run does not show in the thread.
+- **A phone call, a talk in the app, or another agent using the huma's tools
+  cannot raise a card.** See [Tool sessions](#tool-sessions).
 - **Only Humanik tools the rules hold make a card.** Most Humanik tools run as
   soon as the huma chooses them, checked against its roles. The full list of
   what is held is on [Approvals](/docs/nova/approvals).

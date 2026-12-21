@@ -85,9 +85,17 @@ It can change and delete records, not only read them. That covers contacts, and
 the records and tables in databases allocated to it.
 
 Phone calls are worth calling out, because it is the permission with the largest
-reach outside your workspace. A huma can place a call only from a number
-assigned to the office it runs on, and only while that office has one. If you do not
-want a huma dialling out, do not assign its office a number.
+reach outside your workspace. A huma on an office can place a call only from a
+number assigned to its office. A huma on managed agents calls only from the
+number picked on its Voice page. A person starts one with **Call with a huma**
+in the CRM or with the API, and in a scheduled run or a run started with a key
+the huma places its own calls within its roles without a card (see
+[A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places)). The
+huma's own `phone:call` covers only the calls it places itself. A call a person
+or key asks for checks their `huma:use` on the huma and `phone:call` on the
+workspace, not the huma's roles. To stop every call from a huma on managed
+agents, switch **Answer calls** off or pick **No number** on its Voice page. To
+keep a huma on an office from dialling out, do not assign its office a number.
 
 ### Humi and the Office Agent role
 

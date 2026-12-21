@@ -1,0 +1,183 @@
+---
+title: Tool sessions
+description: Start a tool session on a huma so an agent outside Humanik can use its tools over MCP. Who can start one, the answer, how long it lasts, what it acts as, narrowing its tools, approvals, ending it, and what is not guaranteed.
+---
+
+A **tool session** gives an agent that runs its own loop one huma's tools,
+skills and memory, over [MCP](https://modelcontextprotocol.io), for a set time.
+You start it with one request; the answer holds an address and a token that any
+MCP client can use. Every tool call acts as the huma, and Humanik checks the
+huma's roles on each Humanik tool call.
+
+This page covers who can start a session, starting one, how long it lasts, what
+it acts as, narrowing its tools, approvals, ending it, and what is not
+guaranteed. Why tool sessions exist and what to build with them is on
+[Agents outside the loop](/docs/managed-agents/outside-the-loop). Connecting a
+client is on [The tool session MCP server](/docs/managed-agents/tool-session-mcp).
+
+## Who can start one
+
+| Needs | Detail |
+| --- | --- |
+| `huma:use` on the huma | The same action as chatting with it or running it. See [Actions](/docs/access-control/actions) |
+| A service account key, or a signed-in person | Both are accepted. A key is the usual way for your own service |
+| The huma runs on [managed agents](/docs/managed-agents) | A huma on an office answers `409` `huma_not_managed` |
+| The huma has its own identity and is not archived | Otherwise `409` `huma_has_no_identity` or `huma_archived` |
+| The caller is not a [connected agent](/docs/connected-agents) | A connected third-party agent is refused with `403`. It talks to a huma in HumaChat |
+
+## Start one
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/tool-sessions" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "minutes": 30 }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "toolSessionId": "ts_0f8c2a51-3d7e-4b9a-8e61-2c4f9d0b7a13",
+  "token": "hts_Zk3v9QmXr2LpT0aYb7cDq8WnE5sR1uJ4hG6fA2xB0cM",
+  "mcpUrl": "https://api.humanik.io/api/v1/tool-sessions/mcp",
+  "expiresAt": "2026-12-20T16:04:11.000Z"
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `toolSessionId` | The session, for ending it |
+| `token` | What the agent sends as `Authorization: Bearer <token>` on every request. **Shown once.** Humanik keeps only a hash of it, so it cannot be shown again |
+| `mcpUrl` | The tool session MCP server. The same address for every session: the token says which session |
+| `expiresAt` | When the session ends by itself |
+
+Treat the token like a key for as long as the session lasts: whoever holds it can
+use the huma's tools as the huma. The reference is
+[Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession).
+
+## How long it lasts
+
+| | Value |
+| --- | --- |
+| **Default** | 60 minutes |
+| **Shortest** | 1 minute. Less is refused with `400` |
+| **Longest** | 120 minutes. A longer `minutes` is cut to 120 |
+| **After it ends** | The token is refused with `401` on the next request |
+
+A session cannot be made longer. For longer work, start a new session before the
+old one ends, and switch the agent to the new token.
+
+## What it acts as
+
+**The huma, never you.** Every tool call runs as the huma's own service account,
+with the huma's roles. Starting a session does not lend the huma your
+permissions, and the agent gets nothing of yours. See
+[A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
+
+**The tools are fixed when it starts.** The session takes the huma's definition
+at that moment: its skills, plugins and settings. A change to the huma applies
+to the next session. Its roles are read on every Humanik tool call, so a role
+you take away stops those tools at once, mid-session. Plugin, skill and memory
+tools stay as they were when the session started; end the session to stop them.
+
+**A session does not take one of the huma's run slots.** The huma can run in
+HumaChat and on a schedule while a session is open.
+
+## Narrow its tools
+
+`allowedTools` limits a session to the tool names you list. The agent sees and
+can call only those. `[]` gives it none. Leave it out for all of the huma's
+tools.
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/tool-sessions" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "minutes": 15, "allowedTools": ["listMyProtocols", "applyProtocol", "readMemory"] }'
+```
+
+A call to a tool not on the list comes back as a tool error saying it is not
+available. Tool names are what `tools/list` returns in a session started without
+`allowedTools`, or the `name` of each entry in
+[List phone tool choices](/docs/api-reference/humi/voice/listHumaPhoneTools). The huma's skills are listed as resources only when
+`useSkill` is on the list.
+
+## Approvals
+
+**Nothing can be approved during a session.** An action the approval rules hold
+(see [Approvals and cards](/docs/managed-agents/approvals-and-cards)) is refused,
+and the tool result is a sentence the agent can pass on: the action needs a
+person to approve it in the Humanik app. A question card is refused too: the
+agent is told to ask the person directly.
+
+Run the work as a [scheduled run](/docs/managed-agents/scheduled-runs) or a run
+started with a key, where a held action is approved automatically within the
+huma's roles. A card raised in a chat does not show in HumaChat today.
+
+## End it
+
+#### Request
+
+```bash
+curl -X DELETE "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/tool-sessions/ts_0f8c2a51-3d7e-4b9a-8e61-2c4f9d0b7a13" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "ended": true }
+```
+
+The token stops working on the next request. `ended` is `false` when the session
+was already over or is not this huma's. End a session when the agent is done,
+rather than leaving the token valid until it expires. The reference is
+[End a tool session](/docs/api-reference/humi/tool-sessions/endHumaToolSession).
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| Started | `201`, with the token |
+| `minutes` under 1, or `allowedTools` is not a list of names | `400` `invalid_input` |
+| No `huma:use` on the huma | `403`, naming the action and the resource |
+| A connected third-party agent | `403`, with a sentence in `error` |
+| The huma runs on an office, or has no workplace | `409` `huma_not_managed`, or `409` `huma_not_placed` |
+| Tool sessions are switched off for the service | `501` `tool_sessions_not_live` |
+| The managed agents service did not take it | `502` `tool_session_not_started`. Nothing was left half made: start again |
+
+## What is not guaranteed
+
+- **At most 120 minutes.** A session ends at `expiresAt`. Start a new one for
+  longer work.
+- **A session can end early when the service restarts.** The session is held by
+  one server of the managed agents service. If that server is replaced, as in a
+  deploy, the session ends within about 15 minutes and its token is refused with
+  `401`. Start a new session.
+- **A tool call can fail once around a token renewal.** Rarely, a call lands in
+  the moment the session's credential is renewed and comes back as a tool error.
+  Send it again.
+- **Each tool call must finish within 30 seconds.** A slower call is cut and
+  comes back as an error. Long work belongs with the huma itself, in
+  [HumaChat](/docs/humachat).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="The tool session MCP server"
+    href="/docs/managed-agents/tool-session-mcp"
+    description="Connect any MCP client, the methods it answers, the tools, and the errors."
+  />
+  <Card
+    title="Agents outside the loop"
+    href="/docs/managed-agents/outside-the-loop"
+    description="What an outside agent gets, where Humanik uses it, and what you can build."
+  />
+</Cards>

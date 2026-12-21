@@ -83,8 +83,10 @@ huma remembers what was said in a thread and nothing from the others.**
 | `dm.threads.unqueue(threadId, messageId)` | Takes a waiting message off the queue. It stays in the thread, and the huma is not handed it |
 
 A thread comes back as `{ id, name, archived, createdAt, lastMessageAt, status,
-workingOn, queued }`. `status` is `idle`, `working` or `queued`, with `workingOn` and
-`queued` holding message IDs. **Only `threads.get()` fills these in.** The platform
+workingOn, queued, progress }`. `status` is `idle`, `working` or `queued`, with `workingOn` and
+`queued` holding message IDs. `progress` is `{ text, updatedAt }`: what a huma on managed
+agents has written so far in the work running now, or `null`. When the work finishes or
+is stopped, the answer holds that text and anything written after it. **Only `threads.get()` fills these in.** The platform
 reports what a huma is doing only on a single thread, so every thread from
 `threads.list()` says `idle`.
 
@@ -98,7 +100,7 @@ const sent = await dm.messages.send({
   content: 'Customer 4417 asks where order 88120 is. It was paid on 3 December.',
 });
 
-const answer = await sent.waitForAnswer({ timeout: 5 * 60_000 });
+const answer = await sent.waitForAnswer(); // waits up to 2 hours; pass { timeout } for your own limit
 ```
 
 `send()` stores your message and returns it. That says nothing about the huma yet:
@@ -113,11 +115,30 @@ new, it asks again. It matches the answer by the message IDs the answer names
 place in the thread, so an answer that arrives after your next message still finds
 the right one.
 
-**Set a time limit you can live with.** The default is 10 minutes. After it,
+**Set a time limit you can live with.** The default is 2 hours, the longest one piece of a
+huma's work can run. A message that waited in the queue behind other work can take longer.
+After it,
 `waitForAnswer()` throws `AnswerTimeoutError`. That ends your wait, not the huma's
 work: the answer can still arrive, and a later read of the thread shows it. A huma on
 an office that was asleep takes a few minutes to start; see
 [Run time limit](/docs/humi/run-time-limit) for the longest a piece of work can run.
+
+**Show the text so far.** `waitForAnswer()` holds until the answer comes, so read the
+draft beside it, on a timer:
+
+```ts
+const timer = setInterval(async () => {
+  const thread = await dm.threads.get(threadId);
+  if (thread.progress) showDraft(thread.progress.text); // your own UI
+}, 3000);
+try {
+  const answer = await sent.waitForAnswer();
+} finally {
+  clearInterval(timer);
+}
+```
+
+In React, the hooks do this ([The draft](/docs/sdks/react#the-draft)).
 
 If you sent the message earlier, wait for it by ID:
 
@@ -129,7 +150,7 @@ const answer = await dm.waitForAnswer({ threadId, messageId });
 
 | `answer.outcome` | Meaning | Also on `answer` |
 | --- | --- | --- |
-| `answered` | The huma answered. `answer.message.content` is the answer | `message` |
+| `answered` | The huma answered. `answer.message.content` is the answer: every step the huma wrote, with a blank line between ([details](/docs/humachat/apps#5-wait-for-the-answer)) | `message` |
 | `stopped` | Your code stopped the work. `content` is what the huma had written by then | `message` |
 | `failed` | The work started and failed. The line in the thread is the platform's, not the huma's words | `message`, `code`: `timeout`, `error`, `no_answer` |
 | `not_started` | The work never started, so nothing else will come for this message | `message`, `code`: for example `huma_busy`, `insufficient_balance` |
@@ -230,7 +251,7 @@ Three errors come from your side rather than the API:
 | --- | --- |
 | `APIConnectionError`, and `APIConnectionTimeoutError` for a timeout | No answer came back. `status` is `undefined` |
 | `APIUserAbortError` | Your `signal` aborted the call. It is not a native `AbortError` |
-| `AnswerTimeoutError` | `waitForAnswer()` reached its time limit. It carries `threadId`, `messageId` and `timeoutMs` |
+| `AnswerTimeoutError` | `waitForAnswer()` reached its time limit. It carries `threadId`, `messageId` and `timeoutMs`. The React hook keeps checking instead: see [Late answers](/docs/sdks/react#late-answers) |
 
 All of them extend `HumanikError`, and every error from an HTTP answer extends
 `APIError`.

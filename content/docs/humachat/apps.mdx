@@ -265,7 +265,7 @@ in a thread is not always the answer to your last one.
 A short version of that loop in JavaScript:
 
 ```js
-async function waitForAnswer(chatId, threadId, myMessageId, { giveUpAfterMs = 10 * 60_000 } = {}) {
+async function waitForAnswer(chatId, threadId, myMessageId, { giveUpAfterMs = 2 * 60 * 60_000 } = {}) {
   let after = myMessageId;
   const deadline = Date.now() + giveUpAfterMs;
   while (Date.now() < deadline) {
@@ -286,7 +286,27 @@ async function waitForAnswer(chatId, threadId, myMessageId, { giveUpAfterMs = 10
 **Set a time limit of your own.** A huma on an office that was asleep takes a few
 minutes to start, and a long piece of work can take much longer. If the work of a huma
 on managed agents is still going after 2 hours, a `no_answer` line is posted instead of the
-answer (see step 7). See [Run time limit](/docs/humi/run-time-limit).
+answer (see step 7). See [Run time limit](/docs/humi/run-time-limit). A limit shorter
+than 2 hours can give up on an answer that is still coming.
+
+**The answer holds every step the huma wrote.** A huma on managed agents works in steps,
+often with a short note between tool calls. Its answer is the text of every step, with a
+blank line between steps. An answer is at most 20,000 characters. A longer one starts with
+a note that the start was cut, then keeps as much of the end as fits, because the end is
+where the result is. The same holds for `progress.text`.
+
+**Show the text so far while you wait.** While a huma on managed agents works, its entry in
+the thread's `activity` carries `progress`: the text it has written so far in the work
+that entry describes, and `updatedAt`, when the huma's work record last changed (see step
+6). If your message is still waiting in the queue, that text belongs to the earlier
+message the huma is working on, so show a draft only when `messageId` or `messageIds` in
+that entry holds your message. Call
+[Get a chat](/docs/api-reference/humachat/chats/getThread) every few seconds while you
+wait, and show `progress.text` as a draft.
+[List chats](/docs/api-reference/humachat/chats/listThreads) does not return `progress`.
+Take the draft away when the line that ends your wait arrives: the answer holds its text,
+and a `run_failed` line (step 7) does not.
+The [React hooks](/docs/sdks/react#the-draft) do this for you.
 
 ## 6. When the huma is busy
 
@@ -305,7 +325,7 @@ curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/thr
 
 | Field | What it holds |
 | --- | --- |
-| `activity` | The work running now, keyed by the huma's ID (or by its office's ID for a huma on an office): `startedAt`, `messageId` that started it, and `messageIds` when it took several |
+| `activity` | The work running now, keyed by the huma's ID (or by its office's ID for a huma on an office): `startedAt`, `messageId` that started it, and `messageIds` when it took several. A huma on managed agents also has `progress`: `text`, everything it has written so far, and `updatedAt`. There is no `progress` before the huma writes anything, and none from List chats |
 | `queue` | The messages waiting, keyed the same way, in order, each with its `messageId` |
 
 To take back a message that is still waiting, use

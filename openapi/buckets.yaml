@@ -753,7 +753,7 @@ paths:
       summary: Upload a file
       operationId: uploadObject
       description: |
-        Uploads a file into a bucket. Requires `datasource:manage`. This is the
+        Uploads a file into a bucket. Requires `datasource:write`. This is the
         one operation here that takes `multipart/form-data`.
 
         **Maximum 50 MB.** A larger file is rejected before the handler runs, so
@@ -853,7 +853,7 @@ paths:
       operationId: startDirectUpload
       description: |
         Gets a link that you send a file's bytes to directly, so the file does
-        not pass through this API. Requires `datasource:manage`, the same as
+        not pass through this API. Requires `datasource:write`, the same as
         [Upload a file](/docs/api-reference/buckets/files/uploadObject).
 
         Three steps:
@@ -1003,7 +1003,7 @@ paths:
       operationId: completeDirectUpload
       description: |
         Files a direct upload after its bytes were sent to the `uploadUrl`.
-        Requires `datasource:manage`.
+        Requires `datasource:write`.
 
         **Storage decides the size and type.** The file is recorded with what
         storage reports, not with what start was told. A stored file over 50 MB
@@ -1145,7 +1145,7 @@ paths:
       summary: Delete a file
       operationId: deleteObject
       description: |
-        Deletes one file. Requires `datasource:manage`.
+        Deletes one file. Requires `datasource:write`.
 
         Not reversible, and a second call returns `404`. Any download link
         already issued for this file keeps working until it expires.
@@ -1239,7 +1239,7 @@ paths:
       summary: Move or rename a file
       operationId: moveObject
       description: |
-        Gives a file a new path. Requires `datasource:manage`.
+        Gives a file a new path. Requires `datasource:write`.
 
         **Nothing is copied.** The path is metadata over the stored bytes, so a
         move is a single update and takes the same time whatever the file
@@ -1310,7 +1310,7 @@ paths:
       summary: Create a folder
       operationId: createFolder
       description: |
-        Creates an empty folder. Requires `datasource:manage`.
+        Creates an empty folder. Requires `datasource:write`.
 
         Folders are segments of a file's path, so one appears on its own as soon
         as a file is in it. This exists for the other case: laying out a
@@ -1467,7 +1467,7 @@ paths:
       operationId: writeTextObject
       description: |
         Saves text as a file, sending the text itself rather than a file upload.
-        Requires `datasource:manage`. For markdown, plain text, CSV, JSON, YAML,
+        Requires `datasource:write`. For markdown, plain text, CSV, JSON, YAML,
         HTML and other text types.
 
         **When the path is free**, a new file is created at version 1, exactly as
@@ -1633,7 +1633,7 @@ paths:
       operationId: editTextObject
       description: |
         Changes part of a text file without sending the whole file. Requires
-        `datasource:manage`. Text files up to 2 MB.
+        `datasource:write`. Text files up to 2 MB.
 
         Two kinds of edit, applied in order:
 
@@ -1752,7 +1752,7 @@ paths:
       operationId: replaceObjectContent
       description: |
         Gives an existing file new contents, of any type. Requires
-        `datasource:manage`. Takes `multipart/form-data`, like an upload, with a
+        `datasource:write`. Takes `multipart/form-data`, like an upload, with a
         50 MB limit.
 
         The file keeps its id and path. Its `version` goes up by one and the old
@@ -1860,7 +1860,7 @@ paths:
       summary: Restore an earlier version
       operationId: restoreObjectVersion
       description: |
-        Brings back an earlier version's contents. Requires `datasource:manage`.
+        Brings back an earlier version's contents. Requires `datasource:write`.
 
         Nothing is rewound. The old contents are saved as a **new** version, so
         the contents being replaced are kept too and a restore can be undone the

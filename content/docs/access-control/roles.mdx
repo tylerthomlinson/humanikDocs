@@ -78,11 +78,13 @@ automatically when a huma or an office is created.
 Office Agent covers what a huma does on your behalf: group chats,
 contacts and opportunities, calendars, outbound messages and text messages from
 its own assigned addresses and numbers, **placing and ending phone calls**, the
-databases allocated to it, and the app containers it builds and runs,
+data in the workspace's databases, and the app containers it builds and runs,
 including their environment variables. It is scoped to a single workspace.
 
 It can change and delete records, not only read them. That covers contacts, and
-the records and tables in databases allocated to it.
+the rows and files in every database in its workspace (`datasource:read` and
+`datasource:write`). It cannot create, change or delete namespaces, tables,
+sources or buckets: that needs `datasource:manage`, which a person holds.
 
 Phone calls are worth calling out, because it is the permission with the largest
 reach outside your workspace. A huma on an office can place a call only from a

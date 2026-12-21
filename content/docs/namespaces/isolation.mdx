@@ -88,7 +88,8 @@ The same path runs for the SQL editor, the API, an agent's SQL tool, a workflow
 ```
 
 **1. Who is asking.** The platform finds the namespace in your workspace and
-checks your permissions on it. `datasource:manage` allows read-write;
+checks your permissions on it. `datasource:write` allows read-write
+(`datasource:manage` includes it);
 `datasource:read` allows read only. A huma is checked the same way, with its
 own roles. The result is the most the caller may do. A caller with no access is
 refused here, before the statement is read, so a refusal tells it nothing about
@@ -194,7 +195,7 @@ narrower `WHERE`.
 | Situation | Result |
 | --- | --- |
 | The namespace is not in your workspace, or does not exist | `404`, `Namespace not found.` The same answer for both |
-| You have neither `datasource:read` nor `datasource:manage` on it | `403` |
+| You have no `datasource:read`, `datasource:write` or `datasource:manage` on it | `403` |
 | A read-only caller sends an `INSERT` or `UPDATE` | `400` from the API, `403` from the editor. `error` says the access is read-only or names the allowed statements |
 | A table outside the namespace, a refused function, a refused statement type | `400`, `error` says which |
 | Postgres refuses it as the role | `400`, `error` is Postgres's message, for example `permission denied for table` |

@@ -105,7 +105,7 @@ and Nova will be refused, exactly as the API would refuse them.
 
 The permission each action needs is the one listed for the matching endpoint
 in the [API reference](/docs/api-reference). Editing a text file through Nova
-needs `datasource:manage` on the namespace, the same as
+needs `datasource:write` on the namespace, the same as
 [Edit a text file](/docs/api-reference/buckets/editing/editTextObject).
 Waking an office needs what waking it through the API needs.
 
@@ -120,7 +120,7 @@ you have no access to it.
 ## What you see when Nova is refused
 
 Nova tells you it could not do the action and names the permission that was
-missing, for example `datasource:manage`. Nothing was changed. To allow it,
+missing, for example `datasource:write`. Nothing was changed. To allow it,
 someone who manages access control gives you a role that includes that
 permission on the right workspace. See [Assignments](/docs/access-control/assignments).
 

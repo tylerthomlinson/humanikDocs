@@ -192,7 +192,7 @@ runs against one namespace that you pick on the step, and it can only reach
 tables in that namespace. A `SELECT` runs as the namespace's read role and a
 write as its read-write role, so Postgres refuses every other namespace. The step
 uses the database permissions of whoever last saved the workflow: saving needs
-`datasource:read` on the step's namespace for a `SELECT` and `datasource:manage`
+`datasource:read` on the step's namespace for a `SELECT` and `datasource:write`
 for a write, and those permissions are read again every time the step runs. See
 [Workflow Run SQL steps](/docs/access-control/same-check-everywhere#workflow-run-sql-steps).
 

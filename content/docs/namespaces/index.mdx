@@ -45,9 +45,11 @@ edit, add to or delete.
 This is the part worth reading twice, because it decides how you should organise
 your data.
 
-A huma, a person, or an API key is granted `datasource:read` or
-`datasource:manage` **on a namespace**. There is no narrower grant. Everything in
-that namespace is included: every table, every bucket, every file.
+A huma, a person, or an API key is granted `datasource:read`,
+`datasource:write` or `datasource:manage` **on a namespace**. Read sees the data,
+write changes rows and files, and manage also builds tables, sources and
+buckets. There is no narrower grant. Everything in that namespace is included:
+every table, every bucket, every file.
 
 <Callout type="warn">
   **There are no per-bucket or per-file permissions.** Access to a namespace is

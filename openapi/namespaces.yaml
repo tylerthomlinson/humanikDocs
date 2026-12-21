@@ -1617,7 +1617,7 @@ paths:
       summary: Insert a row
       operationId: insertRow
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Inserts one row and returns it as stored. `id`, `created_at` and
         `updated_at` are set by the database; if you send them they are
@@ -1672,7 +1672,7 @@ paths:
       summary: Update rows that match a filter
       operationId: updateRows
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Updates **every** row that matches `filters`, in one statement, and
         returns them. `filters` must name at least one column, so a whole table
@@ -1731,7 +1731,7 @@ paths:
       summary: Delete rows that match a filter
       operationId: deleteRows
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Deletes **every** row that matches `filters`. This is not reversible.
         `filters` must name at least one column, so a whole table cannot be
@@ -1781,7 +1781,7 @@ paths:
       summary: Insert many rows
       operationId: insertRows
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Inserts rows in batches of 1,000. **A batch that fails is skipped whole
         and the others are still written**, so a failure can be partial. Read
@@ -1881,7 +1881,7 @@ paths:
       summary: Update a row
       operationId: updateRow
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Updates the row with this `id`. `updated_at` is set to now; `id` and
         `created_at` in `data` are ignored.
@@ -1942,7 +1942,7 @@ paths:
       summary: Delete a row
       operationId: deleteRow
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Deletes the row with this `id`. This is not reversible.
 
@@ -2043,7 +2043,7 @@ paths:
       summary: Remove duplicate rows
       operationId: resolveDuplicates
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Deletes the extra copies so that no two rows share a value for
         `columns`. **The newest row of each group is kept** (by `created_at`)
@@ -2129,7 +2129,7 @@ paths:
       summary: Run a SQL statement
       operationId: executeSql
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Runs one statement against this namespace's tables, named by
         `tableName`. Every table you name must be in this namespace.
@@ -2259,7 +2259,7 @@ paths:
       summary: Run or test a SQL statement
       operationId: runSql
       description: |
-        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}` for a `SELECT`; `datasource:manage` for an `INSERT` or `UPDATE`
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}` for a `SELECT`; `datasource:write` for an `INSERT` or `UPDATE`
 
         Runs one `SELECT`, `INSERT` or `UPDATE` exactly as written, with the
         full `WHERE` clause. Other statement types are refused with `400`.
@@ -2273,9 +2273,8 @@ paths:
         and is cancelled after 8 seconds. How this works is on
         [How your data is kept apart](/docs/namespaces/isolation).
 
-        **A huma's key also needs the namespace allocated to the huma**, and a
-        read allocation holds it to `SELECT`. An office's key counts as the
-        office's huma; an office with no huma is refused. See
+        A huma and an office's key are checked the same way, with their own
+        roles, and only in their own workspace. See
         [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
         **`dryRun: true` runs the statement for real and then undoes it**, so
@@ -2370,7 +2369,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: 'No `datasource:read` or `datasource:manage` on the namespace; or the caller is a huma (or an office''s key) and the namespace is not allocated to that huma; or the office has no huma. `error` says which.'
+          description: 'No `datasource:read` or `datasource:write` on the namespace. `error` says why.'
           content:
             application/json:
               schema:

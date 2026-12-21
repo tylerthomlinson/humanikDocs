@@ -83,8 +83,9 @@ including their environment variables. It is scoped to a single workspace.
 
 It can change and delete records, not only read them. That covers contacts, and
 the rows and files in every database in its workspace (`datasource:read` and
-`datasource:write`). It cannot create, change or delete namespaces, tables,
-sources or buckets: that needs `datasource:manage`, which a person holds.
+`datasource:write`), and it can add tables and columns. It cannot drop tables
+or create, change or delete namespaces, sources or buckets: that needs
+`datasource:manage`, which a person holds.
 
 Phone calls are worth calling out, because it is the permission with the largest
 reach outside your workspace. A huma on an office can place a call only from a

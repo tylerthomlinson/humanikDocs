@@ -667,8 +667,8 @@ granted at the workspace above it to cover every office in it.
 | Action | Allows | Usually written at |
 | --- | --- | --- |
 | `datasource:read` | Read a data namespace and what is in it, including running a SQL `SELECT` on it. | `workspace` |
-| `datasource:write` | Write data in a namespace: insert, update and delete rows, run SQL that writes (`INSERT`, `UPDATE`), and add, change, move and delete files and folders in an existing bucket. Does not create tables, sources or buckets. | `workspace` |
-| `datasource:manage` | Build and change a namespace's structure: namespaces, tables, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
+| `datasource:write` | Write data in a namespace: insert, update and delete rows, run SQL that writes (`INSERT`, `UPDATE`), add tables and columns, and add, change, move and delete files and folders in an existing bucket. Does not drop tables, remove columns, or build sources or buckets. | `workspace` |
+| `datasource:manage` | Build and change a namespace's structure: namespaces, dropping tables and removing columns, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `datasource:read` (43)">
@@ -716,9 +716,10 @@ granted at the workspace above it to cover every office in it.
 - [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow)
 - [View a text file](/docs/api-reference/buckets/editing/viewTextObject)
 </Accordion>
-<Accordion title="Endpoints that need `datasource:write` (20)">
+<Accordion title="Endpoints that need `datasource:write` (21)">
 - [Complete a direct upload](/docs/api-reference/buckets/files/completeDirectUpload)
 - [Create a folder](/docs/api-reference/buckets/folders/createFolder)
+- [Create a table](/docs/api-reference/namespaces/tables/createTable)
 - [Delete a file](/docs/api-reference/buckets/files/deleteObject)
 - [Delete a row](/docs/api-reference/namespaces/rows/deleteRow)
 - [Delete rows that match a filter](/docs/api-reference/namespaces/rows/deleteRows)
@@ -738,14 +739,13 @@ granted at the workspace above it to cover every office in it.
 - [Upload a file](/docs/api-reference/buckets/files/uploadObject)
 - [Write a text file](/docs/api-reference/buckets/editing/writeTextObject)
 </Accordion>
-<Accordion title="Endpoints that need `datasource:manage` (31)">
+<Accordion title="Endpoints that need `datasource:manage` (30)">
 - [Clear a key mapping](/docs/api-reference/namespaces/key-mapping/clearKeyMapping)
 - [Create a bucket](/docs/api-reference/buckets/buckets/createBucket)
 - [Create a namespace](/docs/api-reference/namespaces/namespaces/createNamespace)
 - [Create an AI subscription in a namespace](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription)
 - [Create a source](/docs/api-reference/namespaces/sources/createSource)
 - [Upload a CSV file](/docs/api-reference/namespaces/imports/createSourceUpload)
-- [Create a table](/docs/api-reference/namespaces/tables/createTable)
 - [Create an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/createWorkspacePromptSubscription)
 - [Delete a bucket](/docs/api-reference/buckets/buckets/deleteBucket)
 - [Delete a namespace](/docs/api-reference/namespaces/namespaces/deleteNamespace)

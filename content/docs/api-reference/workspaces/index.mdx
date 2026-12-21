@@ -72,6 +72,21 @@ return each budget's spend so far.
 [Budgets](/docs/spend/budgets) explains the three actions, alerts, and how
 several budgets combine.
 
+## What a workspace was given
+
+The **Assets** operations read what the organization gave this workspace, each
+on its own permission at the workspace:
+
+| Operation | Permission |
+| --- | --- |
+| [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers), with the huma and office that hold each | `phone:read` |
+| [List a workspace's email addresses](/docs/api-reference/workspaces/assets/listWorkspaceEmailAddresses), with who can send from each | `email:read` |
+| [List the secrets shared with a workspace](/docs/api-reference/workspaces/assets/listWorkspaceSharedSecrets), names only | `secrets:list` |
+| [List who can give the workspace more](/docs/api-reference/workspaces/assets/listTenantAdmins), the account owner and administrators | `workspace:read` |
+
+They are read only. Numbers and addresses are bought and allocated at console
+scope; see [Phone numbers and email](/docs/api-reference/phone-and-email).
+
 ## What is not here
 
 **Account level settings.** The account record itself is not managed through

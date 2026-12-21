@@ -81,6 +81,14 @@ they are reconstructed and checked before the work starts. That mechanism is
 described in
 [Running as a user](/docs/access-control/running-as-a-user).
 
+Keys are kept out of what Nova stores and what its model reads. Something that
+looks like an API key, a token or a private key, in a message you type or in a
+reply a tool gets back, is replaced with `[REDACTED]` before it is saved to the
+chat or passed to the model. The tool itself still works with the full reply.
+This catches common key formats and fields with secret names, not every possible
+secret, so add credentials as [plugin](/docs/plugins) secrets rather than pasting
+them into a chat.
+
 Changes to access itself follow one more rule. Nova can prepare them for you to
 approve, but it never grants a role that can manage access control. Only a person
 can give that out. See [Changing access with Nova](/docs/nova/changing-access).

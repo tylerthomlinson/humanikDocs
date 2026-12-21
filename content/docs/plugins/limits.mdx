@@ -86,7 +86,9 @@ So the limit on what a huma can do in your software is the credential you give i
   commands the agent runs can read it. On managed agents it is never in the huma's reach. See
   [Where the credential is added](/docs/plugins#where-the-credential-is-added-in-each-workplace).
 - **A secret pasted into a conversation is not protected by any of this.** It is ordinary content
-  from then on. Connect software as a plugin instead.
+  from then on. Nova and HumaChat replace recognised keys and tokens with `[REDACTED]` before a
+  message is stored, but not every secret is recognised, so do not rely on it. Connect software as
+  a plugin instead.
 
 ## Next steps
 

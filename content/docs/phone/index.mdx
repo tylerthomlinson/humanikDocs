@@ -49,6 +49,17 @@ rather than with an individual team.
 be shared between two. Pointing it somewhere else means taking it back from the
 first workspace before giving it to the second.
 
+Putting a number that no workspace holds yet into a workspace is also an
+account administrator's decision (`tenant:manage`). Someone with `phone:manage`
+on a workspace moves only the numbers that workspace already holds.
+
+Who sees which numbers follows the same levels. The organization's whole
+inventory needs console access (`console:read`). A member who works in one
+workspace sees only that workspace's numbers, and who holds each one, in the
+workspace's **Assets** page or with
+[List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers).
+The paths and permissions are in [Phone numbers and email](/docs/api-reference/phone-and-email).
+
 **Any number of offices can use it, and exactly one answers it.** The huma on the office
 holding the number as **primary** is the one that receives incoming calls and
 texts. The others can call and text out from it, which is what lets a team of
@@ -93,6 +104,10 @@ You do not have to do both. Allocating a number to an office records the
 workspace allocation at the same time, so the two cannot drift apart, and an
 administrator who only ever uses the office picker still ends up with correct
 records underneath.
+
+This works for a number the workspace already holds. For a number no workspace
+holds yet, the person allocating it must also be an account administrator
+(`tenant:manage`), because it puts the number in the workspace.
 
 ## What happens the moment you allocate
 

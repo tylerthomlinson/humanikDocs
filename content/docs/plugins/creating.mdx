@@ -96,7 +96,8 @@ The values go straight into the vault. They never pass through the conversation.
 
 <Callout type="warn">
   **Nova will never ask you to paste a key into the chat.** If anything appears to, that is worth
-  reporting. A key file, such as a Google service account's JSON file, is collected as separate
+  reporting. A recognised key pasted into a chat is replaced with `[REDACTED]` before it is stored,
+  but do not rely on that. A key file, such as a Google service account's JSON file, is collected as separate
   fields, the email and the private key, never as the file.
 </Callout>
 

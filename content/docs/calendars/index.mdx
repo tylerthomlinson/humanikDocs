@@ -26,6 +26,21 @@ An office's scheduled work can appear alongside them, so what a huma is
 booked to do sits beside what people are booked to do. That view is read-only:
 schedules are not created here.
 
+## Creating one
+
+A calendar belongs to exactly one workspace. Create it in one of two places:
+
+- **In the workspace:** Assets, then Calendars, then **New calendar**. It needs
+  `calendar:manage` on that workspace, so a workspace admin can create calendars
+  for their own team without console access. Through the API this is
+  [Create a calendar in a workspace](/docs/api-reference/calendars/calendars/createWorkspaceCalendar).
+- **In the console:** Assets, then Calendars. You pick the workspace. Through the
+  API this is [Create a calendar](/docs/api-reference/calendars/calendars/createCalendar),
+  with `calendar:manage` on the console.
+
+Either way, you become its first member. It reads in the workspace's timezone
+unless you choose another, and it shows nothing until you bind an account.
+
 ## Membership is what grants access
 
 This is the part that surprises people, and it is worth getting right before you

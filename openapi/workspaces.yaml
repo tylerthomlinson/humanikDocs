@@ -32,6 +32,11 @@ tags:
     description: Creating, reading and removing the container itself.
   - name: Budgets
     description: Spending limits for one workspace, or for one employee in it.
+  - name: Assets
+    description: |
+      What the organization gave a workspace, read only: its phone numbers and
+      who holds each, its email addresses, the names of the secrets shared with
+      it, and who to ask for more. Buying and allocating stay at console scope.
 
 components:
   securitySchemes:
@@ -98,6 +103,97 @@ components:
         success: { type: boolean, const: false }
         error: { type: string }
       required: [success, error]
+
+    WorkspacePhoneNumber:
+      type: object
+      description: One number the workspace holds, and who holds it inside the workspace.
+      properties:
+        phoneNumber:
+          type: string
+          description: E.164 form.
+          examples: ['+14375254104']
+        phoneNumberSid:
+          type: string
+          examples: [PN0123456789abcdef0123456789abcdef]
+        friendlyName:
+          type: string
+          description: Absent when the number has none.
+        capabilities:
+          type: object
+          description: What the number can do. Absent when not recorded.
+          properties:
+            voice: { type: boolean }
+            sms: { type: boolean }
+            mms: { type: boolean }
+        allocatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When it was given to this workspace.
+        allocatedBy:
+          type: string
+          description: Who gave it to this workspace, as a user ID. Empty when not recorded.
+        voiceHuma:
+          description: |
+            The huma that answers calls on it, or `null`. Set on the huma's
+            Voice page.
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                humaId: { type: string }
+                name: { type: string }
+              required: [humaId, name]
+        inboundOffice:
+          description: |
+            The office that receives its inbound, or `null`. `stale` is true
+            when that office no longer exists, and then `name` is `null`.
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                officeId: { type: string }
+                name: { type: [string, 'null'] }
+                stale: { type: boolean }
+              required: [officeId, name, stale]
+        status:
+          type: string
+          enum: [answering, free, needsFix]
+          description: |
+            `answering`: a huma or an office holds it. `free`: neither does.
+            `needsFix`: the office that receives its inbound no longer exists.
+      required: [phoneNumber, phoneNumberSid, allocatedAt, allocatedBy, voiceHuma, inboundOffice, status]
+
+    WorkspaceEmailAddress:
+      type: object
+      description: One active address allocated to the workspace.
+      properties:
+        email:
+          type: string
+          examples: [support@example.com]
+        domain:
+          type: string
+          examples: [example.com]
+        domainStatus:
+          type: [string, 'null']
+          enum: [pending, verified, failed, null]
+          description: The state of the address's domain.
+        assignees:
+          type: array
+          description: Who can send from it. Empty when no one is assigned.
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum: [human, office]
+              id:
+                type: string
+                description: A user ID for `human`, an office ID for `office`.
+            required: [type, id]
+        allocatedAt:
+          type: [string, 'null']
+          format: date-time
+      required: [email, domain, domainStatus, assignees, allocatedAt]
 
     Workspace:
       type: object
@@ -1472,4 +1568,167 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/phone-numbers:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+
+    get:
+      operationId: listWorkspacePhoneNumbers
+      summary: List a workspace's phone numbers
+      tags: [Assets]
+      description: |
+        The phone numbers this workspace holds, and who holds each one inside
+        it: the huma that answers its calls, and the office that receives its
+        inbound.
+
+        This is how a member who only works in one workspace sees its numbers.
+        The organization's whole inventory, buying and allocating are console
+        scope; see [Phone numbers and email](/docs/api-reference/phone-and-email).
+        A number appears here once someone has given it to this workspace.
+
+        `status` sums up each row: `answering` when a huma or an office holds
+        it, `free` when neither does, and `needsFix` when the office that
+        receives its inbound no longer exists. A `needsFix` number is fixed in
+        the console by choosing another office.
+
+        **Permission:** `phone:read` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK. An empty array means the workspace holds no numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  phoneNumbers:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkspacePhoneNumber' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/email-addresses:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+
+    get:
+      operationId: listWorkspaceEmailAddresses
+      summary: List a workspace's email addresses
+      tags: [Assets]
+      description: |
+        The active email addresses the organization gave this workspace, with
+        who can send from each and the state of its domain.
+
+        Connecting a domain and creating or allocating an address stay at
+        console scope. See [Phone numbers and email](/docs/api-reference/phone-and-email#email-addresses).
+
+        **Permission:** `email:read` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK. An empty array means no address is allocated to this workspace.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  emailAddresses:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkspaceEmailAddress' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/shared-secrets:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+
+    get:
+      operationId: listWorkspaceSharedSecrets
+      summary: List the secrets shared with a workspace
+      tags: [Assets]
+      description: |
+        The names of the organization's global secrets that this workspace may
+        use, sorted by name. **Names only, never values.** A secret shared with
+        no workspace does not appear.
+
+        Creating secrets and choosing which workspaces share them stay at
+        console scope.
+
+        **Permission:** `secrets:list` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  sharedSecrets:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        secretName: { type: string }
+                        sharedWith:
+                          type: string
+                          enum: [all, workspace]
+                          description: |
+                            `all` when the secret is shared with every workspace,
+                            `workspace` when this workspace is on its list.
+                      required: [secretName, sharedWith]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/tenant-admins:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+
+    get:
+      operationId: listTenantAdmins
+      summary: List who can give the workspace more
+      tags: [Assets]
+      description: |
+        The people who can buy assets and give them to a workspace: every
+        active member who holds `tenant:manage` on the console, which includes
+        the account owner. Owner first, then by name.
+
+        Use it to tell a workspace member who to ask for a number or an
+        address. **Names only**: no email address or phone number. Service
+        accounts never appear.
+
+        **Permission:** `workspace:read` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  tenantAdmins:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        uid:
+                          type: string
+                          description: The person's user ID.
+                        name: { type: string }
+                        isOwner:
+                          type: boolean
+                          description: True for the account owner.
+                      required: [uid, name, isOwner]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/ServerError' }

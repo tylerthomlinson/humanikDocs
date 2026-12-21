@@ -103,7 +103,10 @@ const sent = await dm.messages.send({
 const answer = await sent.waitForAnswer(); // waits up to 2 hours; pass { timeout } for your own limit
 ```
 
-`send()` stores your message and returns it. That says nothing about the huma yet:
+`send()` stores your message and returns it. A key or token in `content` is
+stored, and read back, as `[REDACTED]`; see
+[Keys and tokens are removed from messages](/docs/humachat/who-can-read#keys-and-tokens-are-removed-from-messages).
+That says nothing about the huma yet:
 every message in the direct message starts the huma's work, and the answer arrives
 later as a new message in the same thread. `waitForAnswer()` waits for it.
 

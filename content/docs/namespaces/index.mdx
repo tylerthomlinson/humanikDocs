@@ -82,7 +82,7 @@ workflow, and a call from your own code all pass the same check. There is no
 path that skips it. How that works when Nova does the work for you is on
 [When Nova acts for you](/docs/access-control/acting-for-you).
 
-A huma can also write its own SQL, and only on namespaces allocated to it. Its
+A huma can also write its own SQL, on the namespaces its roles allow. Its
 statement runs as a database role made for that one namespace, so Postgres
 itself refuses every other namespace. See
 [How your data is kept apart](/docs/namespaces/isolation) and

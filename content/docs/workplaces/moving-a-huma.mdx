@@ -68,7 +68,7 @@ catch-up of the recent messages. See [Chats](/docs/humi/chats).
 | The machine, its size and its idle timeout | The next huma placed there uses the same machine settings |
 | Files on the office's disk | A file the huma wrote and never saved to its memory does not move with it |
 | The office's **Environment** values | Values the office machine uses. Plugin credentials are on the huma, not here |
-| A phone number bound to the office | A call goes first to whichever huma runs on that office now. A huma on managed agents cannot take a call, so a call meant for it goes to voicemail |
+| A phone number bound to the office | A call goes to whichever huma runs on that office now. To answer calls on managed agents, a huma needs a number picked on its [Voice](/docs/humi/voice) page |
 | The office's own Telegram and WhatsApp bots | They run inside the office, so they do not work for a huma on managed agents |
 
 Text messages, Telegram chats synced into HumaChat, and HumaChat itself reach
@@ -173,8 +173,10 @@ See [Your own machines](/docs/workplaces/machines).
 - **A reply still being written can land in the old chat.** If the huma is in
   the middle of a turn on its office when you move it, the end of that reply
   can be added to the office's chat after the chats were copied.
-- **Phone calls do not follow a huma to managed agents.** A call to the office's
-  number goes to voicemail while the huma runs on managed agents.
+- **An office's number does not follow a huma to managed agents.** Pick a number
+  on its Voice page instead: see [Give a huma a phone number](/docs/phone/huma-number).
+- **A huma's own number does not answer while it runs on an office.** The pick is
+  kept, and calls reach the huma again when it is back on managed agents.
 - **A move never deletes an office.** An empty office keeps its machine
   settings, its files and its Environment values until you delete it.
 - **Files on the office's disk stay there.** Save what the huma needs to keep in

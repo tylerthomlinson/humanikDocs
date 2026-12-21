@@ -28,6 +28,7 @@ stored or kept running on a computer.
 | **A morning report** | On a [schedule](/docs/managed-agents/scheduled-runs), reads yesterday's invoices through a Stripe plugin and posts a summary in your chat | Plugin calls run in a fresh process that holds the secret for one call. Nothing needs to stay between runs |
 | **Sales follow-up** | Drafts follow-up messages, tags contacts and books meetings on a calendar | All of it is workspace tools. You pay for the thinking it does |
 | **Calling your own systems** | Calls your internal API through a [Custom Plugin](/docs/plugins) to check stock or create an order | The plugin's credentials never reach the agent. See [Security](/docs/managed-agents/security) |
+| **A receptionist on the phone** | Answers your main number, looks the caller up in the CRM, and phones people back in a scheduled run or when your team asks with **Call with a huma** | [Voice](/docs/humi/voice) runs on managed agents, with only the tools you allow on calls. See [A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places) |
 
 ## An office
 
@@ -39,7 +40,7 @@ running, or hardware sized for the job.
 | **Software work** | Clones a repository, installs its packages, builds it, runs the tests and pushes a branch | It needs a file system, and a processor and memory to build on |
 | **Producing files** | Processes a large spreadsheet, renders a report as a PDF, and keeps drafts in its working folder for the next day | The files and the work in progress persist between turns |
 | **Work in a browser** | Signs in to a supplier's portal in its own browser and downloads this week's orders | The browser runs on the office's own computer |
-| **Phone calls and its own bots** | Answers calls on its phone number, or runs its own Telegram or WhatsApp bot | These run inside the office |
+| **Its own bots** | Runs its own Telegram or WhatsApp bot | These run inside the office |
 | **Long-running programs** | Starts a job that runs for an hour, or keeps a program running between conversations | An office exists apart from any one conversation |
 
 You choose the office's size and how soon it sleeps when idle. See

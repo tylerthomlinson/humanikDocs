@@ -18,11 +18,11 @@ Two settings, both off by default:
 
 | Setting | Covers |
 | --- | --- |
-| `recordOutboundOffice` | Calls your huma is on |
+| `recordOutboundOffice` | Calls your huma is on, on an office or on managed agents |
 | `recordOutboundStaff` | Calls your people place from the browser |
 
 <Callout type="warn">
-  **The first one is named for outbound calls and covers inbound calls too.** An
+  **The first one is named for outbound calls and covers inbound calls too.** A
   huma's calls are recorded in both directions when it is on. If you enable
   it to capture calls the huma places, you are also recording the calls it
   answers.
@@ -42,10 +42,15 @@ copied out of the console does not work for someone without permission.
 
 ## Where the words come from
 
-**A call your huma holds is transcribed as part of the conversation.** The
-caller's speech is turned into text so the huma can answer it, and that text
+**A call a huma on an office holds is transcribed as part of the conversation.**
+The caller's speech is turned into text so the huma can answer it, and that text
 is the transcript. It is written turn by turn, as it happens, so a call that ends
 badly still leaves everything said up to that point.
+
+**A call a huma on managed agents holds is transcribed by the voice provider**,
+in the huma's language. The transcript and a summary are added to the call's
+record after the call ends. Steps where the huma used a tool are left out. See
+[A huma's phone calls](/docs/phone/huma-calls#what-is-kept).
 
 **A call between two people is transcribed only if it is recorded.** Transcription
 is deliberately coupled to recording on those calls: if you have decided not to
@@ -56,7 +61,7 @@ turns both on, with each side labelled.
 listen to it.
 
 <Callout type="warn">
-  **Transcription is English today.** Speech in another language is not
+  **Transcription on an office is English today.** Speech in another language is not
   transcribed. On a huma call that also means the huma does not hear it,
   because the text is what reaches it.
 </Callout>

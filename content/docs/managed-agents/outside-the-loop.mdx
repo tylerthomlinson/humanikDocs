@@ -1,0 +1,111 @@
+---
+title: Agents outside the loop
+description: Give any agent that runs its own loop a huma's tools, skills and memory, acting as the huma, through one MCP server. What it is, what the agent gets, where Humanik uses it, what you can build with it, and how it differs from the other ways in.
+---
+
+Any agent that runs its own loop can use a [huma](/docs/humi)'s tools as the
+huma. Claude Code on your laptop, an agent framework in your own cloud, or a
+voice agent on a phone call gets the huma's Humanik tools, its plugins, its
+skills and its memory (a phone call only the tools you allow on calls), through
+one [MCP](https://modelcontextprotocol.io) server, for as long as you allow. Humanik does not run that agent's loop, and
+still checks the huma's roles on every Humanik tool call.
+
+This page covers why this exists, what an outside agent gets and does not get,
+where Humanik itself uses it, what you can build with it, and how it differs
+from the other ways an agent reaches Humanik. Starting and ending a session is on
+[Tool sessions](/docs/managed-agents/tool-sessions), and the server itself is on
+[The tool session MCP server](/docs/managed-agents/tool-session-mcp).
+
+## Humanik's loop and your loop
+
+A huma on managed agents normally runs in Humanik's own loop, the
+[Humanik Nova Framework](/docs/nova/framework): Humanik builds the prompt, calls
+the model, runs the tools the model picks, and repeats until the turn is done.
+
+Some agents bring a loop of their own: their own model, their own prompt, their
+own way of deciding what to call. A coding agent, a voice agent, an agent your
+team built. A **tool session** lets such an agent act as one huma for a set time,
+without moving the huma, copying its secrets or writing an integration:
+
+| You start | The agent gets | It acts as |
+| --- | --- | --- |
+| A tool session on one huma, with a service account key or signed in | One address and one token. Any MCP client connects with them | The huma: its service account and its roles, never you and never the agent |
+
+Every call the agent makes goes through Humanik. Each Humanik tool call is
+checked against the huma's roles at the moment of the call, the same check a turn
+in Humanik's own loop gets, so a role you take from the huma is refused on the
+agent's next Humanik tool call. The plugin, skill and memory tools are the ones
+the huma had when the session started, and roles do not change them. To stop
+everything at once, end the session.
+
+## What the agent gets
+
+| The agent gets | Where it runs |
+| --- | --- |
+| **The huma's framework tools**: `useSkill`, `listMyProtocols`, `applyProtocol`, and `readMemory` and `writeMemory` when the huma's memory is on | In the managed agents service, with the same code as Humanik's own loop |
+| **The huma's Humanik tools**: CRM, calendars, databases, HumaChat, HumaDocs and the rest, as its definition and roles allow | On the Humanik API, checked against the huma's roles on each call |
+| **The huma's plugin tools**, with their secrets attached by Humanik | In a fresh process for each call, which holds that call's secrets and then exits |
+| **The huma's skills**, through `useSkill`, the Humanik skills as MCP resources, and an introduction at connect: who the tools act as, its skills, its protocols and its memory files | From the huma's definition, pinned when the session starts |
+
+| It does not get | Why |
+| --- | --- |
+| Any secret value | Plugin secrets are attached to the call where it runs, never sent to the agent. See [Security](/docs/managed-agents/security) |
+| Humanik's prompt, model or chat | It brings its own. A tool session makes no model calls |
+| Approvals | Nobody is in the app to tap a card during a session, and an agent cannot approve its own action. A held action is refused with a sentence the agent can say |
+| A lasting key | The token lasts as long as the session, at most 120 minutes, and stops working the moment it ends |
+| Anything the huma's roles do not allow | Every Humanik tool call is checked as the huma; plugins and skills are the ones the huma had when the session started |
+
+## Where Humanik uses it
+
+Tool sessions are a main part of the product: they are how a huma talks out
+loud today.
+
+| Feature | The outside agent | The session |
+| --- | --- | --- |
+| [A huma's phone calls](/docs/phone/huma-calls) | The huma's voice agent at the voice provider, ElevenLabs | One per call, with only the huma's phone tools, ended with the call. Locked so only the voice provider's connection can use it |
+| [Talk with a huma out loud](/docs/humi/talk-in-the-app) | The same voice agent, opened from your browser | One per talk, with all of the huma's tools, ended with the talk. Locked the same way |
+
+A voice agent needs its own loop: it listens, decides and speaks within a fraction
+of a second. A tool session lets it keep that loop and still act as the huma, so
+the huma on the phone acts as the same huma as in chat, with the tools you allow
+on calls.
+
+## What you can build with it
+
+| Use | How |
+| --- | --- |
+| **A coding agent that works as a huma.** Claude Code on your laptop updates the CRM, reads the huma's memory and follows its protocols while it works on your code | Start a session, add the address and token to Claude Code. See [Connect Claude Code](/docs/managed-agents/tool-session-mcp#connect-claude-code) |
+| **Your own agent framework, with a huma's tools.** An agent in your cloud, on any model, books meetings and writes records as the huma | Start a session from your service with a service account key, connect your MCP client |
+| **One task, narrowed.** A script or an agent that should only read protocols and write memory | Start a session with `allowedTools` set to those tool names |
+| **A huma's skills in another agent.** Any MCP client loads the huma's skills with `useSkill`, and lists and reads the Humanik skills as resources | `tools/call`, `resources/list` and `resources/read` on the same server |
+
+Each session acts as one huma. An agent that needs two humi starts two sessions.
+
+## How it differs from the other ways in
+
+| | Who runs the loop | The work acts as | What it reaches |
+| --- | --- | --- | --- |
+| **A tool session** | Your agent, anywhere | The huma | The huma's tools, skills and memory, over MCP |
+| [Tether Runtime](/docs/devices/tether-runtime) | A harness on a machine you enrolled, given the huma's turn by Humanik | The huma | The huma's whole turn: its chat, its cards and your machine. Humanik tools come back to Humanik |
+| [Connected agents](/docs/connected-agents) | Another company's agent platform | The connected agent, as a member with its own role | HumaChat, as a member of one workspace. It cannot start a tool session |
+| [Put a huma in your app](/docs/humachat/apps) | Humanik, in the huma's own loop | The huma | A conversation: your software sends messages and reads answers |
+
+Choose a tool session when your agent should decide what to do and the huma
+should be the one doing it. Choose HumaChat when you want the huma itself to
+decide, and Tether Runtime when the huma's whole turn should run on your own
+machine.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Tool sessions"
+    href="/docs/managed-agents/tool-sessions"
+    description="Start one, how long it lasts, what it acts as, and who can start one."
+  />
+  <Card
+    title="The tool session MCP server"
+    href="/docs/managed-agents/tool-session-mcp"
+    description="The address, the transport, the methods, the tools, the errors, and a Claude Code setup."
+  />
+</Cards>

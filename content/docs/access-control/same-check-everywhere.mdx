@@ -35,6 +35,7 @@ does not have its own copy of the rules, so there is nothing to drift.
 | **Your code, with an API key** | The [service account's](/docs/access-control/service-accounts) roles | On every request. A revoked key fails on its very next call |
 | **Nova using a tool for you** | Yours. Nova has no roles of its own | At each tool call. See [When Nova acts for you](/docs/access-control/acting-for-you) |
 | **A huma calling a Humanik tool over MCP** | The huma's own service account. For SQL, also the databases [allocated](/docs/namespaces/who-can-run-sql) to the huma | At each tool call. See [How a tool call reaches where it runs](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs) |
+| **An agent in a [tool session](/docs/managed-agents/tool-sessions)** (your MCP client, or a huma's voice on a call or a talk) | The huma's own service account, never the person or key that started the session | At each tool call. Nothing is approved during a session |
 | **A scheduled task, or a text to Nova** | The person who set it up, or the person whose verified number sent the text | When it fires. See [Running as a user](/docs/access-control/running-as-a-user) |
 | **A workflow's Run SQL step** | Whoever last saved the workflow: a person, a key or a huma | When the workflow is saved, and again every time the step runs. See [below](#workflow-run-sql-steps) |
 

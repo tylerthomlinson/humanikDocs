@@ -67,7 +67,7 @@ The question is what the huma's work needs from a computer.
 | The work needs | Choose | Because |
 | --- | --- | --- |
 | Thinking, your workspace's tools and its plugins: answering, reading, updating records, calling your systems | **Managed agents** | That is everything a turn there runs. It has no hardware of its own: no file system, processor or memory of its own, and nothing runs between turns. It is ready the moment a message arrives, and it bills for model use |
-| A file system, its own processor and memory to build things and produce files, work that persists between turns, or programs that keep running | **An office** | An office is a computer of its own in Humanik Cloud, sized by you. Its working folder is kept, and it can run a browser, long builds, phone calls and its own Telegram or WhatsApp bot. It bills for the time it is awake, plus model use |
+| A file system, its own processor and memory to build things and produce files, work that persists between turns, or programs that keep running | **An office** | An office is a computer of its own in Humanik Cloud, sized by you. Its working folder is kept, and it can run a browser, long builds and its own Telegram or WhatsApp bot. Phone calls work in both places. It bills for the time it is awake, plus model use |
 | The same office-like setup, on a computer you already own | **Managed agents or an office, thinking with your machine on Tether Runtime** | On [Tether Runtime](/docs/devices) the whole turn runs in an agent program on your machine, with its files, processor, memory and the programs you run there, inside the tool ceiling you set. Humanik's tools still run in Humanik Cloud, through [Cloud Hands](/docs/devices/cloud-hands). Model calls your machine answers cost nothing on Humanik |
 
 You can change your mind later: a huma keeps its mind, skills, plugins, vault
@@ -84,7 +84,9 @@ each choice are on [Use cases](/docs/workplaces/use-cases).
 | **Where plugin calls run** | On Humanik's servers, in a fresh process for each call | On the office | Never on the machine. Where the huma runs: managed agents or its office |
 | **Can the agent read a plugin credential** | No | Yes. The agent's environment holds it | No. It never reaches the machine |
 | **Files kept between turns** | No | Yes, its working folder is saved while it sleeps | Whatever the runtime keeps on your machine |
-| **Phone calls, and the office's own Telegram and WhatsApp bots** | No | Yes | Follows where the huma runs |
+| **Phone calls** | Yes, on the number picked on its [Voice](/docs/humi/voice) page | Yes, on the office's number | Follows where the huma runs |
+| **Talking out loud in the app** | Yes | No | Follows where the huma runs |
+| **The office's own Telegram and WhatsApp bots** | No | Yes | Follows where the huma runs |
 | **Billed as** | Model use only | Machine time while awake, plus model use | No charge for model calls the machine answers |
 
 The table above is the short form of [Which one to choose](#which-one-to-choose).

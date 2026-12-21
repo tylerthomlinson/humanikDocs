@@ -25,6 +25,10 @@ routes. See [Tool calls and model formats](/docs/nova/framework/tool-calls-and-f
 tools are added to the model's list by the Nova Framework itself, so a call to one
 never leaves the managed agents service on the way to running.
 
+That is inside the loop. An agent outside the loop gets the same three kinds of
+tool over one MCP address, through a
+[tool session](/docs/managed-agents/tool-session-mcp#the-tools).
+
 ## The Nova Framework's own tools
 
 | Tool | A huma | Nova | What it does |

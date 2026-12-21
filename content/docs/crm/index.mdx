@@ -28,6 +28,9 @@ conversation holds everything, in order, whatever channel it arrived on.
 is why a contact is not a phone number: one person can hold several numbers, and
 the record has to outlive any of them.
 
+A call a huma holds lands here too, with a summary, and its transcript after the
+call ends.
+
 ## How someone becomes a contact
 
 Most of the time this happens by itself. Someone texts a number you own, and a
@@ -112,10 +115,14 @@ which one, and anything outside the workspace's own numbers is refused. Left
 unspecified it uses the number that conversation is already on, or the
 workspace's only number, or asks you to choose.
 
-**Phone calls** are placed from a number assigned to that office. A huma
-can start a call, check whether it is still running, and end it. If an office has
-no number assigned, it cannot call at all, which is the simplest way to keep an
-huma off the phone.
+**Phone calls** are placed by a person from the browser, or by a huma. A huma on
+an office calls from a number assigned to that office; a huma on managed agents
+calls from its own number. A huma on an office can start a call, check whether
+it is still running, and end it. A huma on managed agents can start a call but
+not end it; a call started from the CRM shows a card in the console where you can
+follow it and hang up, and any call it places can be checked and ended with the API. A huma with no number cannot call at all, which is the
+simplest way to keep a huma off the phone. A contact's **Call** button also
+offers **Call with a huma**. See [A huma's phone calls](/docs/phone/huma-calls).
 
 **Email** goes from an address your workspace holds. Who may send from which
 address depends on the sender: a person with broad permission can use any address
@@ -200,12 +207,19 @@ texts, send email **only from its own assigned addresses**, and manage deals.
   queue, and no confirmation on either channel. A huma that decides to send
   a text sends it, to a real person, immediately.
 
-  The same is true of calls. A huma that decides to call, calls.
+  Calls differ by workplace. A huma on an office that decides to call, calls. A
+  huma on managed agents calls when a person uses **Call with a huma** or the
+  API asks it to, and on its own in a scheduled run or a run started with a key.
+  Asking it to call from its chat does not place the call today. See
+  [A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places).
 
-  The control you have is permissions, not review. If a huma should not be
-  contacting people, do not grant it `phone:send`, `phone:call` or the email
-  actions. Withhold the capability rather than expecting to be asked. For calls
-  there is a second control: an office with no number assigned cannot place one.
+  The control you have is permissions. If a huma should not be contacting
+  people, do not grant it `phone:send`, `phone:call` or the email actions. A
+  huma's own `phone:call` covers only the calls it places itself: who can ask it
+  to call is whoever holds `huma:use` on it and `phone:call` on the workspace. To
+  stop every call from a huma on managed agents, switch **Answer calls** off or
+  pick **No number** on its Voice page; for a huma on an office, do not assign
+  the office a number.
 </Callout>
 
 That is the honest shape of it today. Instructions in a protocol are guidance,
@@ -307,6 +321,11 @@ person opens a conversation it is read for everybody.
     title="Phone numbers"
     href="/docs/phone"
     description="The line a call or a text arrives on, and who answers it."
+  />
+  <Card
+    title="A huma's phone calls"
+    href="/docs/phone/huma-calls"
+    description="A huma answering and placing calls, and what each call keeps."
   />
   <Card
     title="Email templates"

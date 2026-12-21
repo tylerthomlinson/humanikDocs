@@ -1,0 +1,209 @@
+---
+title: Voice
+description: How a huma sounds when it talks in the app and on the phone, every voice setting and its default, how it works underneath, and who may change it.
+---
+
+A huma on [managed agents](/docs/managed-agents) can talk out loud: with people
+in the app, and on phone calls on a number of its own. Both use one set of voice
+settings on the huma's **Voice** page, and each has its own switch.
+
+This page covers the two places a huma talks, how a spoken conversation works,
+every setting with its default, where the settings are, who may change them, and
+what happens to them when the huma is archived, deleted or moved. Talking in the
+app is on [Talk with a huma out loud](/docs/humi/talk-in-the-app), and calls are
+on [A huma's phone calls](/docs/phone/huma-calls).
+
+## One voice, two places
+
+| Place | Switch | Default | Needs |
+| --- | --- | --- | --- |
+| **Talk in the app** | **Talk in the app** | On | `huma:use` on the huma, to talk with it |
+| **Phone calls** | **Answer calls** | Off | A phone number picked on the **Phone calls** tab. See [Give a huma a phone number](/docs/phone/huma-number) |
+
+Both need the huma to run on managed agents. The voice, the speaking model, the
+language and the greeting are the same in both places. Phone calls add three
+settings of their own: the number, the **Phone instructions** and the **Phone
+tools**.
+
+**Only on managed agents.** A huma on an office answers its office's number the
+way [The path of a call](/docs/phone/how-a-call-works) describes, and its Voice
+settings are not used there. They are kept, and apply again when the huma runs
+on managed agents.
+
+## How a spoken conversation works
+
+In plain words: the voice provider listens, a speaking model decides what to
+say, the provider says it in the huma's voice, and when the huma needs to do
+something, it uses its own tools through Humanik.
+
+Underneath, each huma has one **voice agent** at the voice provider,
+ElevenLabs. Humanik makes it from the huma's settings and updates it every time
+a setting changes. In a call or a talk:
+
+1. **ElevenLabs turns speech into text.** It hears the other person in the
+   huma's language.
+2. **The speaking model writes the reply.** It is told who the huma is: its
+   soul, its operating text, its skills, its protocols and its memory index,
+   built fresh for each call or talk. A change to the huma applies from the next
+   one.
+3. **ElevenLabs speaks the reply** in the huma's voice.
+4. **When the huma needs a tool, it calls Humanik.** Each call or talk gets its
+   own [tool session](/docs/managed-agents/tool-sessions): the voice agent
+   reaches the huma's tools over [MCP](https://modelcontextprotocol.io), and
+   every tool call acts as the huma, with the huma's own roles, checked by
+   Humanik on each call. The session ends when the call or the talk ends.
+
+What is said and what the huma is told for the call go to ElevenLabs, which runs
+the conversation. The voice agent is made the first time the huma's phone calls
+are switched on, or the first time someone talks with it in the app, whichever
+comes first.
+
+## The settings
+
+| Setting (console label) | What it does | Default | API field |
+| --- | --- | --- | --- |
+| **Voice** | Who speaks. **Change** opens the picker, with a **Listen** clip of each voice | Jessica | `voice.voiceId` |
+| **Speaking model** | Writes what the huma says out loud. Faster models answer sooner. A model being retired shows **Retiring** | `gpt-6-luna` | `llm.model` |
+| **Greeting** | What it says first, on a call and when a talk starts. At most 500 characters. Empty: it waits for the other person to speak | None | `firstMessage` |
+| **Talk in the app** | Lets people with `huma:use` talk with it out loud in the app | On | `web.enabled` |
+| **Phone number** | The number it answers calls on and calls from | None | Set with its own operation |
+| **Answer calls** | Switches its phone calls on. Needs a number | Off | `phone.enabled` |
+| **Phone instructions** | Instructions for phone calls only, put first. At most 4,000 characters | None | `phone.instructions` |
+| **Phone tools** | The tools a caller can reach | None | `phone.allowedTools` |
+
+Three more settings are in the API only:
+
+| Setting | What it does | Default | API field |
+| --- | --- | --- | --- |
+| Language | The language it speaks and listens in, as a tag such as `en` or `en-GB` | `en` | `language` |
+| Delivery | Stability (0 to 1), similarity (0 to 1) and speed (0.7 to 1.2) of the voice | 0.5, 0.75, 1 | `voiceSettings` |
+| Temperature | How much the speaking model varies its words, 0 to 1 | 0.5 | `llm.temperature` |
+
+**The speaking model is not its Thinks with model.** It is chosen from the
+models ElevenLabs offers for voice agents, and always runs with its lowest
+thinking setting so it answers quickly. It does not change what
+[Thinks with](/docs/humi/thinks-with) does for typed chats. A stored model that
+ElevenLabs no longer offers is replaced by a fallback model.
+
+**No greeting is the default.** A huma with no greeting answers a call in
+silence and waits for the caller to speak. Unlike a number's own greeting (see
+[Who answers](/docs/phone/answering)), this one belongs to the huma and is used
+on every call and talk it has.
+
+**The phone settings are explained with calls.** What the phone instructions and
+phone tools do on a call, and why the tool list starts empty, is on
+[A huma's phone calls](/docs/phone/huma-calls#what-the-huma-can-do-on-a-call).
+
+## Where the settings are
+
+In the console, open **Humi**, pick the huma, then **Voice** under **Assets**.
+It has three tabs:
+
+| Tab | What is on it |
+| --- | --- |
+| **Voice** | **Voice**, **Speaking model**, **Greeting**, **Talk in the app**, and **Talk now** to start a talk |
+| **Phone calls** | **Phone number**, **Answer calls**, **Phone instructions** |
+| **Phone tools** | Every tool the huma could use on a call, with filters (**Source**, **From**, **Status**) and a switch for each |
+
+Each control saves on its own. The greeting and the phone instructions have a
+**Save** button.
+
+Two banners can show at the top of the page:
+
+| Banner | Means |
+| --- | --- |
+| "Voice is not switched on for this server yet" | Voice is off for the service. Settings save, but no call is answered and no talk starts |
+| "The voice agent did not update" | ElevenLabs did not take the last change to an existing voice agent. The settings are saved. Until a change is taken, the huma does not answer or place calls: calls go to the office's huma or to voicemail. Change any setting to try again |
+
+Over the API, with a service account key:
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| `GET` | [`/w/{workspaceId}/humas/{humaId}/voice`](/docs/api-reference/humi/voice/getHumaVoice) | `huma:inspect` @ the huma |
+| `PUT` | [`/w/{workspaceId}/humas/{humaId}/voice`](/docs/api-reference/humi/voice/updateHumaVoice) | `huma:manage` @ the huma |
+| `GET` | [`/w/{workspaceId}/humas/{humaId}/voice/speaking-models`](/docs/api-reference/humi/voice/listHumaSpeakingModels) | `huma:inspect` @ the huma |
+| `GET` | [`/w/{workspaceId}/humas/{humaId}/voice/phone-tools`](/docs/api-reference/humi/voice/listHumaPhoneTools) | `huma:inspect` @ the huma |
+
+There is no API list of voices yet. Pick the voice on the huma's **Voice** page,
+and read its id with
+[Get voice settings](/docs/api-reference/humi/voice/getHumaVoice).
+
+#### Request
+
+```bash
+curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "firstMessage": "Hi, this is the front desk. How can I help?" }'
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "voice": { "firstMessage": "Hi, this is the front desk. How can I help?", "web": { "enabled": true }, "phone": { "enabled": false, "number": null, "allowedTools": [], "instructions": null } } }
+```
+
+The real answer carries every field; this one is shortened.
+
+## Who may see and change it
+
+| Action | Lets you |
+| --- | --- |
+| `huma:inspect` on the huma | See the Voice page and its settings |
+| `huma:manage` on the huma | Change any setting |
+| `huma:manage` on the huma and `phone:manage` on the workspace | Pick or clear its phone number |
+| `huma:use` on the huma | Talk with it in the app |
+| `huma:use` on the huma and `phone:call` on the workspace | Have it call someone |
+
+A huma's own service account can read its voice settings. What each action
+means is on [Actions](/docs/access-control/actions).
+
+## When the huma is archived, deleted or moved
+
+| Event | Its number | Phone calls | Its voice agent |
+| --- | --- | --- | --- |
+| Archived | Taken from it. The number stays in the workspace | Off | Deleted |
+| Restored | Not given back: pick it again | Off | Made again at the next talk, or when phone calls are switched on |
+| Deleted | Taken from it. The number stays in the workspace | Gone | Deleted |
+| Workspace deleted | Taken from the huma; the number goes back to your organization with the workspace's other numbers | Gone | Deleted |
+| Moved to an office | Kept | Calls do not reach it while it runs on the office | Kept |
+| Moved back to managed agents | Kept | Calls reach it again if **Answer calls** is on | Kept |
+
+See [Archive and delete](/docs/humi/archive-and-delete) and
+[Moving a huma](/docs/workplaces/moving-a-huma).
+
+## What is not guaranteed
+
+- **A change while a call or talk runs applies from the next one.** A call in
+  progress keeps the settings it started with.
+- **The voice id is checked for its shape only.** A voice ElevenLabs does not
+  have is refused when the settings are sent to it, with `502`
+  `voice_agent_sync_failed`. The settings are saved; fix the voice and save again.
+  Until a change is taken, the huma does not answer or place calls: calls go to the office's huma or to voicemail.
+  If the huma has no voice agent yet, the change answers `200` and the refusal
+  comes when the agent is first made: at the first talk, or when **Answer calls**
+  is switched on.
+- **A failed first creation shows only as the `502` answer.** When the voice
+  agent was being made for the first time, no banner shows on the Voice page.
+- **The speaking model list comes from ElevenLabs** and can change. A model
+  being retired is marked before it goes, with the model it moves to.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Talk with a huma out loud"
+    href="/docs/humi/talk-in-the-app"
+    description="Start a talk in the app, what the huma can do during it, and what is kept."
+  />
+  <Card
+    title="A huma's phone calls"
+    href="/docs/phone/huma-calls"
+    description="How calls reach the huma, the calls it places, the limits and what is kept."
+  />
+  <Card
+    title="Give a huma a phone number"
+    href="/docs/phone/huma-number"
+    description="Buy a number, give it to the workspace, and pick it for the huma."
+  />
+</Cards>

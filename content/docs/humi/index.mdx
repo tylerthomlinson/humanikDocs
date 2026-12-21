@@ -42,18 +42,23 @@ or on managed agents.
 | **Its own vault** | Secret values for its plugins, never shared with another huma | [Vault and secrets](/docs/humi/vault) |
 | **Its roles** | What it may do in the workspace, through its own service account | [A huma acts with its own permissions](#a-huma-acts-with-its-own-permissions) |
 | **Its chats** | The conversations people have with it | [Chats](/docs/humi/chats) |
+| **Voice** | It talks out loud in the app, and answers and makes phone calls on a number of its own, on managed agents | [Voice](/docs/humi/voice) |
 
 **Asset allocations** (databases, calendars and other workspace
 assets it is given) are listed on the huma too. Calendar
 allocations can be changed only while the huma runs on an office. A database
 allocation can be read or read-write, and it decides what the huma's SQL may do
-there. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
+there. See [Who can run SQL](/docs/namespaces/who-can-run-sql). The number it
+answers calls on is listed there too, once picked on its **Voice** page.
 
 **What the place keeps.** An office keeps its machine, the files on its disk,
 its Environment values, a phone number bound to it, and its own Telegram and
 WhatsApp bots. Those stay when a huma moves away. See
 [Moving a huma](/docs/workplaces/moving-a-huma) for every case, including the
-ones where something is left behind.
+ones where something is left behind. A number picked on a huma's **Voice** page
+belongs to the huma, not to a place: it stays with the huma when it moves, and it
+answers calls only while the huma runs on managed agents. See
+[Give a huma a phone number](/docs/phone/huma-number).
 
 ## A new huma starts with no workplace
 
@@ -118,8 +123,8 @@ given for one huma or for every huma in a workspace.
 | --- | --- |
 | `huma:read` | See the huma in lists: name, job title, description, face, status and where it runs |
 | `huma:inspect` | Read its setup: soul, operating text, memory, config, skills, protocols and plugins. Never a secret value |
-| `huma:use` | Talk to it, for example in HumaChat |
-| `huma:manage` | Change it: identity, mind, config, skills, protocols, plugins, workplace, archive and delete |
+| `huma:use` | Talk to it, in HumaChat or [out loud in the app](/docs/humi/talk-in-the-app); start a [tool session](/docs/managed-agents/tool-sessions) on it; with `phone:call`, have it call someone |
+| `huma:manage` | Change it: identity, mind, config, voice, skills, protocols, plugins, workplace, archive and delete |
 
 Its vault has its own actions: `vault:list` to see secret names, `vault:write`
 to add, change or delete one, and `vault:reveal` to read a value back. See
@@ -150,6 +155,7 @@ Open **Humi** in the workspace, then a huma. Its page has these rows:
 | **Thinks with** | Which model answers it |
 | **Config** | Model settings, limits, tools and **Native skills** |
 | **Asset allocations** | The workspace assets it is given |
+| **Voice** | Tabs **Voice**, **Phone calls** and **Phone tools**: how it sounds, talking in the app, and answering and making phone calls |
 
 A row shows only when you may see that part. The **Humi** list shows every huma
 you may read, with filters for where each one runs and **Show archived**.
@@ -177,6 +183,8 @@ delete it. Do those on the huma's own pages.
   <Card title="Plugins on a huma" href="/docs/humi/plugins" description="How a plugin belongs to a huma, and where to read more." />
   <Card title="Change notices" href="/docs/humi/change-notices" description="When a change to a huma takes effect, in each workplace." />
   <Card title="Chats" href="/docs/humi/chats" description="Where a huma's conversations are kept, and what happens to them on a move." />
+  <Card title="Voice" href="/docs/humi/voice" description="How a huma sounds in the app and on the phone, and who may change it." />
+  <Card title="Talk with a huma out loud" href="/docs/humi/talk-in-the-app" description="Talk with a huma by voice in the app, and what it can do while you talk." />
   <Card title="Archive and delete" href="/docs/humi/archive-and-delete" description="Stopping a huma, and removing it for good." />
   <Card title="Duplicating a huma" href="/docs/humi/duplicating" description="Copy a huma on an office, with its setup, into a new office." />
 </Cards>

@@ -105,6 +105,7 @@ ends.
 | **LLM gateway** | The platform's model keys, and your own model key for the length of one run | Hand a key back to anything. Platform keys are taken out of the service's environment when it starts, so nothing it launches can inherit them |
 | **Humanik API** | Our own credentials, the huma's vault, your permission rules | Be reached by the agent except through a signed, checked tool call |
 | **Tool run layer** | One plugin call's secrets, for that one call | Keep anything after the call. Reach private or internal addresses. Send inputs the plugin did not declare |
+| **An agent outside the loop** (the voice agent on a call or a talk, or an agent you connect) | One [tool session](/docs/managed-agents/tool-sessions)'s token, which lasts at most 120 minutes. A session made for a call or a talk works only through the voice provider's connection, and ends with it | Hold a secret. Reach anything but the huma's tools in that session, each checked against the huma's roles. Approve anything |
 
 **The session token carries no permissions.** Every tool call is checked against
 the huma's own roles in the [Humanik IAM layer](/docs/access-control), read at

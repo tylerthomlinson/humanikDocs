@@ -7,6 +7,10 @@ Phone numbers and email addresses are **tenant assets**. They are bought or
 verified once at tenant level, allocated down to an office, and then used by
 that office.
 
+A huma on managed agents is given a number on its own Voice page instead,
+through the [Humi API](/docs/api-reference/humi): see
+[Give a huma a phone number](/docs/phone/huma-number).
+
 The important thing to understand is that those are **two different planes with
 two different credentials.**
 
@@ -144,9 +148,11 @@ added to a first message and how often they are repeated. The greeting upload is
 `file`, MP3 or WAV, 5 MB. Generating a greeting returns a preview: saving it goes
 back through the upload endpoint, so there is one write path rather than two.
 
-The office voice agent holds how the huma sounds and thinks on a call: the
-voice (an ElevenLabs voice id) and the speaking model (an id from
-`/voice-agent/models`). It applies to every number the huma holds, inbound
+The office voice agent holds how **an office's** huma sounds and thinks on a
+call: the voice (a voice id) and the speaking model (an id from
+`/voice-agent/models`). A huma on managed agents has its own voice settings:
+[Get voice settings](/docs/api-reference/humi/voice/getHumaVoice). The office
+voice agent applies to every number the office's huma holds, inbound
 and outbound. Whether a number is answered at all stays on that number's
 `voice-config`. The voice agent requires `?workspaceId=`. A new voice applies to
 the next call. A new speaking model applies after the huma next restarts.
@@ -209,13 +215,14 @@ because both evaluate `phone:send`.
 | --- | --- |
 | `phone:read` | See numbers |
 | `phone:send` | Send a message from an allocated number |
-| `phone:call` | Mint a browser calling credential. **Staff only.** |
+| `phone:call` | Mint a browser calling credential; list the humi that can call and have one call someone. On managed agents, also what lets a huma place a call with its own call tool |
 | `phone:manage` | Buy, allocate, deallocate |
 
 <Callout>
-  The built-in Office Agent role (`office-agent`) holds **`phone:send` and not `phone:call`**. An
-  huma can text from its number but cannot mint a dialing credential. That
-  is the split doing real work, not decoration.
+  The built-in Office Agent role (`office-agent`) holds **`phone:send` and `phone:call`**. A
+  browser calling credential needs a signed-in person, so a huma never gets one. On managed
+  agents, `phone:call` is what lets a huma place a call: see
+  [A huma's phone calls](/docs/phone/huma-calls).
 </Callout>
 
 ---

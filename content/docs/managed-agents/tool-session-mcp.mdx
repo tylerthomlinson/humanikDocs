@@ -1,0 +1,180 @@
+---
+title: The tool session MCP server
+description: The MCP server an agent connects to during a tool session. The address and the token, the transport, the methods it answers, the tools in the order it lists them, errors, and how to connect Claude Code or any other MCP client.
+---
+
+During a [tool session](/docs/managed-agents/tool-sessions), the agent talks to
+one MCP server that holds everything the huma can use: its framework tools, its
+Humanik tools, its plugin tools and its skills. Any client that speaks
+[MCP](https://modelcontextprotocol.io) connects to it with the session's token,
+and every call acts as the huma.
+
+This page covers the address, the transport, the methods the server answers, the
+tools in the order it lists them, the errors, and how to connect Claude Code or
+another MCP client. Why this exists is on
+[Agents outside the loop](/docs/managed-agents/outside-the-loop).
+
+## The address
+
+```
+POST https://api.humanik.io/api/v1/tool-sessions/mcp
+Authorization: Bearer <token>
+```
+
+The address is the same for every session; it is `mcpUrl` in the answer of
+[Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession).
+The token says which session, and so which huma, a request is for. No service
+account key is sent here: the token is the only credential, and it stops working
+when the session ends.
+
+**Two kinds of session, two ways a call is checked.**
+
+| Session | Who can call it |
+| --- | --- |
+| **One you start** with the API | Any MCP client that sends the token as `Authorization: Bearer <token>` |
+| **One Humanik starts for a voice call or a talk in the app** | Only the voice provider's connection. The token alone is refused with `401`, so a token copied out of a call cannot be used anywhere else |
+
+## Transport
+
+The server speaks the MCP **Streamable HTTP** transport, stateless:
+
+| | How this server does it |
+| --- | --- |
+| A request | One JSON-RPC 2.0 message per `POST`, in a body of at most 1 MB |
+| An answer | One JSON object (`application/json`), never an event stream. A tool result comes back whole |
+| A notification | `202` with no body |
+| `GET` and `DELETE` | `405`. There is no stream to open and no MCP session to close |
+| An MCP session id | None is issued. End the session with [End a tool session](/docs/api-reference/humi/tool-sessions/endHumaToolSession), not with `DELETE` here |
+| Protocol versions | Every version the MCP TypeScript SDK supports, from `2024-10-07` to `2025-11-25` |
+
+**What it shares with MCP:** the Streamable HTTP transport, JSON-RPC 2.0, and the
+`initialize`, `tools` and `resources` methods, so a standard MCP client connects
+with no changes. **What is its own:** one token per session in place of a sign-in
+flow, and one whole answer per request. **What it does not claim:** it serves
+tools and resources only. It sends no prompts, asks for no sampling, and pushes
+nothing to the client, so it does not claim every part of the MCP specification.
+
+## Methods
+
+| Method | What it answers |
+| --- | --- |
+| `initialize` | Its capabilities (`tools` and `resources`), and `instructions` for the agent's model: who the tools act as, the huma's skills and the Humanik skills it can load, its protocols, its memory files, and the approval rule |
+| `tools/list` | Every tool in the session, in the order below |
+| `tools/call` | Runs one tool as the huma. A failure is a result with `isError: true` and a sentence, never a protocol error, so the agent's model can read it and decide what to do |
+| `resources/list` | The Humanik skills, as `hos://skills/{name}`, in markdown. Empty when `useSkill` is not in the session |
+| `resources/read` | One skill's text |
+| `ping` | An empty answer |
+
+## The tools
+
+`tools/list` answers in this order:
+
+| Kind | Tools | Where each call runs |
+| --- | --- | --- |
+| **Framework** | `useSkill`, `listMyProtocols`, `applyProtocol`, and `readMemory` and `writeMemory` when the huma's memory is on | In the managed agents service, with the same code as Humanik's own loop |
+| **Humanik** | Every Humanik tool the huma's definition and roles allow: CRM, calendars, databases, HumaChat, HumaDocs and more | On the Humanik API, checked against the huma's roles on each call |
+| **Plugins** | The tools of the huma's active [plugins](/docs/plugins) | In a fresh process for each call, which gets that call's secrets and exits |
+
+Left out, because they need Humanik's own chat or loop: to-do lists, files sent
+into a chat, canvases, and cards that ask the person something. A session started
+with `allowedTools` lists only those tools.
+
+## Errors
+
+| Status | When | What to do |
+| --- | --- | --- |
+| `200` with `isError: true` in the result | A tool ran and failed, a tool is not in this session, or the action needs approval | Read the sentence. The session is fine |
+| `202` | The message was a notification | Nothing |
+| `400` | The body is not valid JSON, or not one JSON-RPC 2.0 message | Send one message per request |
+| `401` | No token, an unknown token, or a session that has ended or expired. Also a voice session's token sent without the voice provider's connection | Start a new session |
+| `405` | `GET` or `DELETE` | Use `POST` |
+| `413` | The body is over 1 MB | Send a smaller message |
+| `502` | The tool server could not be reached, or a call took longer than 30 seconds | Retry shortly |
+| `503` | Tool sessions are switched off for the service | Retry later |
+
+Every error body is a JSON-RPC error with a sentence in `error.message`, except
+a body that is not valid JSON (`400`) or is over 1 MB (`413`): those are refused
+before the server reads them, with a plain error page.
+
+## Call it with cURL
+
+The token is the `token` from the start answer.
+
+#### Request
+
+```bash
+curl -X POST "https://api.humanik.io/api/v1/tool-sessions/mcp" \
+  -H "Authorization: Bearer $TOOL_SESSION_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "listMyProtocols", "arguments": {} } }'
+```
+
+#### Response `200 OK`
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "result": { "content": [{ "type": "text", "text": "Front desk calls: how to greet, when to book, when to hand over." }] } }
+```
+
+The text is whatever the tool returns; this one is an example.
+
+## Connect Claude Code
+
+Claude Code connects to the server as an HTTP MCP server. Start a session first,
+then put its token in an environment variable:
+
+```bash
+export TOOL_SESSION_TOKEN="hts_Zk3v9QmXr2LpT0aYb7cDq8WnE5sR1uJ4hG6fA2xB0cM"
+```
+
+**The recommended way is a project's `.mcp.json`.** Claude Code reads
+`TOOL_SESSION_TOKEN` each time it starts, so a new session only needs a new value
+and a restart:
+
+```json
+{
+  "mcpServers": {
+    "humanik-huma": {
+      "type": "http",
+      "url": "https://api.humanik.io/api/v1/tool-sessions/mcp",
+      "headers": { "Authorization": "Bearer ${TOOL_SESSION_TOKEN}" }
+    }
+  }
+}
+```
+
+**Or add it from the command line:**
+
+```bash
+claude mcp add --transport http humanik-huma \
+  https://api.humanik.io/api/v1/tool-sessions/mcp \
+  --header "Authorization: Bearer $TOOL_SESSION_TOKEN"
+```
+
+This saves the token itself in Claude Code's settings. For a new session, run
+`claude mcp remove humanik-huma` and add it again with the new token.
+
+Claude Code then reads the server's instructions, lists the huma's tools, and
+calls them as the huma. When the session ends, start a new one: with
+`.mcp.json`, set `TOOL_SESSION_TOKEN` to the new token and restart Claude Code;
+with the command line, remove the server and add it again. Claude Code's own setup options are in its
+[MCP documentation](https://code.claude.com/docs/en/mcp).
+
+**Any other MCP client** connects the same way: the address, the Streamable HTTP
+transport, and the `Authorization` header. A client that can only use the older
+HTTP with server-sent events transport, or only local `stdio` servers, cannot
+connect directly.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Tool sessions"
+    href="/docs/managed-agents/tool-sessions"
+    description="Start and end a session, how long it lasts, and what it acts as."
+  />
+  <Card
+    title="Agents outside the loop"
+    href="/docs/managed-agents/outside-the-loop"
+    description="What an outside agent gets, where Humanik uses it, and what you can build."
+  />
+</Cards>

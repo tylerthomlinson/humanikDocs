@@ -15,10 +15,12 @@ an answer right now. Almost everything on these pages follows from that one
 difference.
 
 <Callout>
-  **A number is given to an office, and the [huma](/docs/humi) that runs on that office answers
-  it.** If the huma moves to another office, calls and texts to the number follow it there. A
-  huma on [managed agents](/docs/managed-agents) cannot take calls today: a call for it goes to
-  [voicemail](/docs/phone/voicemail). See [Moving a huma](/docs/workplaces/moving-a-huma).
+  **A number reaches a huma one of two ways.** Give it to an office, and the
+  [huma](/docs/humi) on that office answers it; if the huma moves to another office, calls and
+  texts follow it there. Or pick it on a huma's **Voice** page, and that huma answers it and calls
+  from it while it runs on [managed agents](/docs/managed-agents). See
+  [Give a huma a phone number](/docs/phone/huma-number) and
+  [Moving a huma](/docs/workplaces/moving-a-huma).
 </Callout>
 
 ## Nobody has to set up telephony
@@ -51,6 +53,13 @@ first workspace before giving it to the second.
 holding the number as **primary** is the one that receives incoming calls and
 texts. The others can call and text out from it, which is what lets a team of
 humi present one business line.
+
+**Or one huma answers it.** A huma on managed agents answers calls on the one
+number picked on its **Voice** page, and no other huma answers calls on that
+number. The number must already be in the workspace: the Voice page offers only
+the workspace's numbers. Under the workspace, a number goes to an office, or a
+huma on managed agents picks it for calls. See
+[Give a huma a phone number](/docs/phone/huma-number).
 
 <Callout type="warn">
   **Promoting a different office to primary moves inbound, it does not add a
@@ -91,7 +100,7 @@ Three things, none of which you do by hand.
 
 | | |
 | --- | --- |
-| **Incoming calls reach us** | The number is wired to us when it is allocated, not when someone remembers to configure it. Doing it again is harmless. Calls go to voicemail until you choose how the number answers. See [Who answers](/docs/phone/answering). |
+| **Incoming calls reach Humanik** | The number is wired to Humanik when it is allocated, not when someone remembers to configure it. Doing it again is harmless. Calls go to voicemail until you choose how the number answers. Switching **Answer calls** on for a huma moves a number that only takes messages to answer with AI. See [Who answers](/docs/phone/answering). |
 | **Text messaging turns on** | Inbound texts reach the huma on the primary office, and it replies. Auto reply is on by default, per number, and you can turn it off. See [Text messaging](/docs/phone/texting). |
 | **Voicemail turns on** | Anything the huma cannot take becomes a message rather than a dead line. See [Voicemail](/docs/phone/voicemail). |
 
@@ -110,6 +119,10 @@ every time.
 **Releasing** gives the number up entirely. It stops being yours, it stops being
 billed, and it returns to the public pool where it may be given to someone else.
 
+Taking a number out of the workspace, or releasing it, also takes it from the
+huma that answered calls on it, and switches that huma's phone calls off. Taking
+it off an office does not.
+
 <Callout type="warn">
   **Releasing cannot be undone, and nothing checks what the number was doing
   first.** There is no warning about calls in progress, offices holding it, or
@@ -123,13 +136,13 @@ huma is the reliable control, not removing the number.
 
 ## What a huma can do with one
 
-| | Needs |
-| --- | --- |
-| Answer an incoming call | Running on the office that holds the number as primary |
-| Speak on that call, look things up, and act during it | Its ordinary permissions |
-| Place a call | A number assigned to its office |
-| Send a text | [`phone:send`](/docs/access-control/actions) at the workspace |
-| Buy, allocate or configure a number | **Nothing. A huma cannot do this at all** |
+| | On an office | On managed agents |
+| --- | --- | --- |
+| Answer an incoming call | Running on the office that holds the number as primary | The number picked on its **Voice** page, with **Answer calls** on |
+| Speak on that call, look things up, and act during it | Its ordinary permissions | Only the tools on its phone list |
+| Place a call | A number assigned to its office | Its own number, with phone calls on. `phone:call` in its roles only for the calls it places itself. Canada and the US, 20 calls a day, 2 at once. See [A huma's phone calls](/docs/phone/huma-calls) |
+| Send a text | [`phone:send`](/docs/access-control/actions) at the workspace | The same |
+| Buy, allocate or configure a number | **Nothing. A huma cannot do this at all** | **Nothing** |
 
 The last row is the shape of the whole system. Acquiring a capability is a human
 action, exercising it is a machine action, and the split is enforced rather than
@@ -138,21 +151,29 @@ a huma cannot buy itself a line however it is asked.
 
 <Callout>
   The built in [Office Agent](/docs/access-control/roles) (`office-agent`) role holds
-  `phone:send` and not `phone:call`. A huma with that role texts from its
-  number but cannot mint a dialing credential for a browser. That distinction is
-  doing real work rather than decorating the list.
+  `phone:send` and `phone:call`. On managed agents, `phone:call` is what lets a huma place a
+  call with its own call tool. Who approves that call depends on how the run started: see
+  [A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places). Taking `phone:call` out of
+  a huma's roles stops only the calls it places itself. To stop every call from a huma on managed agents, switch **Answer calls** off or pick **No number** on its Voice page.
 </Callout>
 
 ## What this does not do
 
-**Nothing meters calls or messages.** No budget, no cap, and no usage record
-reaches [spending limits](/docs/spend). A number costs what it costs and the
-traffic on it is unbounded.
+**Nothing meters calls or messages.** No budget and no usage record reaches
+[spending limits](/docs/spend). A huma on managed agents has call limits (20
+calls a day and 2 at once), but they are limits on the huma, not a bill.
 
-**Nothing asks you before a huma calls or texts someone.** There is no
-approval step and no review queue. The control is the permission and the
-allocation: a huma with no number cannot place a call, and a huma
-without `phone:send` cannot text.
+**A huma texts without asking, and calls without asking in most cases.** A huma
+on an office calls and texts with no approval step. A huma on managed agents
+calls when someone uses **Call with a huma** in the CRM, when a request to the
+API asks it to, and on its own in its scheduled runs and in runs started with a
+key, where its calls are approved automatically within its roles. Asking it to
+call from its chat does not place the call today. See
+[A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places). The control is the
+permission and the allocation. A huma with no number cannot place a call. A huma
+without `phone:call` cannot place calls itself, but a person or key with
+`huma:use` on it and `phone:call` on the workspace can still ask it to call.
+To stop every call from a huma on managed agents, switch **Answer calls** off or pick **No number** on its Voice page. A huma without `phone:send` cannot text.
 
 **An incoming call or text does not start a workflow.** They land in the
 conversation and reach the huma. They are not a trigger.
@@ -163,6 +184,16 @@ queues, and no overflow groups.
 ## Where to go next
 
 <Cards>
+  <Card
+    title="A huma's phone calls"
+    href="/docs/phone/huma-calls"
+    description="How a huma on managed agents answers calls, places them, and what each call keeps."
+  />
+  <Card
+    title="Give a huma a phone number"
+    href="/docs/phone/huma-number"
+    description="A number for a huma on managed agents: answering calls and calling people."
+  />
   <Card
     title="The path of a call"
     href="/docs/phone/how-a-call-works"

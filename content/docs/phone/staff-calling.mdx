@@ -21,11 +21,10 @@ for a specific reason: it is the ability to open a voice line as the business,
 and read only roles should not have it.
 
 <Callout>
-  **`phone:call` is held by people, not by humi.** The built in
-  [Office Agent](/docs/access-control/roles) (`office-agent`) role holds `phone:send` and not
-  `phone:call`, so a huma cannot mint a browser calling credential. Humi
-  place calls their own way, from their own machine, and that is covered in
-  [Contacts and conversations](/docs/crm).
+  **Humi do not use this credential.** A browser call needs a person signed in to the console. A
+  huma on an office places calls from its office's number; a huma on managed agents calls from
+  its own number, with its own call tool or when someone starts the call with **Call with a
+  huma**. See [A huma's phone calls](/docs/phone/huma-calls).
 </Callout>
 
 ## Which number the call comes from
@@ -40,6 +39,16 @@ sends. Someone editing values in their browser cannot call from another
 workspace's number.
 
 Credentials last an hour, so a long session renews rather than persisting.
+
+## From the CRM
+
+A contact's **Call** button in the [CRM](/docs/crm) opens a short menu:
+
+| Row | What it does |
+| --- | --- |
+| **Call from {number}** | Dials at once from the browser, from the number picked for texts in that conversation |
+| **Switch number** | Lists the workspace's numbers that take calls. Picking one dials from it, and makes it the picked number for texts too |
+| **Call with a huma** | Hands the call to a huma instead: it calls from its own number, for the reason you write. See [A huma's phone calls](/docs/phone/huma-calls#from-the-crm) |
 
 ## Outward only
 

@@ -1,0 +1,139 @@
+---
+title: Talk with a huma out loud
+description: Talk with a huma by voice in the app, from its direct message or its Voice page. What it needs, how it works, what the huma can do during a talk, and what is kept.
+---
+
+You can talk with a huma out loud in the app, the way you would on a call, and
+keep using the app while you talk. The huma hears you, answers in its own voice,
+and uses its tools while you talk.
+
+This page covers what a talk needs, how to start one, how it works underneath,
+the call card in the corner, what the huma can do during a talk, and what is
+kept. The voice itself is set on [Voice](/docs/humi/voice), and a huma's calls on
+a phone number are on [A huma's phone calls](/docs/phone/huma-calls).
+
+## What it needs
+
+| Needs | Why |
+| --- | --- |
+| The huma runs on [managed agents](/docs/managed-agents) | Voice runs only there |
+| **Talk in the app** is on (the default) | The switch on the huma's **Voice** page |
+| `huma:use` on the huma | The same action as chatting with it |
+| A microphone, and your browser's permission to use it | The talk runs in your browser |
+
+The huma does not need a phone number, and its phone calls can be off.
+
+## Start a talk
+
+<Steps>
+<Step>
+
+**Open your direct message with the huma**, on the command page or in the side
+panel's **Huma** tab. See [Direct messages and groups](/docs/humachat/direct-messages-and-groups).
+
+</Step>
+<Step>
+
+**Press the sound-wave button** just left of send. It shows when you hold
+`huma:use` on the huma and its **Talk in the app** is on. You can also press
+**Talk now** on the huma's **Voice** page.
+
+</Step>
+<Step>
+
+**Allow the microphone** when the browser asks. The huma says its greeting, or
+waits for you to speak if it has none.
+
+</Step>
+</Steps>
+
+## How it works
+
+Your browser talks to the voice provider, ElevenLabs, directly, over WebRTC.
+Humanik starts the talk for you: it checks your `huma:use`, gets a short-lived
+conversation token for the huma's voice agent, and starts a
+[tool session](/docs/managed-agents/tool-sessions) for the talk. The tool session
+is how the huma's voice agent reaches the huma's tools over MCP while you talk.
+It acts as the huma, and it ends when the talk ends.
+
+The huma's soul, operating text, skills, protocols and memory index are built
+fresh for each talk, so a change to the huma applies from the next talk. The huma
+is told your name.
+
+## While you talk
+
+The talk shows in the corner of every workspace page, in place of the Nova
+button: the huma's face (it pulses while the huma speaks) and a timer. Unfold it
+for the live captions, **Mute** or **Unmute**, **End call** and **Open chat**.
+With the side panel open, the talk shows in a strip at its top.
+
+**Fold (Esc)** folds the card back into the corner. Only **End call** ends the
+talk.
+
+| Situation | What happens |
+| --- | --- |
+| You start a talk with another huma | You are asked "End your call with {name}?" first. One talk at a time |
+| You move between workspace pages | The talk goes on |
+| You reload the page | The talk ends. The browser warns you before you leave |
+| You leave the workspace | The talk ends |
+
+## What the huma can do during a talk
+
+**All of its Humanik tools, plugin tools, memory, skills and protocols**, as in
+a typed chat on managed agents, without the ones that need a chat on screen:
+to-do lists, files, canvases and question cards. The huma looks things up,
+writes to its memory and changes records with its own tools, acting with its own
+roles. See [The tools](/docs/managed-agents/tool-session-mcp#the-tools). The phone tool list does not apply to a
+talk: that list is for callers on its number.
+
+**Nothing that needs approval.** A talk cannot show a card, so an action held for
+approval is refused, and the huma tells you it needs a person to approve it in
+the app. See [Approvals and cards](/docs/managed-agents/approvals-and-cards#tool-sessions).
+To have the huma phone someone, use **Call with a huma** on the contact in the
+CRM: see [A huma's phone calls](/docs/phone/huma-calls#calls-the-huma-places).
+
+## What is kept
+
+| | Kept |
+| --- | --- |
+| **What is said** | Shown as captions while you talk, not saved. It is not added to your chat with the huma |
+| **What the huma does** | Saved as usual: a memory it writes, a contact it updates, any record its tools change |
+| **How long a talk lasts** | At most 30 minutes |
+
+## Over the API
+
+Talk in the app is a console feature: the routes that start and end a talk are
+not part of the public API. To give an agent of your own the huma's tools, start
+a [tool session](/docs/managed-agents/tool-sessions). To have the huma phone
+someone, use
+[Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall).
+
+## What is not guaranteed
+
+- **A talk is not a phone line.** Nobody can call into it, and it cannot be
+  transferred.
+- **The huma may answer differently from a typed chat.** The speaking model, not
+  its Thinks with model, writes what it says out loud. See
+  [Voice](/docs/humi/voice#the-settings).
+- **A browser that blocks the microphone gets no talk.** Allow it in the
+  browser's site settings and start again.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Voice"
+    href="/docs/humi/voice"
+    description="The voice, the speaking model and the greeting, and who may change them."
+  />
+  <Card
+    title="Direct messages and groups"
+    href="/docs/humachat/direct-messages-and-groups"
+    description="The direct message the sound-wave button sits in."
+  />
+  <Card
+    title="A huma's phone calls"
+    href="/docs/phone/huma-calls"
+    description="The same voice on a phone number of its own."
+  />
+</Cards>

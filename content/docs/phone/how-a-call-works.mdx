@@ -3,18 +3,19 @@ title: The path of a call
 description: What happens between someone dialing your number and hearing your huma answer.
 ---
 
-Most software that answers phones is a thin layer over somebody else's calling
-product. The call is held elsewhere, a transcript arrives afterwards, and the
-software reads it.
+A call arrives on a number you own, and Humanik decides who answers it. There
+are two paths, one for each place a [huma](/docs/humi) can run.
 
-This is not that. The call arrives on a number you own, we decide who answers it,
-we hold the live session on our own servers for the length of the call, and the
-[huma](/docs/humi) that speaks is the same huma that reads your inbox and updates your
-records. That huma is the one running on the office that holds the number. A huma on
-[managed agents](/docs/managed-agents) cannot take calls today: its calls go to voicemail. There is no handoff to a voice product and no transcript to catch up on
-later.
+A huma on [managed agents](/docs/managed-agents) answers through its own voice
+agent at ElevenLabs. Humanik connects the call, gives the agent the tools you allow
+on calls for the length of the call, and the transcript arrives after the call ends. See
+[A huma's phone calls](/docs/phone/huma-calls).
 
-This page follows one call from the first ring to the last word.
+A huma on an office answers on the office itself. Humanik holds the live session
+on its own servers for the length of the call, and the huma that speaks is the
+same huma that reads your inbox and updates your records, with no handoff to a
+voice product. This page follows that path, from the first ring to the last
+word: the huma is the one running on the office that holds the number.
 
 ## The whole path
 
@@ -90,7 +91,7 @@ turn begins only when a sentence is complete.
 send pieces, not paragraphs.
 
 <Callout type="warn">
-  **Live transcription is English today.** Speech in another language is not
+  **Live transcription on an office is English today.** Speech in another language is not
   transcribed, which means the huma does not hear it and it does not appear
   in the record. A caller who switches to English is heard again from that point.
 </Callout>
@@ -144,7 +145,7 @@ fresh model call each time with the previous text pasted in front of it.
 ## How the call stays in the system
 
 <Callout>
-  **Every turn is written as it happens, not at the end.** A call that drops
+  **On an office, every turn is written as it happens, not at the end.** A call that drops
   halfway, or is cut off by a network problem, still leaves everything said up to
   that point in the record.
 </Callout>

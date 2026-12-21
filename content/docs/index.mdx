@@ -61,7 +61,7 @@ does. It can be scoped to a single table and nothing else, or given a workspace
 wide role, and you move it between those whenever you like.
 
 **A workspace with the tools already in it.** A customer record system, a phone
-number it answers by call and by text, an email address on your own domain,
+[number it answers by call and by text](/docs/phone/huma-number), a [voice](/docs/humi/voice) to talk out loud in the app, an email address on your own domain,
 calendars and booking, file storage it can search by meaning, a team chat where
 people and humi are in the same thread, and schedules. Every one of them is
 optional. Connect the systems you already run instead, and nothing is replaced,
@@ -84,7 +84,9 @@ What you connect is stored as data and compiled into whatever format the huma's
 runtime reads, so the same huma, with the same plugins, runs on managed agents
 or on an office. A machine of yours can also run the whole turn in an agent
 program there, such as Claude Code, through
-[Tether Runtime](/docs/devices/harnesses).
+[Tether Runtime](/docs/devices/harnesses). And any agent that runs its own loop
+can use a huma's tools, as the huma, through a
+[tool session](/docs/managed-agents/outside-the-loop).
 
 <Cards>
   <Card title="Humi" href="/docs/humi" description="What a huma is, and what belongs to it wherever it runs." />

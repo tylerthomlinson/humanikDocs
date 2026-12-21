@@ -116,7 +116,7 @@ retry: send the user to sign in again.
 | `messages` | The thread, oldest first, including the user's own message from the moment it is sent |
 | `send(text, { page })` | Resolves to `{ threadId, messageId }`, or `null` when the send was refused (see `error`). It never rejects |
 | `stop()` | Stops the huma's answer. Returns `{ stopped }`, where `stopped` is `false` when nothing was running, or `null` when the stop failed (see `error`). It never rejects |
-| `status` | `loading`, `idle`, `sending`, `waiting` or `stopping` |
+| `status` | `loading`, `idle`, `sending`, `waiting`, `working` or `stopping`. `working`: the huma is busy in this thread on something none of this user's messages wait for. See [When the huma is already working](#when-the-huma-is-already-working) |
 | `error` | The last failure, or `null`. Cleared on the next send |
 | `threadId` | The thread on screen. Set after the first send when the hook started with none |
 | `draft` | `{ text, updatedAt }`: what the huma has written so far while a message waits, or `null`. See [The draft](#the-draft) |
@@ -139,6 +139,23 @@ A message is the route handler's message (`id`, `role`, `content`, `createdAt`,
    in one reply, that one line ends each of their waits.
 4. **It ends with an answer, a stopped answer or a platform line.** `onAnswer` is called,
    and `status` goes back to `idle`.
+
+## When the huma is already working
+
+A huma can be working in a thread before this user sends anything: a schedule started
+it, or the page was reloaded during an answer. When the hook opens a thread, it reads the
+thread's live status as well as its messages:
+
+| The huma is | `status` | What the hook does |
+| --- | --- | --- |
+| Answering this user's last message (the page was reloaded) | `waiting` | Waits for that answer as if it had just been sent, with the draft |
+| Working on something else in the thread | `working` | Shows the draft, checks again every `draftInterval` ms (every 5 seconds when `draftInterval` is `0`), and when the work ends reads the thread, so its new lines show, and goes back to `idle` |
+| Not working | `idle` | Nothing more |
+
+While `status` is `working`, a send is refused with `run_in_progress`, unless the route
+handler's `whenBusy` is `'queue'`. Show the huma as busy, or turn the input off, until it
+is `idle`. Telling the two working cases apart needs `@humanikio/sdk` 0.6.0 or later on
+your server; with an older handler, any work counts as an answer to the last message.
 
 **A send is never retried.** A second send would add a second message and start the
 huma's work again. If `send` fails with `network_error`, the message may still have
@@ -224,11 +241,11 @@ async function onSend(text: string) {
   waits for the answer, so a page reloaded in the middle of an answer still shows it. It
   also shows the huma's text so far in `draft` at once.
 
-`useHumaThreads` takes the same `api`, `headers` and `fetch`, plus `enabled`:
+`useHumaThreads` takes the same `api`, `headers` and `fetch`, plus `enabled` and `statusInterval`:
 
 | Returns | What it is |
 | --- | --- |
-| `threads` | The user's threads, newest activity first. Every `status` in the list is `idle`, because the list comes from your ownership store, not HumaChat |
+| `threads` | The user's threads, newest activity first, each with its live `status`: `working` or `queued` when the huma is busy there, whoever started the work. The list comes from your ownership store and the status from HumaChat |
 | `create({ title })` | A new thread. Resolves to it, or `null` with `error` set |
 | `rename(id, title)` | Resolves to the renamed thread, or `null` |
 | `archive(id)` | Archives the thread in HumaChat and takes it off the list. Resolves to `true` or `false`. It does not delete the history |
@@ -237,6 +254,12 @@ async function onSend(text: string) {
 
 `enabled: false` makes no request until it turns `true`, for a list in a panel that is
 closed when the page loads.
+
+**While any thread is `working` or `queued`, the list is read again every
+`statusInterval` ms** (default 10000), without `status` going to `loading`, until every
+thread is `idle`. Set `statusInterval: 0` to turn this off. Live status in the list needs
+`@humanikio/sdk` 0.6.0 or later on your server; an older handler says `idle` for every
+thread.
 
 ## Stopping
 
@@ -285,7 +308,8 @@ long-poll open, and while a message waits it also reads `GET /threads/:id` every
 - **Files.** The hooks send text only.
 - **That a failed send did not arrive.** After `network_error` on a send, the message can
   be in the thread.
-- **A status in the thread list.** Every thread from `useHumaThreads` says `idle`.
+- **That the huma is free in other threads.** A thread's status covers that thread. A huma busy in
+  another user's thread, or at its limit of runs, shows only when a send is refused.
 
 ## Next steps
 

@@ -157,13 +157,14 @@ granted at the workspace above it to cover every office in it.
 | `workspace:manage` | Rename, duplicate or delete a workspace, and set its spending limits. Creating one, including a copy, is checked at the console. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `workspace:read` (8)">
+<Accordion title="Endpoints that need `workspace:read` (9)">
 - [Get a workspace](/docs/api-reference/workspaces/workspaces/getWorkspace)
 - [Get a budget](/docs/api-reference/workspaces/budgets/getWorkspaceBudget)
 - [Get a workspace duplication report](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplication)
 - [Get current spend](/docs/api-reference/workspaces/budgets/getWorkspaceSpend)
 - [Get the timezone](/docs/api-reference/workspaces/workspaces/getWorkspaceTimeConfig)
 - [List the workspace's models and machines](/docs/api-reference/humi/workplaces/listInferenceSources)
+- [List who can give the workspace more](/docs/api-reference/workspaces/assets/listTenantAdmins)
 - [List budgets](/docs/api-reference/workspaces/budgets/listWorkspaceBudgets)
 - [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces)
 </Accordion>
@@ -444,9 +445,12 @@ granted at the workspace above it to cover every office in it.
 | `phone:read` | See the phone numbers a workspace holds. | `workspace` |
 | `phone:send` | Send a text message from a workspace number. | `workspace` |
 | `phone:call` | Place a call from the browser, or have a huma call someone. | `workspace` |
-| `phone:manage` | Allocate and deallocate phone numbers to a workspace, and pick the number a huma answers calls on. | `workspace` |
+| `phone:manage` | Allocate and deallocate the numbers a workspace holds, and pick the number a huma answers calls on. Claiming a number no workspace holds yet also needs `tenant:manage`. | `workspace` |
 
 <Accordions>
+<Accordion title="Endpoints that need `phone:read` (1)">
+- [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers)
+</Accordion>
 <Accordion title="Endpoints that need `phone:send` (5)">
 - [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
@@ -477,10 +481,11 @@ granted at the workspace above it to cover every office in it.
 | `email:me:use` | Send only from addresses assigned to you. This is what makes an AI employee a self-scoped sender rather than a broad one. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `email:read` (4)">
+<Accordion title="Endpoints that need `email:read` (5)">
 - [Get composer defaults](/docs/api-reference/crm/messaging/getContactEmailContext)
 - [Get an email template](/docs/api-reference/crm/email-templates/getEmailTemplate)
 - [List email templates](/docs/api-reference/crm/email-templates/listEmailTemplates)
+- [List a workspace's email addresses](/docs/api-reference/workspaces/assets/listWorkspaceEmailAddresses)
 - [Render a template](/docs/api-reference/crm/email-templates/previewEmailTemplate)
 </Accordion>
 <Accordion title="Endpoints that need `email:send` (6)">
@@ -619,12 +624,13 @@ granted at the workspace above it to cover every office in it.
 | `secrets:write` | Add, change and remove credentials injected at startup. | `office` |
 
 <Accordions>
-<Accordion title="Endpoints that need `secrets:list` (7)">
+<Accordion title="Endpoints that need `secrets:list` (8)">
 - [List what uses an account secret](/docs/api-reference/cloud/account-secrets/listAccountSecretConsumers)
 - [List account secret fields](/docs/api-reference/cloud/account-secrets/listAccountSecretFields)
 - [List account secrets](/docs/api-reference/cloud/account-secrets/listAccountSecrets)
 - [List field names](/docs/api-reference/offices/environment-secrets/listOfficeSecretFields)
 - [List secret groups](/docs/api-reference/offices/environment-secrets/listOfficeSecrets)
+- [List the secrets shared with a workspace](/docs/api-reference/workspaces/assets/listWorkspaceSharedSecrets)
 - [Read an account secret field](/docs/api-reference/cloud/account-secrets/readAccountSecretField)
 - [Read a field value](/docs/api-reference/offices/environment-secrets/readOfficeSecretField)
 </Accordion>
@@ -971,12 +977,13 @@ granted at the workspace above it to cover every office in it.
 - [Update an event](/docs/api-reference/calendars/events/updateCalendarEvent)
 - [Update a task](/docs/api-reference/calendars/tasks/updateCalendarTask)
 </Accordion>
-<Accordion title="Endpoints that need `calendar:manage` (22)">
+<Accordion title="Endpoints that need `calendar:manage` (23)">
 - [Add a member](/docs/api-reference/calendars/members/addCalendarMember)
 - [Bind a source](/docs/api-reference/calendars/sources/bindCalendarSource)
 - [Show an office's scheduled work](/docs/api-reference/calendars/sources/bindCronSource)
 - [Create a booking link](/docs/api-reference/calendars/booking-links/createBookingLink)
 - [Create a calendar](/docs/api-reference/calendars/calendars/createCalendar)
+- [Create a calendar in a workspace](/docs/api-reference/calendars/calendars/createWorkspaceCalendar)
 - [Delete a booking link](/docs/api-reference/calendars/booking-links/deleteBookingLink)
 - [Delete a calendar](/docs/api-reference/calendars/calendars/deleteCalendar)
 - [Mint a single-use link](/docs/api-reference/calendars/booking-links/generateSingleUseLink)

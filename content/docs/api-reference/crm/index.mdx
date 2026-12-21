@@ -121,8 +121,11 @@ send a number.
 
 ## Sending
 
-Sending uses assets allocated to the workspace. Phone numbers are allocated in
-the console; email addresses can be assigned through the API. See
+Sending uses assets allocated to the workspace. Phone numbers are bought and
+given to the workspace by an account administrator, by a signed in person
+rather than an API key; email addresses can be assigned through the API. A key
+with `phone:read` on the workspace can list its numbers with
+[List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers). See
 [Phone numbers and email](/docs/api-reference/phone-and-email) for both planes.
 
 Neither send path previews the message: merge tokens render server side at send

@@ -220,12 +220,20 @@ components:
           description: |
             Which workspace it belongs to. One at a time, and reassignable
             through [Update a calendar](/docs/api-reference/calendars/calendars/updateCalendar).
+        createdFrom:
+          type: string
+          enum: [console, workspace]
+          description: |
+            Where it was created: the console, or a workspace through
+            [Create a calendar in a workspace](/docs/api-reference/calendars/calendars/createWorkspaceCalendar).
+            For history only; access comes from `workspaceId`. Missing on
+            calendars created before this field existed.
         color:
           type: string
           description: Default colour for events with no colour of their own. Hex without the hash.
         timezone:
           type: string
-          description: The zone the calendar reads in. Defaults to `UTC`.
+          description: The zone the calendar reads in. Defaults to the workspace timezone.
           examples: ['America/New_York']
         sources:
           type: array
@@ -335,7 +343,7 @@ paths:
                     [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces).
                 timezone:
                   type: string
-                  description: IANA name. Defaults to `UTC`.
+                  description: IANA name. Defaults to the workspace timezone.
                 color:
                   type: string
                   description: Hex without the hash.
@@ -420,6 +428,62 @@ paths:
                   calendars:
                     type: array
                     items: { $ref: '#/components/schemas/Calendar' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      operationId: createWorkspaceCalendar
+      summary: Create a calendar in a workspace
+      tags: [Calendars]
+      description: |
+        Creates an empty calendar that belongs to this workspace, in one call.
+        It works like [Create a calendar](/docs/api-reference/calendars/calendars/createCalendar),
+        but it is checked at the workspace, so a workspace admin can create
+        calendars for their own team without console access. The workspace
+        comes from the path and cannot be set in the body.
+
+        A calendar belongs to exactly one workspace. The caller becomes its
+        owner member. Bind a source and add members to make it useful.
+
+        **Permission:** `calendar:manage` @ `workspace/{workspaceId}`
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          description: |
+            IDs come from
+            [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces).
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                timezone:
+                  type: string
+                  description: IANA name. Defaults to the workspace timezone.
+                color:
+                  type: string
+                  description: Hex without the hash.
+                linkAutoCreateContact:
+                  type: boolean
+                  description: Defaults to true.
+              required: [name]
+      responses:
+        '201':
+          description: Created. `createdFrom` is `workspace`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  calendar: { $ref: '#/components/schemas/Calendar' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/ServerError' }

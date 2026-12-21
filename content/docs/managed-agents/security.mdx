@@ -261,7 +261,9 @@ See [Limits](/docs/managed-agents/limits).
   still call a plugin it has, and plugin calls are not held for approval today.
   Give each one only the access that huma needs.
 - **A secret pasted into a conversation is not protected by any of this.** It is
-  ordinary content from then on.
+  ordinary content from then on. Recognised keys and tokens in a typed message
+  are replaced with `[REDACTED]` before it is stored or reaches the model, but
+  not every secret is recognised, so do not rely on it.
 - **The gateway is part of the agent service, not a separate machine.** The keys
   are kept out of the prompt, the routes and the logs, and out of the
   environment that processes the service launches inherit. They are still in the

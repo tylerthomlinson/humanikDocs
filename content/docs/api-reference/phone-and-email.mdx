@@ -52,6 +52,11 @@ whatever permissions the service account holds.
 
 Buying and releasing sit at **console** scope, because a number is an
 organization asset with a recurring cost and releasing one cannot be undone.
+Reading the whole inventory is console scope too (`console:read`), so a member
+who only works in a workspace sees that workspace's numbers and no others. That
+member reads them, with who holds each one, through
+[List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers),
+which also accepts an API key.
 Allocation sits at **workspace** and **office** scope, because that is where the
 decision belongs.
 
@@ -59,13 +64,13 @@ decision belongs.
 
 | Method | Path | Permission |
 | --- | --- | --- |
-| `GET` | `/twilio/phone-numbers` | `tenant:read` @ `console` |
-| `POST` | `/twilio/phone-numbers/search` | `tenant:read` @ `console` |
+| `GET` | `/twilio/phone-numbers` | `console:read` @ `console` |
+| `POST` | `/twilio/phone-numbers/search` | `console:read` @ `console` |
 | `POST` | `/twilio/phone-numbers/purchase` | `tenant:manage` @ `console` |
-| `GET` | `/twilio/phone-numbers/{phoneNumberSid}` | `tenant:read` @ `console` |
+| `GET` | `/twilio/phone-numbers/{phoneNumberSid}` | `console:read` @ `console` |
 | `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}` | `tenant:manage` @ `console` |
 | `DELETE` | `/twilio/phone-numbers/{phoneNumberSid}` | `tenant:manage` @ `console` |
-| `GET` | `/twilio/pricing/{countryCode}` | `tenant:read` @ `console` |
+| `GET` | `/twilio/pricing/{countryCode}` | `console:read` @ `console` |
 
 Search is a `POST` because it carries many filters. It changes nothing.
 
@@ -93,6 +98,12 @@ A number belongs to exactly one workspace, and allocating it to a second is
 refused. An office can hold several numbers, with one marked primary, and only
 the primary receives inbound. Allocating to an office records the workspace
 allocation at the same time.
+
+A number that no workspace holds yet belongs to the organization. Putting it in
+a workspace, directly or by allocating it to an office, also needs
+`tenant:manage` @ `console`. Without it, `phone:manage` @ workspace (the
+workspace routes) or `office:manage` @ office (the office routes) moves only the
+numbers your workspace already holds.
 
 #### Assigning a number to Nova
 
@@ -131,12 +142,12 @@ asset. The office voice agent is the exception and sits at office scope.
 
 | Method | Path | Permission |
 | --- | --- | --- |
-| `GET` · `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}/voice-config` | `tenant:read` · `tenant:manage` @ `console` |
-| `GET` · `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}/sms-config` | `tenant:read` · `tenant:manage` @ `console` |
+| `GET` · `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}/voice-config` | `console:read` · `tenant:manage` @ `console` |
+| `GET` · `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}/sms-config` | `console:read` · `tenant:manage` @ `console` |
 | `POST` · `DELETE` | `/twilio/phone-numbers/{phoneNumberSid}/voicemail-greeting` | `tenant:manage` @ `console` |
 | `POST` | `/twilio/phone-numbers/{phoneNumberSid}/voicemail-greeting/generate` | `tenant:manage` @ `console` |
-| `GET` | `/twilio/voicemail/voices` | `tenant:read` @ `console` |
-| `GET` | `/twilio/voice/forwarding-users` | `tenant:read` @ `console` |
+| `GET` | `/twilio/voicemail/voices` | `console:read` @ `console` |
+| `GET` | `/twilio/voice/forwarding-users` | `console:read` @ `console` |
 | `GET` · `PATCH` | `/voice-agent/offices/{officeId}` | `office:read` · `office:manage` @ office |
 | `GET` | `/voice-agent/models` | Signed in |
 
@@ -164,7 +175,7 @@ inbound. These report that and fix it when the two disagree.
 
 | Method | Path | Permission |
 | --- | --- | --- |
-| `GET` | `/twilio/phone-numbers/{phoneNumberSid}/routing` | `tenant:read` @ `console` |
+| `GET` | `/twilio/phone-numbers/{phoneNumberSid}/routing` | `console:read` @ `console` |
 | `POST` | `/twilio/offices/{officeId}/phone-numbers/{phoneNumberSid}/primary` | `office:manage` @ office |
 | `DELETE` | `/twilio/phone-numbers/{phoneNumberSid}/orphan-allocations` | `tenant:manage` @ `console` |
 | `DELETE` | `/twilio/phone-numbers/{phoneNumberSid}/inbound-routing` | `tenant:manage` @ `console` |
@@ -216,7 +227,7 @@ because both evaluate `phone:send`.
 | `phone:read` | See numbers |
 | `phone:send` | Send a message from an allocated number |
 | `phone:call` | Mint a browser calling credential; list the humi that can call and have one call someone. On managed agents, also what lets a huma place a call with its own call tool |
-| `phone:manage` | Buy, allocate, deallocate |
+| `phone:manage` | Allocate and deallocate the numbers a workspace holds, and set the number a huma answers on. Buying needs `tenant:manage` |
 
 <Callout>
   The built-in Office Agent role (`office-agent`) holds **`phone:send` and `phone:call`**. A
@@ -238,6 +249,10 @@ because both evaluate `phone:send`.
 
 Unlike phone numbers, these **do** accept an API key. The body identifies the
 assignee as `{ type, id }`.
+
+A member who works in one workspace reads the addresses given to it, with who
+can send from each, through
+[List a workspace's email addresses](/docs/api-reference/workspaces/assets/listWorkspaceEmailAddresses).
 
 Assignment is membership style and many to one: several offices and people can
 share one address. Offices must belong to the workspace that owns the address.

@@ -96,6 +96,15 @@ account, such as plugins you publish for reuse and account-level settings.
 They are managed at console scope, which is the other reason to be careful about
 who holds it.
 
+Phone numbers, email addresses and shared secrets work this way too. The
+organization buys or connects them at console scope, and reading the whole
+inventory needs console access. A member of one workspace sees only what was
+given to that workspace: its numbers and who holds each, its addresses, and the
+names (never the values) of the secrets shared with it. In the app this is the
+workspace's **Assets** page; through the API it is the
+[Assets](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers)
+operations, each checked on the workspace.
+
 When you need to be certain what a particular person can reach, check it rather
 than reasoning it out. The console can evaluate a specific action against a
 specific resource for a specific user, which is faster than deriving it from

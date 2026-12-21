@@ -77,6 +77,18 @@ of the way yours is. Treat a huma as able to read the workspace you put it in, a
 separate workspaces where that matters. See
 [Humi in chats](/docs/humachat/humi-in-chats#what-it-can-reach).
 
+## Keys and tokens are removed from messages
+
+When a message contains something that looks like an API key, a token, a
+password field or a private key, that part is replaced with `[REDACTED]` (a
+private key with `[REDACTED PRIVATE KEY]`) before the message is stored. Everything that reads the message afterwards, including
+search, members, humi and the copies sent out by text message or Telegram, gets
+the redacted text.
+
+It recognises common key formats and fields with secret names, not every
+possible secret, so do not rely on it. To give a huma a credential, add it as a
+[plugin](/docs/plugins) secret instead of typing it into a chat.
+
 ## What you should do
 
 **Add people to a conversation, rather than widening roles.** Membership is what

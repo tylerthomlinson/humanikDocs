@@ -73,7 +73,7 @@ own to use a database through one.
 
 | When | What is checked | If it fails |
 | --- | --- | --- |
-| **On save** | Every Run SQL step, against the person or key saving. They need `datasource:read` on the step's database for a `SELECT`, and `datasource:manage` for an `INSERT` or `UPDATE`. A huma saving also needs the database allocated to it, read-write for a write | Nothing is saved. `403`, naming each step and why |
+| **On save** | Every Run SQL step, against the person or key saving. They need `datasource:read` on the step's database for a `SELECT`, and `datasource:write` for an `INSERT` or `UPDATE` | Nothing is saved. `403`, naming each step and why |
 | **On every run** | The saver's permissions, read again, for that step's database | The step fails, and the run history says why |
 | **Always** | The step does no more than its saver could do when they saved it | A step saved by someone with read access stays read-only |
 
@@ -91,7 +91,7 @@ unfinished workflows, and that step fails when it runs.
 | Situation | Result |
 | --- | --- |
 | You save a workflow with a Run SQL step on a database you cannot use | `403` from [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow), with `success: false`, the step and the reason in `error`, and the steps in `unassignedSqlSteps` |
-| You can read the database, and the step writes | `403`. The step needs `datasource:manage` on that database |
+| You can read the database, and the step writes | `403`. The step needs `datasource:write` on that database |
 | The saver has since lost access to the database | The step fails when it runs. The run history shows the missing permission |
 | The step has no recorded saver | The step fails with a message to open the workflow and save it again |
 

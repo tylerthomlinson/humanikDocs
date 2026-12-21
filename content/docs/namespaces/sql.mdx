@@ -107,7 +107,8 @@ The [TypeScript SDK](/docs/sdks/namespaces) sends every value this way for you.
 ## Read and read-write
 
 Every statement runs at one of two levels. With `datasource:read` you can run a
-`SELECT`. With `datasource:manage` you can also `INSERT` and `UPDATE`. A
+`SELECT`. With `datasource:write` (or `datasource:manage`, which includes it)
+you can also `INSERT` and `UPDATE`. A
 `SELECT` always runs as the namespace's read role, so a query can never change
 a row. The SQL editor in the console is shown to people with
 `datasource:manage`; with `datasource:read`, run a `SELECT` through

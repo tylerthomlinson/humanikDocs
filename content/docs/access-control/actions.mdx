@@ -3,8 +3,8 @@ title: Actions
 description: Every permission the platform checks, and what each one allows.
 ---
 
-Every gated operation is checked by the Humanik IAM layer against one action
-at one resource. This is the full list of actions.
+Every gated operation checks one action at one resource. This is the full
+list.
 
 You need it when writing a custom role. For built-in roles, which cover most
 cases, see [Roles and policies](/docs/access-control/roles).
@@ -60,7 +60,7 @@ granted at the workspace above it to cover every office in it.
 | `cloud:manage` | Create, deploy, configure and rotate services across the account. | `console` |
 
 <Accordions>
-<Accordion title="Endpoints that need `cloud:read` (19)">
+<Accordion title="Endpoints that need `cloud:read` (23)">
 - [Get a cron](/docs/api-reference/cloud/crons/getCloudCron)
 - [Get cron list preferences](/docs/api-reference/cloud/crons/getCloudCronPreferences)
 - [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment)
@@ -68,42 +68,51 @@ granted at the workspace above it to cover every office in it.
 - [Get a secret](/docs/api-reference/cloud/secrets/getCloudSecret)
 - [Read a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField)
 - [Get a service](/docs/api-reference/cloud/services/getCloudService)
+- [Get auto deploy status](/docs/api-reference/cloud/services/getCloudServiceAutoDeploy)
 - [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs)
 - [Get the office on a service](/docs/api-reference/cloud/services/getCloudServiceOffice)
 - [Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions)
+- [Get a service's state](/docs/api-reference/cloud/services/getCloudServiceState)
 - [List API keys](/docs/api-reference/cloud/api-keys/listCloudApiKeys)
+- [List a cron's runs](/docs/api-reference/cloud/crons/listCloudCronJobRuns)
 - [List crons](/docs/api-reference/cloud/crons/listCloudCrons)
 - [List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments)
 - [List projects](/docs/api-reference/cloud/projects/listCloudProjects)
 - [List secret fields](/docs/api-reference/cloud/secrets/listCloudSecretFields)
 - [List secrets](/docs/api-reference/cloud/secrets/listCloudSecrets)
 - [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances)
+- [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns)
 - [List command jobs](/docs/api-reference/cloud/services/listCloudServiceRunnerJobs)
 - [List services](/docs/api-reference/cloud/services/listCloudServices)
 </Accordion>
-<Accordion title="Endpoints that need `cloud:manage` (28)">
+<Accordion title="Endpoints that need `cloud:manage` (33)">
 - [Add a secret field](/docs/api-reference/cloud/secrets/addCloudSecretField)
+- [Cancel a deployment](/docs/api-reference/cloud/deployments/cancelCloudDeployment)
 - [Create and deploy a service](/docs/api-reference/cloud/services/createAndDeployCloudService)
 - [Create a cron](/docs/api-reference/cloud/crons/createCloudCron)
 - [Create a project](/docs/api-reference/cloud/projects/createCloudProject)
 - [Create a secret](/docs/api-reference/cloud/secrets/createCloudSecret)
 - [Create a service](/docs/api-reference/cloud/services/createCloudService)
+- [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun)
 - [Delete a cron](/docs/api-reference/cloud/crons/deleteCloudCron)
 - [Delete a cron and its office copy](/docs/api-reference/cloud/crons/deleteCloudCronSource)
+- [Delete a project](/docs/api-reference/cloud/projects/deleteCloudProject)
 - [Delete a secret](/docs/api-reference/cloud/secrets/deleteCloudSecret)
 - [Delete a secret field](/docs/api-reference/cloud/secrets/deleteCloudSecretField)
 - [Delete a service](/docs/api-reference/cloud/services/deleteCloudService)
 - [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService)
+- [Detect a repository's commands](/docs/api-reference/cloud/services/detectCloudService)
 - [Read a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField)
 - [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService)
+- [Add the auto deploy webhook again](/docs/api-reference/cloud/services/retryCloudServiceAutoDeploy)
 - [Revoke an API key](/docs/api-reference/cloud/api-keys/revokeCloudApiKey)
 - [Rotate the key](/docs/api-reference/cloud/api-keys/rotateCloudApiKey)
+- [Turn a cron on or off](/docs/api-reference/cloud/crons/setCloudCronEnabled)
+- [Save several secret fields](/docs/api-reference/cloud/secrets/setCloudSecretFields)
 - [Start a service](/docs/api-reference/cloud/services/startCloudService)
 - [Stop a service](/docs/api-reference/cloud/services/stopCloudService)
-- [Turn a cron on or off](/docs/api-reference/cloud/crons/setCloudCronEnabled)
 - [Copy an account-wide secret to a service](/docs/api-reference/cloud/secrets/transferCloudSecret)
 - [Run a cron now](/docs/api-reference/cloud/crons/triggerCloudCron)
-- [Save several secret fields](/docs/api-reference/cloud/secrets/setCloudSecretFields)
 - [Update a cron](/docs/api-reference/cloud/crons/updateCloudCron)
 - [Save cron list preferences](/docs/api-reference/cloud/crons/updateCloudCronPreferences)
 - [Update a project](/docs/api-reference/cloud/projects/updateCloudProject)
@@ -148,12 +157,13 @@ granted at the workspace above it to cover every office in it.
 | `workspace:manage` | Rename, duplicate or delete a workspace, and set its spending limits. Creating one, including a copy, is checked at the console. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `workspace:read` (7)">
+<Accordion title="Endpoints that need `workspace:read` (8)">
 - [Get a workspace](/docs/api-reference/workspaces/workspaces/getWorkspace)
 - [Get a budget](/docs/api-reference/workspaces/budgets/getWorkspaceBudget)
 - [Get a workspace duplication report](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplication)
 - [Get current spend](/docs/api-reference/workspaces/budgets/getWorkspaceSpend)
 - [Get the timezone](/docs/api-reference/workspaces/workspaces/getWorkspaceTimeConfig)
+- [List the workspace's models and machines](/docs/api-reference/humi/workplaces/listInferenceSources)
 - [List budgets](/docs/api-reference/workspaces/budgets/listWorkspaceBudgets)
 - [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces)
 </Accordion>
@@ -177,11 +187,11 @@ granted at the workspace above it to cover every office in it.
 | Action | Allows | Usually written at |
 | --- | --- | --- |
 | `office:read` | See an office and its configuration. | `office` |
-| `office:use` | Operate an office: send it prompts, drive its chats, and start or stop its machine. Distinct from administering it. A direct message with a [huma](/docs/humi) is checked with `huma:use` instead (see [Huma](#huma)). | `office` |
+| `office:use` | Operate an office: send it prompts, drive its chats, and start or stop its machine. Distinct from administering it. | `office` |
 | `office:manage` | Administer an office: its integrations, scheduled work, configuration, and the office itself. | `office` |
 
 <Accordions>
-<Accordion title="Endpoints that need `office:read` (22)">
+<Accordion title="Endpoints that need `office:read` (23)">
 - [Mark plugin failures as reviewed](/docs/api-reference/offices/plugins/dismissOfficeIntegrationFailures)
 - [Get an office](/docs/api-reference/offices/offices/getOffice)
 - [Get an allocated app](/docs/api-reference/offices/allocations/getOfficeApp)
@@ -203,20 +213,27 @@ granted at the workspace above it to cover every office in it.
 - [Find offices using a namespace](/docs/api-reference/offices/allocations/listOfficesByNamespace)
 - [List skills](/docs/api-reference/offices/skills/listOfficeSkills)
 - [List allocated websites](/docs/api-reference/offices/allocations/listOfficeWebsites)
+- [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
 - [Read a field value](/docs/api-reference/offices/environment-secrets/readOfficeSecretField)
 </Accordion>
-<Accordion title="Endpoints that need `office:use` (3)">
+<Accordion title="Endpoints that need `office:use` (8)">
+- [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
+- [Clear an office's machine error](/docs/api-reference/offices/machine/clearOfficeMachineError)
+- [Clear an office's failed run](/docs/api-reference/offices/machine/clearOfficeRunError)
+- [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
 - [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine)
+- [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma)
 - [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine)
 - [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine)
 </Accordion>
-<Accordion title="Endpoints that need `office:manage` (37)">
+<Accordion title="Endpoints that need `office:manage` (40)">
 - [Add a secret reference](/docs/api-reference/offices/plugins/addOfficeIntegrationSecretRef)
 - [Allocate an app](/docs/api-reference/offices/allocations/allocateOfficeApp)
 - [Allocate a namespace](/docs/api-reference/offices/allocations/allocateOfficeNamespace)
 - [Allocate a website](/docs/api-reference/offices/allocations/allocateOfficeWebsite)
 - [Allocate a website with its plugins](/docs/api-reference/offices/allocations/allocateOfficeWebsiteWithIntegrations)
-- [Create a plugin](/docs/api-reference/offices/plugins/createOfficeIntegration)
+- [Place a huma on an office](/docs/api-reference/humi/placing-and-running/assignHumaToOffice)
+- [Create a huma on an office](/docs/api-reference/humi/humi/createHumaInOffice)
 - [Create a plugin from a template](/docs/api-reference/offices/plugins/createOfficeIntegrationFromTemplate)
 - [Create a protocol](/docs/api-reference/offices/protocols/createOfficeProtocol)
 - [Create a skill](/docs/api-reference/offices/skills/createOfficeSkill)
@@ -224,6 +241,7 @@ granted at the workspace above it to cover every office in it.
 - [Deallocate an app](/docs/api-reference/offices/allocations/deallocateOfficeApp)
 - [Deallocate a namespace](/docs/api-reference/offices/allocations/deallocateOfficeNamespace)
 - [Deallocate a website](/docs/api-reference/offices/allocations/deallocateOfficeWebsite)
+- [Delete a huma](/docs/api-reference/humi/humi/deleteHuma)
 - [Delete an office](/docs/api-reference/offices/offices/deleteOffice)
 - [Delete the office API key](/docs/api-reference/offices/identity/deleteOfficeApiKey)
 - [Delete a plugin](/docs/api-reference/offices/plugins/deleteOfficeIntegration)
@@ -240,6 +258,7 @@ granted at the workspace above it to cover every office in it.
 - [Report a plugin call](/docs/api-reference/offices/plugins/reportOfficeIntegrationExecution)
 - [Resume an office copy](/docs/api-reference/offices/offices/resumeOfficeDuplication)
 - [Revoke the office API key](/docs/api-reference/offices/identity/revokeOfficeApiKey)
+- [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn)
 - [Sync a plugin from its template](/docs/api-reference/offices/plugins/syncOfficeIntegrationFromTemplate)
 - [Sync the plugin's skill](/docs/api-reference/offices/plugins/syncOfficeIntegrationSkill)
 - [Update an office](/docs/api-reference/offices/offices/updateOffice)
@@ -272,49 +291,116 @@ granted at the workspace above it to cover every office in it.
 
 ## Huma
 
-A [huma](/docs/humi) is one AI agent in a workspace. Its actions are checked at
-`workspace/{id}/huma/{humaId}`, a child of the workspace, so a grant on the workspace covers
-every huma in it. The four actions are split so that seeing a huma, reading what it carries,
-talking to it and changing it can be given apart.
-
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `huma:read` | See a huma in the directory: its name, title, description, avatar, status and where it runs. | `huma` |
-| `huma:inspect` | See what a huma carries: its soul, operating text, memory, settings and plugins. Never secret values. | `huma` |
-| `huma:use` | Chat with a huma and start its sessions. This is the check for a direct message with a huma in [HumaChat](/docs/humachat), for running it from its page, for [talking with it out loud](/docs/humi/talk-in-the-app), and for starting a [tool session](/docs/managed-agents/tool-sessions) on it. With `phone:call`, it also lets you [have the huma call someone](/docs/phone/huma-calls). | `huma` |
-| `huma:manage` | Change a huma: its identity, documents, settings (including what it [thinks with](/docs/humi/thinks-with) and its [voice](/docs/humi/voice)), skills, plugins, what it is allocated and where it runs. | `huma` |
-
-A huma's own service account can read itself (`huma:read` and `huma:inspect`) without a grant.
-It never manages, uses or changes itself that way. See
-[Roles and policies](/docs/access-control/roles#humi-and-the-office-agent-role).
+| `huma:read` | See an AI agent (huma) in the directory: its name, title, description, avatar, status and where it runs. | `huma` |
+| `huma:inspect` | See what an AI agent (huma) carries: its soul, operating text, memory, settings and plugins. Never secret values. | `huma` |
+| `huma:use` | Chat with an AI agent (huma) and start its sessions, talk to it out loud in the app, and start a tool session on it. | `huma` |
+| `huma:manage` | Change an AI agent (huma): its identity, documents, settings, skills, plugins, what it is allocated and where it runs. | `huma` |
 
 <Accordions>
-<Accordion title="Endpoints that need `huma:use` (9)">
+<Accordion title="Endpoints that need `huma:read` (4)">
+- [Get a huma](/docs/api-reference/humi/humi/getHuma)
+- [Get where a huma runs](/docs/api-reference/humi/placing-and-running/getHumaRunsOn)
+- [List humi](/docs/api-reference/humi/humi/listHumas)
+- [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
+</Accordion>
+<Accordion title="Endpoints that need `huma:inspect` (24)">
+- [Get a huma](/docs/api-reference/humi/humi/getHuma)
+- [Get a huma's settings](/docs/api-reference/humi/settings/getHumaConfig)
+- [Get a huma's details](/docs/api-reference/humi/humi/getHumaDetail)
+- [Get a draft](/docs/api-reference/humi/skills-and-drafts/getHumaDraft)
+- [Get a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/getHumaFile)
+- [Get one version of a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/getHumaFileVersion)
+- [Get a memory file](/docs/api-reference/humi/documents-and-memory/getHumaMemoryFile)
+- [Get a plugin](/docs/api-reference/humi/plugins/getHumaPlugin)
+- [Get a protocol](/docs/api-reference/humi/protocols/getHumaProtocol)
+- [Get a skill](/docs/api-reference/humi/skills-and-drafts/getHumaSkill)
+- [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice)
+- [List a huma's allocations](/docs/api-reference/humi/allocations/listHumaAllocations)
+- [List change notices](/docs/api-reference/humi/change-notices/listHumaChanges)
+- [List a huma's drafts](/docs/api-reference/humi/skills-and-drafts/listHumaDrafts)
+- [List versions of a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/listHumaFileVersions)
+- [List a huma's memory files](/docs/api-reference/humi/documents-and-memory/listHumaMemory)
+- [List a huma's native skills](/docs/api-reference/humi/settings/listHumaNativeSkills)
+- [List phone tool choices](/docs/api-reference/humi/voice/listHumaPhoneTools)
+- [List a huma's plugins](/docs/api-reference/humi/plugins/listHumaPlugins)
+- [List a plugin's secret refs](/docs/api-reference/humi/plugins/listHumaPluginSecretRefs)
+- [List a huma's protocols](/docs/api-reference/humi/protocols/listHumaProtocols)
+- [List a huma's skills](/docs/api-reference/humi/skills-and-drafts/listHumaSkills)
+- [List speaking models](/docs/api-reference/humi/voice/listHumaSpeakingModels)
+- [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers)
+</Accordion>
+<Accordion title="Endpoints that need `huma:use` (12)">
+- [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
 - [Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall)
 - [End a tool session](/docs/api-reference/humi/tool-sessions/endHumaToolSession)
 - [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall)
+- [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts)
 - [List humi that can call now](/docs/api-reference/humi/phone-calls/listHumaCallers)
 - [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations)
 - [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall)
+- [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma)
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
+</Accordion>
+<Accordion title="Endpoints that need `huma:manage` (31)">
+- [Link a secret to a plugin](/docs/api-reference/humi/plugins/addHumaPluginSecretRef)
+- [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges)
+- [Archive a huma](/docs/api-reference/humi/humi/archiveHuma)
+- [Give a huma a database or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation)
+- [Place a huma on an office](/docs/api-reference/humi/placing-and-running/assignHumaToOffice)
+- [Create a huma](/docs/api-reference/humi/humi/createHuma)
+- [Create a huma on an office](/docs/api-reference/humi/humi/createHumaInOffice)
+- [Create a protocol](/docs/api-reference/humi/protocols/createHumaProtocol)
+- [Delete a huma](/docs/api-reference/humi/humi/deleteHuma)
+- [Delete a draft](/docs/api-reference/humi/skills-and-drafts/deleteHumaDraft)
+- [Delete a memory file](/docs/api-reference/humi/documents-and-memory/deleteHumaMemoryFile)
+- [Remove a plugin](/docs/api-reference/humi/plugins/deleteHumaPlugin)
+- [Delete a protocol](/docs/api-reference/humi/protocols/deleteHumaProtocol)
+- [Turn a skill off](/docs/api-reference/humi/skills-and-drafts/disableHumaSkill)
+- [Turn a skill on](/docs/api-reference/humi/skills-and-drafts/enableHumaSkill)
+- [Install a plugin from the library](/docs/api-reference/humi/plugins/installHumaPlugin)
+- [Promote a draft](/docs/api-reference/humi/skills-and-drafts/promoteHumaDraft)
+- [Unlink a secret from a plugin](/docs/api-reference/humi/plugins/removeHumaPluginSecretRef)
+- [Restore an old version of a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/restoreHumaFileVersion)
+- [Save a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/saveHumaFile)
+- [Save a memory file](/docs/api-reference/humi/documents-and-memory/saveHumaMemoryFile)
+- [Turn a native skill on or off](/docs/api-reference/humi/settings/setHumaNativeSkill)
+- [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn)
+- [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
+- [Refresh a plugin from the library](/docs/api-reference/humi/plugins/syncHumaPluginFromLibrary)
+- [Take a database or calendar away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation)
+- [Change a huma's name and identity](/docs/api-reference/humi/humi/updateHuma)
+- [Change a huma's settings](/docs/api-reference/humi/settings/updateHumaConfig)
+- [Change a plugin](/docs/api-reference/humi/plugins/updateHumaPlugin)
+- [Change a protocol](/docs/api-reference/humi/protocols/updateHumaProtocol)
+- [Change voice settings](/docs/api-reference/humi/voice/updateHumaVoice)
 </Accordion>
 </Accordions>
 
 ## Vault
 
-Each huma has its own vault for the secrets its plugins use. The vault is checked at
-`workspace/{id}/huma/{humaId}/vault`, a child of the huma, so a grant on the workspace or on
-the huma covers it. You never name a vault id yourself: HumanikOS finds the huma's vault for
-you.
-
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `vault:list` | See the names of a huma's own secrets and which plugins use them. Never their values. | `huma` |
-| `vault:write` | Set, change and delete a huma's own secrets. Values are written, never shown back. | `huma` |
-| `vault:reveal` | Show a stored value of a huma's own secret in the console. Every reveal is recorded with who and when. | `huma` |
-| `vault:use` | Use a huma's own secrets while it runs. Only for the huma's own service identities, never for people, even when a policy would allow it. | `huma` |
+| `vault:list` | See the names of an AI agent’s (huma’s) own secrets and which plugins use them. Never their values. | `huma` |
+| `vault:write` | Set, change and delete an AI agent’s (huma’s) own secrets. Values are written, never shown back. | `huma` |
+| `vault:reveal` | Show a stored value of an AI agent’s (huma’s) own secret. Every reveal is recorded with who and when. | `huma` |
+| `vault:use` | Use an AI agent’s (huma’s) own secrets while it runs. Only for the agent’s own service identities, never for people. | `huma` |
+
+<Accordions>
+<Accordion title="Endpoints that need `vault:list` (2)">
+- [List the vault's secret names](/docs/api-reference/humi/vault/getHumaVault)
+- [List shared account secrets](/docs/api-reference/humi/vault/listHumaSharedAccountSecrets)
+</Accordion>
+<Accordion title="Endpoints that need `vault:write` (4)">
+- [Delete a huma](/docs/api-reference/humi/humi/deleteHuma)
+- [Delete a secret field](/docs/api-reference/humi/vault/deleteHumaVaultField)
+- [Delete a secret group](/docs/api-reference/humi/vault/deleteHumaVaultSecret)
+- [Write a secret field](/docs/api-reference/humi/vault/writeHumaVaultField)
+</Accordion>
+</Accordions>
 
 ## Groupchat
 
@@ -322,24 +408,32 @@ you.
 | --- | --- | --- |
 | `groupchat:read` | Read conversations you are a member of. | `workspace` |
 | `groupchat:send` | Send messages in conversations you are a member of. | `workspace` |
-| `groupchat:create-pm` | Open a one to one message with a named person, without full chat administration. This is what lets a huma start a direct message with someone rather than only reply in one. | `workspace` |
+| `groupchat:create-pm` | Open a one to one message with a named person, without full chat administration. This is what lets an AI employee start a direct message with someone rather than only reply in one. | `workspace` |
 | `groupchat:manage` | Create, rename and delete conversations, and change who is in them. | `workspace` |
 | `groupchat:read:all` | Read any conversation in the workspace, including ones you are not in. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `groupchat:read` (6)">
+<Accordion title="Endpoints that need `groupchat:read` (7)">
 - [Download files as a zip](/docs/api-reference/humachat/messages/downloadAttachmentsZip)
 - [Read a file as text](/docs/api-reference/humachat/messages/getAttachmentText)
 - [Get a conversation](/docs/api-reference/humachat/conversations/getConversation)
+- [Get a chat](/docs/api-reference/humachat/chats/getThread)
 - [List messages](/docs/api-reference/humachat/messages/listMessages)
 - [List chats](/docs/api-reference/humachat/chats/listThreads)
 - [Set your current chat](/docs/api-reference/humachat/chats/setCurrentThread)
 </Accordion>
-<Accordion title="Endpoints that need `groupchat:send` (4)">
+<Accordion title="Endpoints that need `groupchat:send` (7)">
+- [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
 - [Start a new chat](/docs/api-reference/humachat/chats/createThread)
 - [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts)
+- [Take a message off the queue](/docs/api-reference/humachat/chats/removeQueuedMessage)
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
+- [Rename or archive a chat](/docs/api-reference/humachat/chats/updateThread)
+</Accordion>
+<Accordion title="Endpoints that need `groupchat:manage` (2)">
+- [Delete a chat](/docs/api-reference/humachat/chats/deleteThread)
+- [Take a message off the queue](/docs/api-reference/humachat/chats/removeQueuedMessage)
 </Accordion>
 </Accordions>
 
@@ -353,8 +447,12 @@ you.
 | `phone:manage` | Allocate and deallocate phone numbers to a workspace, and pick the number a huma answers calls on. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `phone:send` (1)">
+<Accordion title="Endpoints that need `phone:send` (5)">
+- [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
+- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
+- [Send a new link](/docs/api-reference/signing/signers/resendToSigner)
 - [Send an SMS to a contact](/docs/api-reference/crm/messaging/sendContactMessage)
+- [Send a draft](/docs/api-reference/signing/documents/sendSigningRequest)
 </Accordion>
 <Accordion title="Endpoints that need `phone:call` (4)">
 - [Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall)
@@ -362,7 +460,8 @@ you.
 - [List humi that can call now](/docs/api-reference/humi/phone-calls/listHumaCallers)
 - [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall)
 </Accordion>
-<Accordion title="Endpoints that need `phone:manage` (1)">
+<Accordion title="Endpoints that need `phone:manage` (2)">
+- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
 - [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
 </Accordion>
 </Accordions>
@@ -375,7 +474,7 @@ you.
 | `email:send` | Send from any address the account holds. | `workspace` |
 | `email:manage` | Administer domains and address assignment. | `console` |
 | `email:me:read` | Read email sent to addresses assigned to you. | `workspace` |
-| `email:me:use` | Send only from addresses assigned to you. This is what makes a huma a self-scoped sender rather than a broad one. | `workspace` |
+| `email:me:use` | Send only from addresses assigned to you. This is what makes an AI employee a self-scoped sender rather than a broad one. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `email:read` (4)">
@@ -384,19 +483,30 @@ you.
 - [List email templates](/docs/api-reference/crm/email-templates/listEmailTemplates)
 - [Render a template](/docs/api-reference/crm/email-templates/previewEmailTemplate)
 </Accordion>
-<Accordion title="Endpoints that need `email:send` (2)">
+<Accordion title="Endpoints that need `email:send` (6)">
+- [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [Get composer defaults](/docs/api-reference/crm/messaging/getContactEmailContext)
+- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
+- [Send a new link](/docs/api-reference/signing/signers/resendToSigner)
 - [Send an email to a contact](/docs/api-reference/crm/messaging/sendContactEmail)
+- [Send a draft](/docs/api-reference/signing/documents/sendSigningRequest)
+</Accordion>
+<Accordion title="Endpoints that need `email:manage` (1)">
+- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
 </Accordion>
 <Accordion title="Endpoints that need `email:me:read` (1)">
 - [Get composer defaults](/docs/api-reference/crm/messaging/getContactEmailContext)
 </Accordion>
-<Accordion title="Endpoints that need `email:me:use` (5)">
+<Accordion title="Endpoints that need `email:me:use` (9)">
+- [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [Get composer defaults](/docs/api-reference/crm/messaging/getContactEmailContext)
 - [Get an email template](/docs/api-reference/crm/email-templates/getEmailTemplate)
 - [List email templates](/docs/api-reference/crm/email-templates/listEmailTemplates)
+- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
 - [Render a template](/docs/api-reference/crm/email-templates/previewEmailTemplate)
+- [Send a new link](/docs/api-reference/signing/signers/resendToSigner)
 - [Send an email to a contact](/docs/api-reference/crm/messaging/sendContactEmail)
+- [Send a draft](/docs/api-reference/signing/documents/sendSigningRequest)
 </Accordion>
 </Accordions>
 
@@ -409,13 +519,15 @@ you.
 | `contact:manage` | Create, update, archive, import and delete contacts, and curate the tag registry. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `contact:read` (14)">
+<Accordion title="Endpoints that need `contact:read` (16)">
 - [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Find a contact by phone](/docs/api-reference/crm/contacts/findContactByPhone)
 - [Get a contact](/docs/api-reference/crm/contacts/getContact)
+- [Get an activity entry](/docs/api-reference/crm/activity/getContactActivity)
 - [Get many contacts by id](/docs/api-reference/crm/contacts/getContactsByIds)
 - [Get a custom field definition](/docs/api-reference/crm/custom-fields/getCustomField)
+- [List activity](/docs/api-reference/crm/activity/listContactActivities)
 - [List notes](/docs/api-reference/crm/notes/listContactNotes)
 - [List a contact's workflow runs](/docs/api-reference/crm/contacts/listContactRuns)
 - [List contacts](/docs/api-reference/crm/contacts/listContacts)
@@ -429,20 +541,23 @@ you.
 - [Tag a contact](/docs/api-reference/crm/tags/addContactTag)
 - [Untag a contact](/docs/api-reference/crm/tags/removeContactTag)
 </Accordion>
-<Accordion title="Endpoints that need `contact:manage` (13)">
+<Accordion title="Endpoints that need `contact:manage` (16)">
 - [Tag a contact](/docs/api-reference/crm/tags/addContactTag)
 - [Archive a contact](/docs/api-reference/crm/contacts/archiveContact)
 - [Create a contact](/docs/api-reference/crm/contacts/createContact)
+- [Add an activity entry](/docs/api-reference/crm/activity/createContactActivity)
 - [Add a note](/docs/api-reference/crm/notes/createContactNote)
 - [Create a custom field definition](/docs/api-reference/crm/custom-fields/createCustomField)
 - [Add a tag to the registry](/docs/api-reference/crm/tags/createTag)
 - [Delete a contact](/docs/api-reference/crm/contacts/deleteContact)
+- [Delete an activity entry](/docs/api-reference/crm/activity/deleteContactActivity)
 - [Delete a note](/docs/api-reference/crm/notes/deleteContactNote)
 - [Remove a tag from the registry](/docs/api-reference/crm/tags/deleteTag)
 - [Import contacts](/docs/api-reference/crm/contacts/importContacts)
 - [Mark a conversation read](/docs/api-reference/crm/contacts/markContactRead)
 - [Untag a contact](/docs/api-reference/crm/tags/removeContactTag)
 - [Update a contact](/docs/api-reference/crm/contacts/updateContact)
+- [Edit an activity entry](/docs/api-reference/crm/activity/updateContactActivity)
 </Accordion>
 </Accordions>
 
@@ -522,11 +637,12 @@ you.
 - [Read an account secret field](/docs/api-reference/cloud/account-secrets/readAccountSecretField)
 - [Read a field value](/docs/api-reference/offices/environment-secrets/readOfficeSecretField)
 </Accordion>
-<Accordion title="Endpoints that need `secrets:write` (8)">
+<Accordion title="Endpoints that need `secrets:write` (9)">
 - [Add an account secret field](/docs/api-reference/cloud/account-secrets/addAccountSecretField)
 - [Add a field](/docs/api-reference/offices/environment-secrets/addOfficeSecretField)
 - [Create an account secret](/docs/api-reference/cloud/account-secrets/createAccountSecret)
 - [Create a secret group](/docs/api-reference/offices/environment-secrets/createOfficeSecret)
+- [Delete an account secret field](/docs/api-reference/cloud/account-secrets/deleteAccountSecretField)
 - [Delete a secret group](/docs/api-reference/offices/environment-secrets/deleteOfficeSecret)
 - [Delete a field](/docs/api-reference/offices/environment-secrets/deleteOfficeSecretField)
 - [Update an account secret field](/docs/api-reference/cloud/account-secrets/updateAccountSecretField)
@@ -551,42 +667,109 @@ you.
 | Action | Allows | Usually written at |
 | --- | --- | --- |
 | `datasource:read` | Read a data namespace and what is in it, including running a SQL `SELECT` on it. | `workspace` |
-| `datasource:manage` | Create and change data namespaces, sources and subscriptions, and run SQL that writes (`INSERT`, `UPDATE`). | `workspace` |
+| `datasource:write` | Write data in a namespace: insert, update and delete rows, run SQL that writes (`INSERT`, `UPDATE`), and add, change, move and delete files and folders in an existing bucket. Does not create tables, sources or buckets. | `workspace` |
+| `datasource:manage` | Build and change a namespace's structure: namespaces, tables, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `datasource:read` (14)">
+<Accordion title="Endpoints that need `datasource:read` (43)">
 - [Allocate a namespace](/docs/api-reference/offices/allocations/allocateOfficeNamespace)
 - [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
+- [Find duplicate rows](/docs/api-reference/namespaces/duplicates/findDuplicates)
 - [Get a bucket](/docs/api-reference/buckets/buckets/getBucket)
+- [Get a key mapping](/docs/api-reference/namespaces/key-mapping/getKeyMapping)
 - [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace)
 - [Get a file](/docs/api-reference/buckets/files/getObject)
+- [Get an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/getPromptSubscription)
+- [Get an AI subscription history entry](/docs/api-reference/namespaces/ai-subscription-history/getPromptSubscriptionHistoryRecord)
+- [Get a source](/docs/api-reference/namespaces/sources/getSource)
+- [Get a live payload](/docs/api-reference/namespaces/payloads/getSourcePayload)
+- [Get an example payload](/docs/api-reference/namespaces/ingestion/getSourceSamplePayload)
+- [Get a test payload](/docs/api-reference/namespaces/payloads/getSourceTestPayload)
+- [Get a transform](/docs/api-reference/namespaces/transform/getSourceTransform)
+- [Get an upload](/docs/api-reference/namespaces/imports/getSourceUpload)
+- [Read an upload's rows](/docs/api-reference/namespaces/imports/getSourceUploadData)
+- [Get a table's columns](/docs/api-reference/namespaces/tables/getTableSchema)
+- [Get an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/getWorkspacePromptSubscription)
+- [Get an AI subscription history entry in a workspace](/docs/api-reference/namespaces/ai-subscription-history/getWorkspacePromptSubscriptionHistoryRecord)
+- [List every AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listAllWorkspacePromptSubscriptions)
 - [List buckets](/docs/api-reference/buckets/buckets/listBuckets)
 - [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces)
 - [List files](/docs/api-reference/buckets/files/listObjects)
 - [List a file's versions](/docs/api-reference/buckets/editing/listObjectVersions)
+- [List AI subscription history in a namespace](/docs/api-reference/namespaces/ai-subscription-history/listPromptSubscriptionHistory)
+- [List AI subscriptions in a namespace](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions)
+- [List rows](/docs/api-reference/namespaces/rows/listRows)
+- [List live payloads](/docs/api-reference/namespaces/payloads/listSourcePayloads)
+- [List stored payloads](/docs/api-reference/namespaces/payloads/listSourceRawSamples)
+- [List sources](/docs/api-reference/namespaces/sources/listSources)
+- [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads)
+- [List uploads](/docs/api-reference/namespaces/imports/listSourceUploads)
+- [List tables](/docs/api-reference/namespaces/tables/listTables)
+- [List AI subscription history in a workspace](/docs/api-reference/namespaces/ai-subscription-history/listWorkspacePromptSubscriptionHistory)
+- [List AI subscriptions in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listWorkspacePromptSubscriptions)
 - [Resolve a path](/docs/api-reference/buckets/paths/resolveObject)
+- [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql)
 - [Search files](/docs/api-reference/buckets/search/searchObjects)
+- [Search rows](/docs/api-reference/namespaces/search/searchRecords)
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
+- [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow)
 - [View a text file](/docs/api-reference/buckets/editing/viewTextObject)
 </Accordion>
-<Accordion title="Endpoints that need `datasource:manage` (16)">
+<Accordion title="Endpoints that need `datasource:write` (20)">
 - [Complete a direct upload](/docs/api-reference/buckets/files/completeDirectUpload)
-- [Create a bucket](/docs/api-reference/buckets/buckets/createBucket)
 - [Create a folder](/docs/api-reference/buckets/folders/createFolder)
-- [Create a namespace](/docs/api-reference/namespaces/namespaces/createNamespace)
-- [Delete a bucket](/docs/api-reference/buckets/buckets/deleteBucket)
-- [Delete a namespace](/docs/api-reference/namespaces/namespaces/deleteNamespace)
 - [Delete a file](/docs/api-reference/buckets/files/deleteObject)
+- [Delete a row](/docs/api-reference/namespaces/rows/deleteRow)
+- [Delete rows that match a filter](/docs/api-reference/namespaces/rows/deleteRows)
 - [Edit a text file](/docs/api-reference/buckets/editing/editTextObject)
+- [Run a SQL statement](/docs/api-reference/namespaces/sql/executeSql)
+- [Insert a row](/docs/api-reference/namespaces/rows/insertRow)
+- [Insert many rows](/docs/api-reference/namespaces/rows/insertRows)
 - [Move or rename a file](/docs/api-reference/buckets/paths/moveObject)
 - [Replace a file's contents](/docs/api-reference/buckets/editing/replaceObjectContent)
+- [Remove duplicate rows](/docs/api-reference/namespaces/duplicates/resolveDuplicates)
 - [Restore an earlier version](/docs/api-reference/buckets/editing/restoreObjectVersion)
+- [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql)
 - [Start a direct upload](/docs/api-reference/buckets/files/startDirectUpload)
-- [Update a bucket](/docs/api-reference/buckets/buckets/updateBucket)
-- [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace)
+- [Update a row](/docs/api-reference/namespaces/rows/updateRow)
+- [Update rows that match a filter](/docs/api-reference/namespaces/rows/updateRows)
+- [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow)
 - [Upload a file](/docs/api-reference/buckets/files/uploadObject)
 - [Write a text file](/docs/api-reference/buckets/editing/writeTextObject)
+</Accordion>
+<Accordion title="Endpoints that need `datasource:manage` (31)">
+- [Clear a key mapping](/docs/api-reference/namespaces/key-mapping/clearKeyMapping)
+- [Create a bucket](/docs/api-reference/buckets/buckets/createBucket)
+- [Create a namespace](/docs/api-reference/namespaces/namespaces/createNamespace)
+- [Create an AI subscription in a namespace](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription)
+- [Create a source](/docs/api-reference/namespaces/sources/createSource)
+- [Upload a CSV file](/docs/api-reference/namespaces/imports/createSourceUpload)
+- [Create a table](/docs/api-reference/namespaces/tables/createTable)
+- [Create an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/createWorkspacePromptSubscription)
+- [Delete a bucket](/docs/api-reference/buckets/buckets/deleteBucket)
+- [Delete a namespace](/docs/api-reference/namespaces/namespaces/deleteNamespace)
+- [Delete an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/deletePromptSubscription)
+- [Delete a source](/docs/api-reference/namespaces/sources/deleteSource)
+- [Delete a live payload](/docs/api-reference/namespaces/payloads/deleteSourcePayload)
+- [Delete a test payload](/docs/api-reference/namespaces/payloads/deleteSourceTestPayload)
+- [Remove a transform](/docs/api-reference/namespaces/transform/deleteSourceTransform)
+- [Delete an upload](/docs/api-reference/namespaces/imports/deleteSourceUpload)
+- [Delete an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/deleteWorkspacePromptSubscription)
+- [Drop a table](/docs/api-reference/namespaces/tables/dropTable)
+- [Import mapped records](/docs/api-reference/namespaces/imports/importSourceRecords)
+- [Import rows through a source](/docs/api-reference/namespaces/imports/importSourceRows)
+- [Import an upload](/docs/api-reference/namespaces/imports/importSourceUpload)
+- [Save a key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping)
+- [Save a transform](/docs/api-reference/namespaces/transform/saveSourceTransform)
+- [Test an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/testPromptSubscription)
+- [Test a transform](/docs/api-reference/namespaces/transform/testSourceTransform)
+- [Test an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/testWorkspacePromptSubscription)
+- [Update a bucket](/docs/api-reference/buckets/buckets/updateBucket)
+- [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace)
+- [Update an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/updatePromptSubscription)
+- [Rename a source](/docs/api-reference/namespaces/sources/updateSource)
+- [Update an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/updateWorkspacePromptSubscription)
 </Accordion>
 </Accordions>
 
@@ -614,9 +797,10 @@ you.
 - [List versions](/docs/api-reference/workflows/versions/listWorkflowVersions)
 - [Check a canvas](/docs/api-reference/workflows/workflows/validateWorkflow)
 </Accordion>
-<Accordion title="Endpoints that need `workflow:manage` (7)">
+<Accordion title="Endpoints that need `workflow:manage` (8)">
 - [Register a collection name](/docs/api-reference/workflows/collections/addWorkflowCollection)
 - [Advance a run](/docs/api-reference/workflows/runs/advanceRun)
+- [Cancel a run](/docs/api-reference/workflows/runs/cancelWorkflowRun)
 - [Create a workflow](/docs/api-reference/workflows/workflows/createWorkflow)
 - [Delete a workflow](/docs/api-reference/workflows/workflows/deleteWorkflow)
 - [Delete a collection](/docs/api-reference/workflows/collections/removeWorkflowCollection)
@@ -633,9 +817,10 @@ you.
 | `nova:manage` | Send prompts to the assistant, and change model and personality settings. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `nova:read` (13)">
+<Accordion title="Endpoints that need `nova:read` (14)">
 - [Boot Nova](/docs/api-reference/nova/configuration/bootNova)
 - [Get canvas mode](/docs/api-reference/nova/preferences/getNovaCanvasMode)
+- [Get how full a chat is](/docs/api-reference/nova/running-nova/getNovaChatContext)
 - [Get configuration](/docs/api-reference/nova/configuration/getNovaConfig)
 - [Get model preference](/docs/api-reference/nova/preferences/getNovaModelPreference)
 - [Get prompt configuration](/docs/api-reference/nova/personality/getNovaPromptConfig)
@@ -648,7 +833,7 @@ you.
 - [List prompt versions](/docs/api-reference/nova/personality/listNovaPromptVersions)
 - [List voices](/docs/api-reference/nova/voice/listNovaVoices)
 </Accordion>
-<Accordion title="Endpoints that need `nova:manage` (25)">
+<Accordion title="Endpoints that need `nova:manage` (24)">
 - [Cancel the running turn](/docs/api-reference/nova/running-nova/cancelNovaCycle)
 - [Create a chat](/docs/api-reference/nova/running-nova/createNovaChat)
 - [Create configuration](/docs/api-reference/nova/configuration/createNovaConfig)
@@ -663,7 +848,6 @@ you.
 - [Reset configuration](/docs/api-reference/nova/configuration/resetNovaConfig)
 - [Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle)
 - [Send a voice prompt](/docs/api-reference/nova/running-nova/runNovaVoiceCycle)
-- [Populate the voice catalogue](/docs/api-reference/nova/voice/seedNovaVoices)
 - [Send a preview message](/docs/api-reference/nova/preview-ground/sendNovaPreviewMessage)
 - [Send a transcript](/docs/api-reference/nova/voice/sendNovaVoiceChat)
 - [Set canvas mode](/docs/api-reference/nova/preferences/setNovaCanvasMode)
@@ -818,38 +1002,51 @@ you.
 | Action | Allows | Usually written at |
 | --- | --- | --- |
 | `signing:read` | See signing templates and documents, who has signed, the activity record, and download finished documents. | `workspace` |
-| `signing:send` | Send a template to people for signing, change and send drafts, send a new link, see each person's current signing link, and cancel a document. Sending from a workspace email address also needs `email:send`, and sending text messages needs `phone:send`. | `workspace` |
+| `signing:send` | Send a template to people for signing, change and send drafts, send a new link, see each person's current signing link, and cancel a document. | `workspace` |
 | `signing:manage` | Create, change and archive signing templates, save a document as a new template, and delete documents. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `signing:read` (11)">
+<Accordion title="Endpoints that need `signing:read` (21)">
+- [Check a document's roles and fields](/docs/api-reference/signing/fields/checkDocumentLayout)
+- [Check a template's roles and fields](/docs/api-reference/signing/fields/checkTemplateLayout)
+- [Find the blanks to fill in](/docs/api-reference/signing/fields/detectDocumentFields)
+- [Find the blanks to fill in](/docs/api-reference/signing/fields/detectTemplateFields)
 - [Download the finished PDF](/docs/api-reference/signing/finished-documents/downloadSigningResult)
 - [Copy a document as a new draft](/docs/api-reference/signing/documents/duplicateSigningRequest)
+- [Copy a template](/docs/api-reference/signing/templates/duplicateSigningTemplate)
+- [Get a document's layout version](/docs/api-reference/signing/fields/getDocumentLayoutVersion)
+- [Read the printed words on a page](/docs/api-reference/signing/fields/getDocumentPageText)
 - [Get a document](/docs/api-reference/signing/documents/getSigningRequest)
 - [Download a document's PDF](/docs/api-reference/signing/documents/getSigningRequestPdf)
 - [Count documents by stage](/docs/api-reference/signing/documents/getSigningSummary)
 - [Get a template](/docs/api-reference/signing/templates/getSigningTemplate)
 - [Download a template's PDF](/docs/api-reference/signing/templates/getSigningTemplatePdf)
+- [Get a template's layout version](/docs/api-reference/signing/fields/getTemplateLayoutVersion)
+- [Read the printed words on a page](/docs/api-reference/signing/fields/getTemplatePageText)
+- [List what needs you](/docs/api-reference/signing/documents/listSigningActions)
 - [List a document's activity](/docs/api-reference/signing/activity/listSigningEvents)
 - [List documents](/docs/api-reference/signing/documents/listSigningRequests)
 - [List templates](/docs/api-reference/signing/templates/listSigningTemplates)
 - [Save a document as a new template](/docs/api-reference/signing/documents/saveSigningRequestAsTemplate)
 </Accordion>
-<Accordion title="Endpoints that need `signing:send` (9)">
+<Accordion title="Endpoints that need `signing:send` (10)">
 - [Cancel a document](/docs/api-reference/signing/documents/cancelSigningRequest)
 - [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [Copy a document as a new draft](/docs/api-reference/signing/documents/duplicateSigningRequest)
-- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
 - [Make a new signing link](/docs/api-reference/signing/signers/issueSignerLink)
 - [Get each person's current signing link](/docs/api-reference/signing/signers/listSignerLinks)
+- [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
+- [Replace a draft's PDF](/docs/api-reference/signing/documents/replaceSigningRequestPdf)
 - [Send a new link](/docs/api-reference/signing/signers/resendToSigner)
 - [Send a draft](/docs/api-reference/signing/documents/sendSigningRequest)
 - [Change a draft](/docs/api-reference/signing/documents/updateSigningRequestDraft)
 </Accordion>
-<Accordion title="Endpoints that need `signing:manage` (5)">
+<Accordion title="Endpoints that need `signing:manage` (7)">
 - [Archive a template](/docs/api-reference/signing/templates/archiveSigningTemplate)
 - [Upload a PDF as a new template](/docs/api-reference/signing/templates/createSigningTemplate)
 - [Delete a document](/docs/api-reference/signing/documents/deleteSigningRequest)
+- [Copy a template](/docs/api-reference/signing/templates/duplicateSigningTemplate)
+- [Replace a template's PDF](/docs/api-reference/signing/templates/replaceSigningTemplatePdf)
 - [Save a document as a new template](/docs/api-reference/signing/documents/saveSigningRequestAsTemplate)
 - [Change a template](/docs/api-reference/signing/templates/updateSigningTemplate)
 </Accordion>
@@ -874,11 +1071,11 @@ Usually that means they gate a console-only surface. See
 - `settings:manage`
 - `users:read`
 - `users:manage`
+- `vault:reveal`
+- `vault:use`
 - `groupchat:create-pm`
-- `groupchat:manage`
 - `groupchat:read:all`
 - `phone:read`
-- `email:manage`
 - `profile:manage`
 - `subscription:read`
 - `subscription:manage`
@@ -891,15 +1088,8 @@ Usually that means they gate a console-only surface. See
 - `surface:edit`
 - `surface:manage`
 - `device:use`
-- `huma:read`
-- `huma:inspect`
-- `huma:manage`
-- `vault:list`
-- `vault:write`
-- `vault:reveal`
-- `vault:use`
 
-## Next steps
+## Where to go next
 
 <Cards>
   <Card title="Roles and policies" href="/docs/access-control/roles" description="Built-in roles, and forking one." />

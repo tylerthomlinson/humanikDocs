@@ -90,9 +90,9 @@ Bun.serve({ fetch: (req) => handler.handle(req) });
 | `auth(req)` | Required | Returns the signed-in user's ID, or `null` for "not signed in" (`401`). It is given the standard `Request`, and on Express also Express's own `req` as a second argument. If your users belong to accounts or tenants, return one string that holds both, such as `` `${tenantId}/${userId}` ``, and split it in your store |
 | `ownership` | Required | Where the handler keeps who owns which thread (see [Ownership](#ownership)) |
 | `client` | | A ready `Humanik` client. Or pass `apiKey`, `workspaceId` and `baseURL`, and the handler makes one, with the same environment defaults |
-| `limits.maxChars` | 4,000 | Characters in one message, and in a thread title |
-| `limits.perMinute` | 6 | Messages one user may send in any 60 seconds |
-| `limits.perDay` | 100 | Messages one user may send in one day (UTC) |
+| `limits.maxChars` | 100,000 | Characters in one message, and in a thread title |
+| `limits.perMinute` | 30 | Messages one user may send in any 60 seconds |
+| `limits.perDay` | 1,000 | Messages one user may send in one day (UTC) |
 | `limiter` | `memoryLimiter()` | Where the limit counts are kept (see [Limits](#limits)) |
 | `whenBusy` | `'refuse'` | A send to a thread where the huma is still working: `'refuse'` answers `409 run_in_progress`; `'queue'` lets HumaChat queue it |
 | `context(req, body)` | None | Text the huma should know about the page, sent above each message (see [Context](#context)) |
@@ -257,13 +257,15 @@ wait and show `progress.text`.
 ## Limits
 
 The limits count **sends only**, for each user, and are checked before the handler
-calls HumaChat, so a refused message costs nothing.
+calls HumaChat, so a refused message costs nothing. HumaChat itself takes a message of
+any length up to its 1 MB request size, so `maxChars` is your own choice. For an app
+only your staff sign in to, set the rate limits higher.
 
 | Limit | Default | Over it |
 | --- | --- | --- |
-| Characters in one message | 4,000 | `400 message_too_long` |
-| Messages in any 60 seconds | 6 | `429 rate_limited`, with `retryAfter` in seconds |
-| Messages in one day (UTC) | 100 | `429 daily_cap`, with `retryAfter` in seconds |
+| Characters in one message | 100,000 | `400 message_too_long` |
+| Messages in any 60 seconds | 30 | `429 rate_limited`, with `retryAfter` in seconds |
+| Messages in one day (UTC) | 1,000 | `429 daily_cap`, with `retryAfter` in seconds |
 
 **`memoryLimiter()` counts in the server's memory.** On a server with several
 processes, each counts on its own, so a user can send up to the limit once for each

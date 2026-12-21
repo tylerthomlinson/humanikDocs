@@ -51,6 +51,10 @@ Each entry's `id` is the `namespaceId` for every other call, including the
 **Listing is not filtered per namespace.** A key whose grant covers one
 namespace rather than the workspace cannot list, and has to be given the ID.
 
+**A huma's key reaches only the namespaces allocated to the huma.** Its list
+holds only those, and any other namespace answers `403` with
+`code: namespace_not_allocated`. See [Databases a huma can use](/docs/humi/databases).
+
 **An unknown namespace ID returns `403`, not `404`.** The permission gate has to
 find the namespace to know which workspace it belongs to. When it cannot, it
 refuses. A namespace in another tenant looks exactly the same.

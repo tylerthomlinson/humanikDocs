@@ -1,0 +1,149 @@
+---
+title: Databases a huma can use
+description: How allocations and roles work together for a huma's databases. The allocation decides which databases a huma can use, and its roles decide what it can do in them.
+---
+
+Every time a huma uses a database, two things are checked, and both must pass:
+
+| Check | Decides | Where you set it |
+| --- | --- | --- |
+| **Its allocations** | **Which** databases the huma can use at all | The huma's **Asset allocations** page, **Databases** tab |
+| **Its roles** | **What** it can do in them: read only, or also write | The roles of the huma's own service account. See [Roles](/docs/access-control/roles) |
+
+A database that is not allocated to the huma is refused, whatever its roles say.
+A database that is allocated is still limited by its roles: an allocation never
+gives a huma more than its roles allow.
+
+This page covers both checks, every way a huma reaches a database, and what a
+refusal looks like. What a database is, and how its data is kept apart, is in
+[Namespaces](/docs/namespaces).
+
+## Allocations decide which databases
+
+A huma can use only the databases on its **Databases** tab. A huma with no
+databases allocated can use none.
+
+**To give a huma a database**, open the huma, go to **Asset allocations**, then
+**Databases**, and add the database. Through the API, use
+[Give a huma a database or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation)
+with `kind` set to `databases`. To take one away, remove it there or use
+[Take a database or calendar away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation).
+
+**A change takes effect on the huma's next call.** The allocation is read on
+every database call, so a database you take away is refused from that moment,
+even in the middle of a run.
+
+**The allocation does not set read or write.** An allocation item can carry an
+`access` value, `read` or `readWrite`. It is not checked. The level comes from
+the huma's roles only, so there is one place to change it.
+
+## Roles decide what it can do
+
+Every huma's own identity has the
+[Office Agent role](/docs/access-control/roles#humi-and-the-office-agent-role) on
+its workspace. In a database allocated to it, that role lets the huma:
+
+| It can | It cannot |
+| --- | --- |
+| Read tables, rows and files, and run a SQL `SELECT` | Drop a table |
+| Insert, update and delete rows, and run a SQL `INSERT` or `UPDATE` | Create, change or delete a namespace |
+| Create tables and add columns | Create sources, imports or buckets |
+| Upload, write, move and delete files in an existing bucket | |
+
+The first column is `datasource:read` and `datasource:write`. The second needs
+`datasource:manage`, which the Office Agent role does not hold. The actions are
+listed on [Actions](/docs/access-control/actions#datasource).
+
+**To hold a huma to reading**, give its identity a role with only
+`datasource:read` in place of the Office Agent role. It can then read its
+allocated databases and nothing more. See
+[Role assignments](/docs/access-control/assignments).
+
+The levels SQL runs at, read and read-write, are on
+[Who can run SQL](/docs/namespaces/who-can-run-sql).
+
+## Every way in is checked
+
+The same two checks run however the huma reaches a database:
+
+| How the huma reaches it | Checked |
+| --- | --- |
+| Its database tools: tables, rows, files and buckets | On every call |
+| SQL, with its SQL tool or [Run a SQL statement](/docs/api-reference/namespaces/sql/runSql) | On every statement, before it is read |
+| The [namespace API](/docs/api-reference/namespaces) with the huma's own key | On every request |
+| [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces) | The list holds only its allocated databases |
+| A [tool session](/docs/managed-agents/tool-sessions), such as a phone call or your own agent over MCP | On every tool call, as the huma |
+| A huma that thinks on your machine | Its tool calls are checked in Humanik Cloud, as the huma |
+
+People, Nova and service account keys that are not a huma's are not limited by
+allocations. Their roles alone decide. See
+[Who can run SQL](/docs/namespaces/who-can-run-sql#who-gets-which-level).
+
+## What the huma is told
+
+At the start of every run on managed agents, the huma is given a list of its
+databases: each allocated database its roles let it read, with its ID and
+whether it may write there. It uses those IDs on its database calls.
+
+When the work needs a database that is not on the list, the huma is told to
+stop and ask you to allocate it, not to guess an ID or try another database.
+
+## A huma on an office
+
+An office's own key reaches only the databases connected to the office. When
+you give a database to a huma that runs on an office, it is connected to the
+office too, and taking it away from the huma removes that connection. So for a
+huma on an office the allocation also decides which databases it can use. See
+[Offices](/docs/workplaces/offices).
+
+## What a refusal looks like
+
+| Situation | Result |
+| --- | --- |
+| The database is not allocated to the huma, through the API | `403`, `code: namespace_not_allocated`, and `error` says to allocate it on the huma's Asset allocations page |
+| The database is not allocated, from a tool or SQL | The tool call fails with the same message. Nothing is read or changed |
+| The database is in another workspace, or does not exist | `404`, `Namespace not found.` |
+| It is allocated, but the huma's roles do not allow the action | `403`, naming the missing action, such as `datasource:write` |
+| It is allocated, and the huma tries to drop a table | `403`. Dropping needs `datasource:manage` |
+
+A refused call changes nothing. Allocate the database, or give the huma a role
+that allows the action, and the next call goes through.
+
+## Examples
+
+**A sales huma that keeps its own tables.** Allocate one database, Leads, and
+keep the Office Agent role. The huma reads and writes rows there and can add
+the tables it needs, and it cannot open any other database in the workspace.
+
+**A reporting huma.** Allocate the two databases it reports on, and give it a
+role with only `datasource:read`. It can run any `SELECT` on those two and
+nothing else, and every write is refused.
+
+**A huma with no databases.** Allocate none. Every database call is refused, and
+the huma tells you which database it needs if the work calls for one.
+
+## What is not guaranteed
+
+- **There is no per-table limit.** An allocated database is allocated whole:
+  every table, bucket and file in it.
+- **The allocation's `access` value does nothing.** Set the level with roles.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Who can run SQL"
+    href="/docs/namespaces/who-can-run-sql"
+    description="The read and read-write levels, for people, keys, Nova, humi and workflows."
+  />
+  <Card
+    title="A huma acts with its own permissions"
+    href="/docs/humi#a-huma-acts-with-its-own-permissions"
+    description="Its own service account, and how its roles are checked."
+  />
+  <Card
+    title="Humi and the Office Agent role"
+    href="/docs/access-control/roles#humi-and-the-office-agent-role"
+    description="What every huma's own identity may do."
+  />
+</Cards>

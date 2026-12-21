@@ -46,9 +46,9 @@ or on managed agents.
 
 **Asset allocations** (databases, calendars and other workspace
 assets it is given) are listed on the huma too. Calendar
-allocations can be changed only while the huma runs on an office. What the huma
-may do in a database is set by its roles, not by a database allocation. See
-[Who can run SQL](/docs/namespaces/who-can-run-sql). The number it
+allocations can be changed only while the huma runs on an office. A huma can use
+only the databases allocated to it, and its roles decide what it can do in them.
+See [Databases a huma can use](/docs/humi/databases). The number it
 answers calls on is listed there too, once picked on its **Voice** page.
 
 **What the place keeps.** An office keeps its machine, the files on its disk,
@@ -91,7 +91,8 @@ engine. A new huma has the
 workspace.
 
 **Its roles decide what it can do.** A tool call a huma makes is checked against
-the huma's own roles at the moment of the call. Narrowing its roles narrows what
+the huma's own roles at the moment of the call. For databases, its allocations
+also decide which ones it can use at all; see [Databases a huma can use](/docs/humi/databases). Narrowing its roles narrows what
 it can do from its next call. The person talking to a huma needs permission to
 use that huma, and that person's own roles do not widen what the huma may do.
 

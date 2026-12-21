@@ -78,12 +78,13 @@ automatically when a huma or an office is created.
 Office Agent covers what a huma does on your behalf: group chats,
 contacts and opportunities, calendars, outbound messages and text messages from
 its own assigned addresses and numbers, **placing and ending phone calls**, the
-data in the workspace's databases, and the app containers it builds and runs,
+data in the databases allocated to it, and the app containers it builds and runs,
 including their environment variables. It is scoped to a single workspace.
 
 It can change and delete records, not only read them. That covers contacts, and
-the rows and files in every database in its workspace (`datasource:read` and
-`datasource:write`), and it can add tables and columns. It cannot drop tables
+the rows and files in the databases allocated to it (`datasource:read` and
+`datasource:write`), and it can add tables and columns there. Which databases a
+huma can use is set by its allocations; see [Databases a huma can use](/docs/humi/databases). It cannot drop tables
 or create, change or delete namespaces, sources or buckets: that needs
 `datasource:manage`, which a person holds.
 

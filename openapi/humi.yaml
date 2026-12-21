@@ -879,7 +879,7 @@ components:
         access:
           type: string
           enum: [read, readWrite]
-          description: '`databases` only. Stored and shown, but it does not limit the huma: its roles decide what it may do in the namespace. Missing means `readWrite`.'
+          description: '`databases` only. Stored and shown, but not checked: the huma''s roles set read or write. Being in the list is what lets the huma use the database; see [Databases a huma can use](/docs/humi/databases).'
         source:
           type: string
           enum: [direct]
@@ -4253,7 +4253,7 @@ paths:
         | `websites` | Websites |
         | `browser` | Kept in the answer for older clients |
         | `calendars` | Calendars |
-        | `databases` | Databases (namespaces) |
+        | `databases` | Databases (namespaces). The only ones the huma can use; see [Databases a huma can use](/docs/humi/databases) |
 
         No item carries a secret. A channel that needs one, such as a bot
         token, names where it is kept instead.
@@ -4332,10 +4332,11 @@ paths:
 
         Giving the same `id` again replaces the item.
 
-        A database given here lists it on the huma. It does not grant or limit
-        access: what the huma may do in the namespace is set by its own roles,
-        and `access` is stored but not checked. See
-        [Who can run SQL](/docs/namespaces/who-can-run-sql).
+        **A huma can use only the databases given to it here.** Every other
+        database is refused, on every tool, SQL statement and API call. What it
+        may do in a database it has is set by its own roles; `access` is stored
+        but not checked. Taking the database away refuses it from the huma's
+        next call. See [Databases a huma can use](/docs/humi/databases).
 
         ```bash
         curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/allocations/databases" \

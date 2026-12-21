@@ -91,7 +91,8 @@ The same path runs for the SQL editor, the API, an agent's SQL tool, a workflow
 checks your permissions on it. `datasource:write` allows read-write
 (`datasource:manage` includes it);
 `datasource:read` allows read only. A huma is checked the same way, with its
-own roles. The result is the most the caller may do. A caller with no access is
+own roles, and the namespace must also be allocated to it
+([Databases a huma can use](/docs/humi/databases)). The result is the most the caller may do. A caller with no access is
 refused here, before the statement is read, so a refusal tells it nothing about
 the tables inside. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
@@ -196,6 +197,7 @@ narrower `WHERE`.
 | --- | --- |
 | The namespace is not in your workspace, or does not exist | `404`, `Namespace not found.` The same answer for both |
 | You have no `datasource:read`, `datasource:write` or `datasource:manage` on it | `403` |
+| You are a huma, and the namespace is not allocated to you | `403`, `code: namespace_not_allocated` |
 | A read-only caller sends an `INSERT` or `UPDATE` | `400` from the API, `403` from the editor. `error` says the access is read-only or names the allowed statements |
 | A table outside the namespace, a refused function, a refused statement type | `400`, `error` says which |
 | Postgres refuses it as the role | `400`, `error` is Postgres's message, for example `permission denied for table` |

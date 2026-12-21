@@ -78,6 +78,10 @@ with the huma's roles. Starting a session does not lend the huma your
 permissions, and the agent gets nothing of yours. See
 [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
 
+**Databases are the huma's allocated ones only.** A database tool call in a
+session reaches only the databases allocated to the huma, at the level its
+roles allow, the same as in a run. See [Databases a huma can use](/docs/humi/databases).
+
 **The tools are fixed when it starts.** The session takes the huma's definition
 at that moment: its skills, plugins and settings. A change to the huma applies
 to the next session. Its roles are read on every Humanik tool call, so a role

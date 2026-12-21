@@ -1015,6 +1015,11 @@ paths:
         covers only one namespace, rather than the workspace, is refused here
         with `403` and has to be given the namespace ID directly.
 
+        **A huma's own key sees only the namespaces allocated to the huma.** Every
+        other namespace route answers it `403` with `code: namespace_not_allocated`
+        for a namespace that is not. See
+        [Databases a huma can use](/docs/humi/databases).
+
         Get a `workspaceId` first:
 
         ```bash
@@ -2274,7 +2279,8 @@ paths:
         [How your data is kept apart](/docs/namespaces/isolation).
 
         A huma and an office's key are checked the same way, with their own
-        roles, and only in their own workspace. See
+        roles, and only in their own workspace. A huma's key also needs the
+        namespace [allocated](/docs/humi/databases) to the huma. See
         [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
         **`dryRun: true` runs the statement for real and then undoes it**, so
@@ -2369,7 +2375,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: 'No `datasource:read` or `datasource:write` on the namespace. `error` says why.'
+          description: 'No `datasource:read` or `datasource:write` on the namespace, or the caller is a huma and the namespace is not allocated to it (`code: namespace_not_allocated`). `error` says why.'
           content:
             application/json:
               schema:

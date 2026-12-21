@@ -72,7 +72,7 @@ nothing to the client, so it does not claim every part of the MCP specification.
 | Kind | Tools | Where each call runs |
 | --- | --- | --- |
 | **Framework** | `useSkill`, `listMyProtocols`, `applyProtocol`, and `readMemory` and `writeMemory` when the huma's memory is on | In the managed agents service, with the same code as Humanik's own loop |
-| **Humanik** | Every Humanik tool the huma's definition and roles allow: CRM, calendars, databases, HumaChat, HumaDocs and more | On the Humanik API, checked against the huma's roles on each call |
+| **Humanik** | Every Humanik tool the huma's definition and roles allow: CRM, calendars, databases (only the [ones allocated to it](/docs/humi/databases)), HumaChat, HumaDocs and more | On the Humanik API, checked against the huma's roles on each call |
 | **Plugins** | The tools of the huma's active [plugins](/docs/plugins) | In a fresh process for each call, which gets that call's secrets and exits |
 
 Left out, because they need Humanik's own chat or loop: to-do lists, files sent

@@ -167,7 +167,7 @@ it.
 | What the agent gets | Where it comes from |
 | --- | --- |
 | Plugin credentials | The huma's vault, read at start and put in the environment, named after the secret group and field |
-| Data access | The databases allocated to this office, and nothing else. Its SQL runs as each namespace's own role, at the level of its huma's allocation. See [Who can run SQL](/docs/namespaces/who-can-run-sql) |
+| Data access | The databases allocated to this office, and nothing else. Its SQL runs as each namespace's own role, at the level its roles give. See [Databases a huma can use](/docs/humi/databases#a-huma-on-an-office) |
 | Its identity | The huma's own service account, made when the huma was made |
 | Skills | The huma's skills, written to disk in the shape OpenClaw reads |
 | Soul, Operating and memory | The huma's own, read from the huma |

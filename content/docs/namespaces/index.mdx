@@ -51,11 +51,15 @@ write changes rows and files and adds tables and columns, and manage also drops
 tables and builds sources and buckets. There is no narrower grant. Everything in that namespace is included:
 every table, every bucket, every file.
 
+**A huma also needs the namespace allocated to it.** Its roles decide what it
+may do, and its allocations decide which namespaces it may use at all. See
+[Databases a huma can use](/docs/humi/databases).
+
 <Callout type="warn">
   **There are no per-bucket or per-file permissions.** Access to a namespace is
   access to all of it. If some documents should be visible to one huma and
   not another, they belong in separate namespaces, not in separate buckets inside
-  one.
+  one, and you allocate each huma only the namespaces it should use.
 </Callout>
 
 The two permissions and what they cover are listed under

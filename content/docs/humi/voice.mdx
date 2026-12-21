@@ -50,8 +50,9 @@ a setting changes. In a call or a talk:
 4. **When the huma needs a tool, it calls Humanik.** Each call or talk gets its
    own [tool session](/docs/managed-agents/tool-sessions): the voice agent
    reaches the huma's tools over [MCP](https://modelcontextprotocol.io), and
-   every tool call acts as the huma, with the huma's own roles, checked by
-   Humanik on each call. The session ends when the call or the talk ends.
+   every tool call acts as the huma, with the huma's own roles and only the
+   [databases allocated to it](/docs/humi/databases), checked by Humanik on
+   each call. The session ends when the call or the talk ends.
 
 What is said and what the huma is told for the call go to ElevenLabs, which runs
 the conversation. The voice agent is made the first time the huma's phone calls

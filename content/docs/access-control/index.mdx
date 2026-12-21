@@ -308,13 +308,13 @@ See [Service accounts](/docs/access-control/service-accounts).
 ## Some resources add a second layer
 
 The IAM layer answers *what class of action may this identity perform*. For most
-resources that is the whole answer. Two add a per-resource membership list on
-top:
+resources that is the whole answer. Three add a list on top:
 
 | Resource | Why |
 | --- | --- |
 | **Group chats** | Conversation privacy |
 | **Calendars** | A calendar holds people's bookings and its connected accounts. Using one needs membership. A few governance reads, such as the members list, also pass with `calendar:manage` on that calendar |
+| **Databases, for a huma** | A huma can use only the databases allocated to it, a list kept on the huma. Its roles still decide read or write. People and other keys are not affected. See [Databases a huma can use](/docs/humi/databases) |
 
 Where a second layer exists, **both must pass**, and the membership layer is
 deliberately stricter.

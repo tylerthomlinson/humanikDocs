@@ -224,9 +224,9 @@ user's own sign-in (a cookie, for example). No Humanik key ever reaches the brow
 
 | Route | Does | Answers |
 | --- | --- | --- |
-| `GET /threads` | The user's threads, newest activity first | `200`, a list of threads |
+| `GET /threads` | The user's threads, newest activity first, each with its live `status` | `200`, a list of threads. The threads come from your ownership store; their status from one HumaChat call. If that call fails, the list still answers, with every thread `idle` |
 | `POST /threads` `{ title? }` | A new thread owned by the user. No title: *New thread* | `201`, the thread |
-| `GET /threads/:id` | What the huma is doing in it now, and its text so far | `200`, `{ status, archived, progress }`. `progress` is `{ text, updatedAt }` or `null` |
+| `GET /threads/:id` | What the huma is doing in it now, and its text so far | `200`, `{ status, archived, progress, workingOn, queued }`. `progress` is `{ text, updatedAt }` or `null`. `workingOn` and `queued` are the IDs of the messages it is answering and has waiting |
 | `PATCH /threads/:id` `{ title }` | Renames it, in HumaChat and in the user's list | `200`, the thread |
 | `DELETE /threads/:id` | Archives it in HumaChat and takes it off the user's list | `200`, `{ id, archived: true }` |
 | `GET /threads/:id/messages` | The newest 100 messages, oldest first | `200`, `{ messages, nextCursor }` |
@@ -340,8 +340,8 @@ showed, and the next history read shows whether it arrived.
 - **Privacy from your own team.** Every thread is in your app's direct message with the
   huma. Anyone in your workspace with `huma:use` on that huma can read them all in the
   console. See [Who can read your app's conversation](/docs/humachat/apps#who-can-read-your-apps-conversation).
-- **Each user's status in the thread list.** The list says `idle` for every thread; ask
-  `GET /threads/:id` for one thread's status.
+- **That the huma is free.** A thread's `status` covers that thread only. A huma busy in
+  another user's thread, or at its limit of runs, shows when a send is refused.
 
 ## Next steps
 

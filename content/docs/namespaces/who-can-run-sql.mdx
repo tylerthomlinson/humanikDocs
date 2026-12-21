@@ -49,8 +49,8 @@ Every huma's own identity has the
 [Office Agent role](/docs/access-control/roles#humi-and-the-office-agent-role) on
 its workspace. That role holds `datasource:read` and `datasource:write` on every
 namespace in the workspace, so a huma can read and write the rows of each of them
-with SQL. It cannot create tables, sources or buckets: that needs
-`datasource:manage`. To hold a huma to `SELECT`, give its identity a role with only
+with SQL, and add tables and columns. It cannot drop tables or create sources or
+buckets: that needs `datasource:manage`. To hold a huma to `SELECT`, give its identity a role with only
 `datasource:read` in place of the Office Agent role. See
 [Role assignments](/docs/access-control/assignments).
 

@@ -1336,7 +1336,7 @@ paths:
       summary: Create a table
       operationId: createTable
       description: |
-        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+        **Permission:** `datasource:write` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Creates a table in a namespace. Every table also gets three columns you
         do not declare: `id` (a UUID primary key), `created_at` and

@@ -75,10 +75,7 @@ A `403` names what was denied, so you can grant the minimum needed:
 }
 ```
 
-Two `403`s on SQL are not about a permission: a huma running SQL on a namespace
-that is not allocated to it, and an office with no huma. The body carries only
-`success: false` and an `error` that says which, because the fix is an
-allocation or a huma, not a role. See
+A `403` on SQL carries only `success: false` and the `error`. See
 [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
 Saving a workflow returns `403` in the same shape when one of its Run SQL steps

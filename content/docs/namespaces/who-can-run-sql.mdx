@@ -1,15 +1,14 @@
 ---
 title: Who can run SQL
-description: Who may run SQL on a namespace, at which level, and what decides it for people, service account keys, Nova, humi on every place they run, workflows and transforms.
+description: Who may run SQL on a namespace, at which level, and how permissions decide it for people, service account keys, Nova, humi, workflows and transforms.
 ---
 
 Every statement runs at one of two levels, read or read-write, and the level
 decides which of the namespace's two database roles runs it. Permissions decide
-the level for people, keys and Nova. A huma also needs the namespace allocated to
-it, and the allocation can hold it to read only.
+the level for everyone: people, keys, Nova and humi.
 
 This page lists every way SQL reaches a namespace and what decides the level for
-each, then how to give a huma read-only access. How the two roles keep a
+each, then what a huma gets by default. How the two roles keep a
 statement inside the namespace is on
 [How your data is kept apart](/docs/namespaces/isolation).
 
@@ -23,9 +22,8 @@ statement inside the namespace is on
 No level runs `DELETE`, `DROP`, `TRUNCATE` or `ALTER`. See
 [What is refused, and why](/docs/namespaces/sql#what-is-refused-and-why).
 
-The level is worked out again on every call, from the permissions and
-allocations as they are at that moment. Removing a permission or an allocation
-takes effect on the next statement.
+The level is worked out again on every call, from the permissions as they are
+at that moment. Removing a permission takes effect on the next statement.
 
 ## Who gets which level
 
@@ -34,47 +32,29 @@ takes effect on the next statement.
 | **You, in the console** | Your roles on the namespace | Read-write with `datasource:manage`. The SQL editor is shown only to people who have it |
 | **Your code, with a service account key** ([TypeScript SDK](/docs/sdks/namespaces)) | The key's roles | Read-write with `datasource:manage`, read with `datasource:read` |
 | **Nova** | Your roles. Nova acts as you and has no permissions of its own | The same as yours |
-| **A huma on managed agents** | Its own roles, **and** the namespace must be allocated to it | The lower of the two |
-| **A huma on an office** | The office's key counts as its huma: the huma's roles and its allocation | The lower of the two |
-| **An office with no huma** | Nothing more | Refused. Free SQL needs a huma with the namespace allocated |
-| **A huma that thinks on your machine** | Its tool calls are checked in Humanik Cloud as the huma, the same as on managed agents | The lower of the two |
+| **A huma on managed agents** | Its own roles, and the namespace must be in its workspace | Read-write with `datasource:manage`, read with `datasource:read` |
+| **A huma on an office** | The office's key and its roles, and the namespace must be in the office's workspace | The same rule |
+| **A huma that thinks on your machine** | Its tool calls are checked in Humanik Cloud as the huma, the same as on managed agents | The same rule |
 | **A workflow's Run SQL step** | The roles of whoever last saved the workflow, read again on every run, and the namespace must be in the workflow's workspace | The same as the saver's, and never more than when they saved |
 | **A transform on ingest** | The namespace is the source's own | Read, always |
-
-"The lower of the two" means:
-
-| The huma's roles give | Its allocation says | The huma gets |
-| --- | --- | --- |
-| `datasource:manage` | Read-write | Read-write |
-| `datasource:manage` | Read | Read |
-| `datasource:read` | Read-write | Read |
-| `datasource:read` | Read | Read |
-| Neither | Anything | Refused, `403` |
-| Either | Not allocated | Refused, `403` |
 
 A huma acts with its own permissions, never with those of the person who asked
 it for something. See
 [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions)
 and [When Nova acts for you](/docs/access-control/acting-for-you).
 
-## Giving a huma read-only access
+## What a huma gets by default
 
-An allocation to a namespace is read-write unless it says otherwise. To hold a
-huma to `SELECT`, allocate the namespace with `access` set to `read`:
+Every huma's own identity has the
+[Office Agent role](/docs/access-control/roles#humi-and-the-office-agent-role) on
+its workspace. That role holds `datasource:read` and `datasource:manage` on every
+namespace in the workspace, so a huma can read and write the rows of each of them
+with SQL. To hold a huma to `SELECT`, give its identity a role with only
+`datasource:read` in place of the Office Agent role. See
+[Role assignments](/docs/access-control/assignments).
 
-```bash
-curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/allocations/databases" \
-  -H "Authorization: Bearer $HOS_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{ "id": "ns_4k2j9x", "label": "Orders", "access": "read" }'
-```
-
-Allocating the same namespace again replaces the item, so the same call with
-`"access": "readWrite"` lifts it back. The console allocates read-write.
-See [Give a huma a database or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation).
-
-With a read allocation, the database itself holds the huma to `SELECT`: every
-statement runs as the read role, whatever the huma's roles allow.
+A huma on managed agents is told, on every run, the namespaces its roles reach,
+with each one's ID and whether it may write there.
 
 ## Workflows and transforms
 
@@ -82,8 +62,8 @@ A workflow and a transform run SQL without anyone watching each run.
 
 **A Run SQL step** runs with the permissions of whoever last saved the workflow:
 a person, a service account key or a huma. On save, each Run SQL step is checked
-against them: `datasource:read` for a `SELECT`, `datasource:manage` for a write,
-and for a huma the namespace's allocation too. If any step fails, nothing is saved
+against them: `datasource:read` for a `SELECT`, `datasource:manage` for a write.
+If any step fails, nothing is saved
 and the answer is `403`. On every run their permissions are read again, so someone
 who has lost access since saving loses it for the step too. A `SELECT` runs as the
 read role and a write as the read-write role, and the namespace must be in the
@@ -101,8 +81,6 @@ a row. Saving one needs `datasource:manage`. See
 | --- | --- |
 | The namespace is in another workspace, or does not exist | `404`, `Namespace not found.` |
 | No `datasource:read` or `datasource:manage` | `403` |
-| A huma, and the namespace is not allocated to it | `403`, `This database is not allocated to this huma. Allocate it on the huma page first.` |
-| An office with no huma | `403`, `This office has no huma assigned. Free SQL needs a huma with this database allocated to it.` |
 | A read-level caller sends an `INSERT` or `UPDATE` | Refused. `400` from [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql), with the allowed statements in `error` |
 | A Run SQL step points at a namespace outside its workspace | The step fails, and the run shows why |
 | Saving a workflow whose Run SQL step uses a namespace you cannot use that way | `403`, nothing saved, the step named in `error` |
@@ -110,13 +88,8 @@ a row. Saving one needs `datasource:manage`. See
 
 ## What you should do
 
-**Allocate read-only by default.** A huma that answers questions about orders
-does not need to change them. Give read-write only to a huma whose job is to
-write.
-
-**Give each huma only the namespaces it works with.** The allocation is the
-lock: without it the huma cannot run SQL on the namespace, whatever its roles
-say.
+**Keep namespaces a huma should not touch in another workspace.** With the
+Office Agent role, a huma reaches every namespace in its own workspace.
 
 **Save workflows with the account that should own their data access.** A Run SQL
 step runs as whoever saved the workflow last. A service account with exactly the
@@ -127,11 +100,10 @@ any `SELECT` and the database will refuse every write.
 
 ## What is not guaranteed
 
-- **The allocation is checked for SQL.** A huma's other table and file tools,
-  such as reading rows or editing a file, are checked against its roles.
+- **A narrower default for humi.** The Office Agent role gives read-write on
+  every namespace in the workspace, including creating tables and buckets.
 - **There is no per-table level.** Read or read-write applies to the whole
   namespace.
-- **The console does not set a read allocation yet.** Use the API call above.
 
 ## Next steps
 
@@ -142,9 +114,9 @@ any `SELECT` and the database will refuse every write.
     description="The two roles, the path of a statement and what Postgres refuses."
   />
   <Card
-    title="Asset allocations"
-    href="/docs/api-reference/humi/allocations/assignHumaAllocation"
-    description="Give a huma a namespace, at read or read-write."
+    title="Humi and the Office Agent role"
+    href="/docs/access-control/roles#humi-and-the-office-agent-role"
+    description="What every huma's own identity may do."
   />
   <Card
     title="Datasource actions"

@@ -89,9 +89,8 @@ The same path runs for the SQL editor, the API, an agent's SQL tool, a workflow
 
 **1. Who is asking.** The platform finds the namespace in your workspace and
 checks your permissions on it. `datasource:manage` allows read-write;
-`datasource:read` allows read only. When the caller is a huma, the namespace
-must also be allocated to that huma, and the allocation can hold it to read
-only. The result is the most the caller may do. A caller with no access is
+`datasource:read` allows read only. A huma is checked the same way, with its
+own roles. The result is the most the caller may do. A caller with no access is
 refused here, before the statement is read, so a refusal tells it nothing about
 the tables inside. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
@@ -196,7 +195,6 @@ narrower `WHERE`.
 | --- | --- |
 | The namespace is not in your workspace, or does not exist | `404`, `Namespace not found.` The same answer for both |
 | You have neither `datasource:read` nor `datasource:manage` on it | `403` |
-| A huma asks, and the namespace is not allocated to it | `403`, `error` says the database is not allocated to this huma |
 | A read-only caller sends an `INSERT` or `UPDATE` | `400` from the API, `403` from the editor. `error` says the access is read-only or names the allowed statements |
 | A table outside the namespace, a refused function, a refused statement type | `400`, `error` says which |
 | Postgres refuses it as the role | `400`, `error` is Postgres's message, for example `permission denied for table` |
@@ -209,9 +207,9 @@ narrower `WHERE`.
 not divide one namespace. Anyone with read access sees every table in it. See
 [Access is granted per namespace](/docs/namespaces#access-is-granted-per-namespace).
 
-**Give a huma read access when it only needs to look things up.** An allocation
-can be read-only, and then the database holds the huma to `SELECT`. See
-[Who can run SQL](/docs/namespaces/who-can-run-sql).
+**Give a huma read access when it only needs to look things up.** A huma whose
+roles hold only `datasource:read` on a namespace is held to `SELECT` by the
+database. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
 **Test a write first.** A [test run](/docs/namespaces/sql#test-run-then-run)
 runs as the same role against real rows and is rolled back, so it fails exactly
@@ -232,11 +230,11 @@ aggregate.
   permission checks.
 - **The database enforces the level; it does not choose it.** Postgres holds a
   statement inside the namespace at the level the platform picked in step 1.
-  Who gets which level is set by permissions and allocations.
+  Who gets which level is set by permissions.
 - **Results leave the database.** Rows a huma reads go to where it thinks: an
   office, managed agents, or your own machine on
-  [Tether](/docs/devices/trust). Keep that in mind when you allocate a
-  namespace.
+  [Tether](/docs/devices/trust). Keep that in mind when you give a huma
+  access to a namespace.
 
 ## Next steps
 

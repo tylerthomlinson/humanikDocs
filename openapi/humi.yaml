@@ -879,7 +879,7 @@ components:
         access:
           type: string
           enum: [read, readWrite]
-          description: '`databases` only: what the huma''s SQL may do on this namespace. Missing means `readWrite`.'
+          description: '`databases` only. Stored and shown, but it does not limit the huma: its roles decide what it may do in the namespace. Missing means `readWrite`.'
         source:
           type: string
           enum: [direct]
@@ -4332,10 +4332,10 @@ paths:
 
         Giving the same `id` again replaces the item.
 
-        **`access` (databases only)** sets what the huma's SQL may do there:
-        `read` holds it to `SELECT`, `readWrite` (the default) also allows
-        `INSERT` and `UPDATE`. The huma gets the lower of this and its own
-        roles. See [Who can run SQL](/docs/namespaces/who-can-run-sql).
+        A database given here lists it on the huma. It does not grant or limit
+        access: what the huma may do in the namespace is set by its own roles,
+        and `access` is stored but not checked. See
+        [Who can run SQL](/docs/namespaces/who-can-run-sql).
 
         ```bash
         curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/allocations/databases" \
@@ -4366,14 +4366,11 @@ paths:
                 access:
                   type: string
                   enum: [read, readWrite]
-                  description: '`databases` only. `read` holds the huma''s SQL on this namespace to `SELECT`. Default `readWrite`. Sent for another kind, it is refused with `400`.'
+                  description: '`databases` only. Stored, not checked: the huma''s roles decide its access. Default `readWrite`. Sent for another kind, it is refused with `400`.'
             examples:
               database:
                 summary: A database
                 value: { id: ns_4k2j9x, label: Orders }
-              readOnlyDatabase:
-                summary: A database the huma may only read
-                value: { id: ns_4k2j9x, label: Orders, access: read }
       responses:
         '200':
           description: OK.

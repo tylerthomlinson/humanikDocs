@@ -531,6 +531,31 @@ components:
                   When the work took several messages that waited: all of
                   them, oldest first. Absent for one message.
               preview: { type: string }
+              progress:
+                type: object
+                description: |
+                  A huma on managed agents only: what it has written so far in
+                  the piece of work this entry describes (the messages in
+                  `messageId` and `messageIds`; a message still in the queue
+                  is not one of them). Returned by
+                  [Get a chat](/docs/api-reference/humachat/chats/getThread), not by
+                  [List chats](/docs/api-reference/humachat/chats/listThreads).
+                  Absent until the huma writes something. When the work finishes
+                  or is stopped, the answer holds this text and anything written
+                  after it. A failed run posts a `run_failed` line instead.
+                required: [text, updatedAt]
+                properties:
+                  text:
+                    type: string
+                    description: |
+                      Every step written so far, with a blank line between
+                      steps. At most 20,000 characters: a longer text starts
+                      with a note that the start was cut, then keeps as much of
+                      the end as fits.
+                  updatedAt:
+                    type: string
+                    format: date-time
+                    description: When the huma's work record last changed. The text may be the same as at the read before.
         queue:
           type: object
           description: |
@@ -2083,7 +2108,10 @@ paths:
         ```
 
         `activity` shows which humi are working in a chat right now,
-        which is a useful signal while you wait for a reply.
+        which is a useful signal while you wait for a reply. It has no
+        `progress`: read one chat with
+        [Get a chat](/docs/api-reference/humachat/chats/getThread) for a huma's
+        text so far.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - name: includeArchived
@@ -2355,8 +2383,11 @@ paths:
       summary: Get a chat
       operationId: getThread
       description: |
-        One chat inside a conversation, with who is working in it and what is
-        waiting.
+        One chat inside a conversation, with who is working in it, what is
+        waiting and, for a huma on managed agents, the text it has written so
+        far (`activity.*.progress`). Read it every few seconds while you wait
+        for an answer to show that text as a draft. See
+        [Put a huma in your app](/docs/humachat/apps#5-wait-for-the-answer).
 
         **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
         you must be in the conversation.
@@ -2382,6 +2413,26 @@ paths:
                   success: { type: boolean, const: true }
                   thread:
                     $ref: '#/components/schemas/Thread'
+              example:
+                success: true
+                thread:
+                  id: Hq2LmZ8pXw4rT1vB
+                  name: Customer 4417
+                  createdBy: sa_4k2m9x
+                  createdAt: '2026-12-10T14:20:00.000Z'
+                  lastMessageAt: '2026-12-10T14:31:02.000Z'
+                  lastMessagePreview: Customer 4417 asks where order 88120 is.
+                  lastMessageSenderId: sa_4k2m9x
+                  archived: false
+                  activity:
+                    3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90:
+                      runId: run_5d1e
+                      startedAt: '2026-12-10T14:31:03.000Z'
+                      messageId: msg_7a1b
+                      progress:
+                        text: Checking order 88120 in the warehouse system.
+                        updatedAt: '2026-12-10T14:31:20.000Z'
+                  queue: {}
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

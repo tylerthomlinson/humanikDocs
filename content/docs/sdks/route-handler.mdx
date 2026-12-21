@@ -226,7 +226,7 @@ user's own sign-in (a cookie, for example). No Humanik key ever reaches the brow
 | --- | --- | --- |
 | `GET /threads` | The user's threads, newest activity first | `200`, a list of threads |
 | `POST /threads` `{ title? }` | A new thread owned by the user. No title: *New thread* | `201`, the thread |
-| `GET /threads/:id` | What the huma is doing in it now | `200`, `{ status, archived }` |
+| `GET /threads/:id` | What the huma is doing in it now, and its text so far | `200`, `{ status, archived, progress }`. `progress` is `{ text, updatedAt }` or `null` |
 | `PATCH /threads/:id` `{ title }` | Renames it, in HumaChat and in the user's list | `200`, the thread |
 | `DELETE /threads/:id` | Archives it in HumaChat and takes it off the user's list | `200`, `{ id, archived: true }` |
 | `GET /threads/:id/messages` | The newest 100 messages, oldest first | `200`, `{ messages, nextCursor }` |
@@ -251,6 +251,8 @@ returned `threadId` and `messageId`, then call
 with your `messageId` in its `answers` arrives. A message with `systemLine` set is the
 platform's line, not the huma's words: show the matching text from
 [step 7 of Put a huma in your app](/docs/humachat/apps#7-lines-that-are-not-the-humas-words).
+To show the huma's text so far, also call `GET /threads/:id` every few seconds while you
+wait and show `progress.text`.
 
 ## Limits
 

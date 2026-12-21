@@ -9,8 +9,8 @@ inside your own React app. They talk only to [the route handler](/docs/sdks/rout
 on your server, so your Humanik key never reaches the browser.
 
 This page covers installing the hooks, a chat panel, signing in, what each hook takes and
-returns, how a message travels from the input to the answer, threads, stopping, and the
-errors. Mount the route handler first: the hooks have nothing to talk to without it.
+returns, how a message travels from the input to the answer, the draft, threads, stopping,
+and the errors. Mount the route handler first: the hooks have nothing to talk to without it.
 
 ```
 your user's browser             your server                              Humanik
@@ -46,7 +46,7 @@ import { useState } from 'react';
 import { useHumaChat } from '@humanikio/react';
 
 export function HelpChat() {
-  const { messages, send, stop, status, error } = useHumaChat({ api: '/api/huma' });
+  const { messages, send, stop, status, error, draft } = useHumaChat({ api: '/api/huma' });
   const [text, setText] = useState('');
 
   return (
@@ -57,7 +57,8 @@ export function HelpChat() {
           {m.stopped && ' (stopped)'}
         </p>
       ))}
-      {status === 'waiting' && <p>Thinking...</p>}
+      {draft && <p className="assistant draft">{draft.text}</p>}
+      {status === 'waiting' && !draft && <p>Thinking...</p>}
       {error && <p role="alert">{error.code === 'rate_limited' ? `Wait ${error.retryAfter}s` : error.message}</p>}
       <form onSubmit={(e) => { e.preventDefault(); void send(text); setText(''); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} />
@@ -104,7 +105,8 @@ retry: send the user to sign in again.
 | `headers` | None | An object, or a function called before every request |
 | `page` | None | `{ path }`, sent with every message for the handler's `context()` |
 | `wait` | 25 | Seconds each long-poll asks the server to hold. The handler caps it at its `maxWait` |
-| `answerTimeout` | 10 minutes | Milliseconds to wait for an answer before `answer_timeout` |
+| `answerTimeout` | 2 hours | Milliseconds to wait for an answer before `answer_timeout`. 2 hours is the longest one piece of a huma's work can run. The hook keeps checking after it (see [Late answers](#late-answers)) |
+| `draftInterval` | 3000 | Milliseconds between reads of the huma's text so far (`draft`) while a message waits. `0` turns the draft off |
 | `onAnswer(message)` | None | Called once for each line that ends a wait: an answer, a stopped answer or a platform line |
 | `onError(error)` | None | Called for every failure |
 | `fetch` | The global one | A custom fetch |
@@ -117,6 +119,7 @@ retry: send the user to sign in again.
 | `status` | `loading`, `idle`, `sending`, `waiting` or `stopping` |
 | `error` | The last failure, or `null`. Cleared on the next send |
 | `threadId` | The thread on screen. Set after the first send when the hook started with none |
+| `draft` | `{ text, updatedAt }`: what the huma has written so far while a message waits, or `null`. See [The draft](#the-draft) |
 
 A message is the route handler's message (`id`, `role`, `content`, `createdAt`,
 `answers`, `systemLine`, `stopped`) plus `pending`.
@@ -145,6 +148,46 @@ arrived: the next read of the thread shows it.
 connection dropped or the server answered `5xx`, the hook tries again after 1 second,
 doubling up to 15 seconds. On `429` it waits the `retryAfter` the server gave. On `400`,
 `401`, `403` or `404` the wait ends with `error` set.
+
+### The draft
+
+A huma on managed agents works in steps and writes as it goes. While a message waits,
+the hook reads `GET /threads/:id` every `draftInterval` milliseconds and puts the huma's
+text so far in `draft`. The long-poll above wakes only for new messages, so the draft
+needs this second read. Show it as an answer that is still being written:
+
+```tsx
+const { messages, draft, status } = useHumaChat({ api: '/api/huma' });
+
+return (
+  <>
+    {messages.map((m) => <Bubble key={m.id} message={m} />)}
+    {draft && <Bubble draft text={draft.text} />}
+    {status === 'waiting' && !draft && <p>Thinking...</p>}
+  </>
+);
+```
+
+When the work ends, the line that ends the wait replaces the draft and `draft` goes back
+to `null`. An answer or a stopped answer holds the draft's text and anything written after
+it. A platform line (for example `run_failed`) does not, so the draft's text is no longer
+shown. On Tether Runtime the draft grows one step at a time.
+
+A huma on an office has no draft. For one, set `draftInterval: 0`: the reads would find
+nothing. The draft needs `@humanikio/react` 0.3.0 or later and a route handler from
+`@humanikio/sdk` 0.4.0 or later. An older handler sends no `progress`, so `draft` stays
+`null`.
+
+### Late answers
+
+After `answerTimeout`, `error.code` is `answer_timeout`, but the hook keeps waiting and
+`status` stays `waiting`, so **Stop** still works. It stops the long-poll and asks once a
+minute (or every `answerTimeout`, if that is shorter) whether the huma is still working,
+and updates `draft` each time unless `draftInterval` is `0`. When the huma is done, the hook reads the thread. If the
+answer is there, it shows it, calls `onAnswer` and clears `error`. If not, `status` goes
+back to `idle` and `error` stays. So show `answer_timeout` as "still working", not as a
+failure. A new send waits in the usual way again, and an answer to the earlier message is
+still found.
 
 ## Platform lines and stopped answers
 
@@ -178,7 +221,8 @@ async function onSend(text: string) {
   the thread already on screen and does not load it again.
 - **Opening a thread the huma is still answering waits again.** When a thread opens, the
   hook asks `GET /threads/:id` what the huma is doing. If it is still working, the hook
-  waits for the answer, so a page reloaded in the middle of an answer still shows it.
+  waits for the answer, so a page reloaded in the middle of an answer still shows it. It
+  also shows the huma's text so far in `draft` at once.
 
 `useHumaThreads` takes the same `api`, `headers` and `fetch`, plus `enabled`:
 
@@ -224,18 +268,20 @@ more times. `status` stays `stopping` until the cut-short answer arrives with
 | `not_configured` | 503 | The handler has no key, workspace or huma ID |
 | `network_error` | 0 | No answer reached the browser |
 | `invalid_response` | Any | The answer was not the handler's JSON. Check `api` |
-| `answer_timeout` | 0 | No answer within `answerTimeout`. The huma may still answer later |
+| `answer_timeout` | 0 | No answer within `answerTimeout`. The hook keeps checking and shows the answer if it comes ([Late answers](#late-answers)) |
 
 ## Clean-up
 
 Every request is aborted when the component unmounts and when `threadId` changes, so a
 long-poll never outlives the chat that started it. Each `useHumaChat` keeps at most one
-long-poll open. The hooks are safe under React StrictMode.
+long-poll open, and while a message waits it also reads `GET /threads/:id` every
+`draftInterval`. The hooks are safe under React StrictMode.
 
 ## What is not guaranteed
 
-- **Text as it is written.** The answer arrives whole, when the huma finishes. There is
-  no streaming.
+- **Text letter by letter.** The draft is read every `draftInterval` (3 seconds by
+  default), and once a minute after `answerTimeout`, so it moves in steps. A huma on an
+  office has no draft. The answer itself arrives whole, when the huma finishes.
 - **Files.** The hooks send text only.
 - **That a failed send did not arrive.** After `network_error` on a send, the message can
   be in the thread.

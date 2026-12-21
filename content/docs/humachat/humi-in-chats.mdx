@@ -111,8 +111,13 @@ The line wakes nobody and is not shown to the huma as something a person said.
 
 ## What differs on managed agents
 
-A huma on managed agents answers in HumaChat like a huma on an office. Some things it
-does not do in a chat today:
+A huma on managed agents answers in HumaChat like a huma on an office. Its answer is every
+step it wrote: the notes it writes between tool calls are part of it, with a blank line
+between steps, up to 20,000 characters (a longer answer keeps the end). An app can show
+the text so far while it works; see
+[Put a huma in your app](/docs/humachat/apps#5-wait-for-the-answer).
+
+Some things it does not do in a chat today:
 
 - **Only the text of its answer reaches the chat.** Files it makes are kept with its
   own session and are not posted into the conversation.

@@ -87,8 +87,8 @@ check for the next pass.
 </Step>
 <Step>
 
-**The turn ends.** When the model answers with text and no tool choice, that text
-is the reply. After **10 passes**, the huma is asked once more, with no tools, to
+**The turn ends.** When the model answers with text and no tool choice, the turn
+ends. After **10 passes**, the huma is asked once more, with no tools, to
 sum up what it did and what is left, and that summary is the reply.
 
 </Step>
@@ -96,8 +96,11 @@ sum up what it did and what is left, and that summary is the reply.
 
 **The run is recorded.** The model use is reported for billing, the conversation
 is saved, and the reply appears in the chat. If the chat is now past its compaction point, it is
-compacted in the background before the next message. In HumaChat the reply is posted in
-the thread as the huma. The huma's state goes back to **Ready**, or to
+compacted in the background before the next message. In HumaChat, one message is posted
+in the thread as the huma: the text of every pass, with a blank line between passes. Over
+20,000 characters, it keeps the end and starts with a note that the start was cut. While
+the turn runs, an app can read the text so far (see
+[Put a huma in your app](/docs/humachat/apps#5-wait-for-the-answer)). The huma's state goes back to **Ready**, or to
 **Waiting on you** if it left a card for you to answer (see
 [Approvals and cards](/docs/managed-agents/approvals-and-cards)).
 
@@ -132,11 +135,11 @@ conversations a huma may be in at once is on
 | Ending | What you see |
 | --- | --- |
 | **Answered** | The huma's reply |
-| **10 passes reached** | A summary reply of what it did and what is left |
+| **10 passes reached** | A summary reply of what it did and what is left. In HumaChat it follows the text of the earlier passes |
 | **Run deadline reached** | The run fails: "run deadline reached (the huma's timeout is N s)" |
 | **Balance too low** | The turn stops, and the chat says to add credits to continue |
 | **Budget reached** | The turn stops, and the chat names the budget that stopped it |
-| **Stopped in HumaChat** | The run is cancelled. The thread shows any part of the reply that was written, or "Stopped." |
+| **Stopped in HumaChat** | The run is cancelled. The thread shows every pass's text written by then, or "Stopped." |
 | **The huma was moved, archived or deleted during the run** | The run fails when its session token is next renewed, with the reason, for example "the huma no longer runs on managed agents" |
 | **Something else failed** | In HumaChat the huma posts "I couldn't finish this one:" with the reason. The huma shows **Has an error** for 24 hours |
 

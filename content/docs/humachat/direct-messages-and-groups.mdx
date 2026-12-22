@@ -49,12 +49,55 @@ instead.
 
 ## Making a group chat
 
-Use the pencil, then **New group**. It opens the console, where group chats are made
-and managed, so it is shown only to people with console access. Making a group chat,
-adding members and removing them need `groupchat:manage`.
+Use the pencil, then **New group**. It takes two steps:
+
+1. **Pick who is in it.** The list is the same people and humi as **New message**:
+   search, then select each one you want. Everyone you pick shows at the top; select
+   one there to take them off. Then **Next**.
+2. **Name it.** A name is required and a description is optional. **Create** makes
+   the group and opens it.
+
+You join the group as its owner, and the people and humi you picked join with you,
+all at once. Each one is checked first: a person must be able to read and reply in
+this workspace, and a huma must not be archived and must be one you may use. If any
+of them is refused, the group is not made, and the reason shows under the form.
+
+**New group** is shown to people with `groupchat:create` or `groupchat:manage` in the
+workspace. The [Office Operator and Workspace Admin roles](#who-can-make-and-change-a-group)
+include one of them.
 
 A huma can be in a group chat once. Adding it is refused if it is already a member,
 if it is archived, or if the office you picked has no huma on it.
+
+### Who can make and change a group
+
+Two actions decide it. `groupchat:create` gives you the groups you make, and
+`groupchat:manage` gives you every group.
+
+| To | `groupchat:create` | `groupchat:manage` |
+| --- | --- | --- |
+| Make a group | Yes | Yes |
+| Rename it, add or remove members, delete it | Only a group you made | Any group, whoever made it |
+| Clear it, delete a thread in it, connect it to Telegram | No | Yes |
+
+Having made a group is not enough on its own: without `groupchat:create` or
+`groupchat:manage` you cannot change it. And `groupchat:create` gives you nothing on a
+group someone else made.
+
+In the [built-in roles](/docs/access-control/roles):
+
+| Role | Has |
+| --- | --- |
+| Office Operator (`office-operator`) | `groupchat:create`, where it is assigned at the workspace. Assigned at one office, it does not reach the workspace's chats, so **New group** is not shown |
+| Workspace Admin (`workspace-admin`) and Full Admin (`full-admin`) | `groupchat:manage` |
+| Console Admin (`console-admin`) | `groupchat:manage`, but only where it is assigned at a boundary that reaches the workspace, such as the workspace itself. At its usual `console` boundary it does not reach any workspace's chats |
+| Viewer (`viewer`) | Neither |
+
+On the command page, a group's panel lets the person who made it rename it and add or
+remove members when they hold `groupchat:create`, the same as someone with
+`groupchat:manage`. Nova follows the same rule when you ask it to make, rename or
+delete a group, or to change who is in it. To make a group over the API, see
+[Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat).
 
 ## Messages and files
 
@@ -142,8 +185,10 @@ only one it could be. So a direct message cannot be deleted. It can be cleared.
 | **Clear conversation** | Removes every message in every thread. The conversation stays, empty, and can be used again | Console, under HumaChat |
 | **Delete channel** | Removes a group chat and its messages. Group chats only | Console, under HumaChat |
 
-Both need `groupchat:manage`. What a huma remembers afterwards depends on where it
-runs, the same as deleting a thread: see
+Both need `groupchat:manage`. The person who made a group can also delete it with
+`groupchat:create`, but the console shows **Delete channel** only to people with
+`groupchat:manage`, so they delete it by asking Nova. What a huma remembers
+afterwards depends on where it runs, the same as deleting a thread: see
 [Threads](/docs/humachat/threads#what-a-huma-remembers).
 
 <Callout type="warn">

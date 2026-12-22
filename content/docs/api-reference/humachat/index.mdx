@@ -25,8 +25,9 @@ how roles, policies, and assignments fit together. That model is the
 | --- | --- |
 | `groupchat:read` | List chats inside a conversation, read a conversation and its messages, read a file as text, download files as a zip |
 | `groupchat:send` | Send a message, open a direct message, list who you can message, start, rename or archive a chat, stop a huma's work in a chat, take your own message off the queue |
-| `groupchat:manage` | Delete a chat, take someone else's message off the queue |
-| `huma:use` | Checked on the huma when you open a direct message with it, and when you stop its work |
+| `groupchat:create` | Make a group chat |
+| `groupchat:manage` | Make a group chat, delete a chat, take someone else's message off the queue |
+| `huma:use` | Checked on the huma when you open a direct message with it, add it to a new group chat, or stop its work |
 | `datasource:read` | Checked on each file's namespace when you send files from a bucket with `files` |
 
 Every operation on one conversation has a second check: **you must be in it.** A

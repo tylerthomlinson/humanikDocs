@@ -338,9 +338,10 @@ granted at the workspace above it to cover every office in it.
 - [List speaking models](/docs/api-reference/humi/voice/listHumaSpeakingModels)
 - [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers)
 </Accordion>
-<Accordion title="Endpoints that need `huma:use` (12)">
+<Accordion title="Endpoints that need `huma:use` (13)">
 - [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
+- [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat)
 - [Hang up a call](/docs/api-reference/humi/phone-calls/endHumaCall)
 - [End a tool session](/docs/api-reference/humi/tool-sessions/endHumaToolSession)
 - [Get a call](/docs/api-reference/humi/phone-calls/getHumaCall)
@@ -422,7 +423,8 @@ granted at the workspace above it to cover every office in it.
 | `groupchat:read` | Read conversations you are a member of. | `workspace` |
 | `groupchat:send` | Send messages in conversations you are a member of. | `workspace` |
 | `groupchat:create-pm` | Open a one to one message with a named person, without full chat administration. This is what lets an AI employee start a direct message with someone rather than only reply in one. | `workspace` |
-| `groupchat:manage` | Create, rename and delete conversations, and change who is in them. | `workspace` |
+| `groupchat:create` | Make groups, and rename, change the members of and delete the groups you made. Groups someone else made need `groupchat:manage`. | `workspace` |
+| `groupchat:manage` | Create, rename and delete any group, whoever made it, and change who is in it. | `workspace` |
 | `groupchat:read:all` | Read any conversation in the workspace, including ones you are not in. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
 
 <Accordions>
@@ -444,7 +446,11 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Rename or archive a chat](/docs/api-reference/humachat/chats/updateThread)
 </Accordion>
-<Accordion title="Endpoints that need `groupchat:manage` (2)">
+<Accordion title="Endpoints that need `groupchat:create` (1)">
+- [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat)
+</Accordion>
+<Accordion title="Endpoints that need `groupchat:manage` (3)">
+- [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat)
 - [Delete a chat](/docs/api-reference/humachat/chats/deleteThread)
 - [Take a message off the queue](/docs/api-reference/humachat/chats/removeQueuedMessage)
 </Accordion>
@@ -537,7 +543,7 @@ granted at the workspace above it to cover every office in it.
 | `contact:manage` | Create, update, archive, import and delete contacts, and curate the tag registry. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `contact:read` (16)">
+<Accordion title="Endpoints that need `contact:read` (17)">
 - [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Find a contact by phone](/docs/api-reference/crm/contacts/findContactByPhone)
@@ -545,6 +551,7 @@ granted at the workspace above it to cover every office in it.
 - [Get an activity entry](/docs/api-reference/crm/activity/getContactActivity)
 - [Get many contacts by id](/docs/api-reference/crm/contacts/getContactsByIds)
 - [Get a custom field definition](/docs/api-reference/crm/custom-fields/getCustomField)
+- [Preview a workspace copy](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplicationPreview)
 - [List activity](/docs/api-reference/crm/activity/listContactActivities)
 - [List notes](/docs/api-reference/crm/notes/listContactNotes)
 - [List a contact's workflow runs](/docs/api-reference/crm/contacts/listContactRuns)
@@ -587,9 +594,10 @@ granted at the workspace above it to cover every office in it.
 | `opportunity:manage` | Create and change deals and pipelines, including deleting a pipeline and everything in it. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `opportunity:read` (5)">
+<Accordion title="Endpoints that need `opportunity:read` (6)">
 - [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
+- [Preview a workspace copy](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplicationPreview)
 - [List opportunities](/docs/api-reference/crm/opportunities/listOpportunities)
 - [List pipelines](/docs/api-reference/crm/opportunities/listPipelines)
 - [List stages](/docs/api-reference/crm/opportunities/listStages)
@@ -693,7 +701,7 @@ granted at the workspace above it to cover every office in it.
 | `datasource:manage` | Build and change a namespace's structure: namespaces, dropping tables and removing columns, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `datasource:read` (44)">
+<Accordion title="Endpoints that need `datasource:read` (45)">
 - [Allocate a namespace](/docs/api-reference/offices/allocations/allocateOfficeNamespace)
 - [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)
@@ -713,6 +721,7 @@ granted at the workspace above it to cover every office in it.
 - [Get an upload](/docs/api-reference/namespaces/imports/getSourceUpload)
 - [Read an upload's rows](/docs/api-reference/namespaces/imports/getSourceUploadData)
 - [Get a table's columns](/docs/api-reference/namespaces/tables/getTableSchema)
+- [Preview a workspace copy](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplicationPreview)
 - [Get an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/getWorkspacePromptSubscription)
 - [Get an AI subscription history entry in a workspace](/docs/api-reference/namespaces/ai-subscription-history/getWorkspacePromptSubscriptionHistoryRecord)
 - [List every AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listAllWorkspacePromptSubscriptions)

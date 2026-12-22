@@ -1,6 +1,6 @@
 ---
 title: Managing humi with Nova
-description: Ask Nova to create, find, change, move, archive, restore and delete humi, set what each one thinks with, including a Tether machine, and set up its voice, phone tools, native skills and its own skills. What Nova asks first, what needs a card, and which permission each needs.
+description: Ask Nova to create, find, change, move, archive, restore and delete humi, set what each one thinks with, including a Tether machine, set up its voice, phone tools, native skills and its own skills, and give it databases and calendars. What Nova asks first, what needs a card, and which permission each needs.
 ---
 
 You can manage your [humi](/docs/humi) by asking [Nova](/docs/nova) in plain words: "make a
@@ -9,7 +9,7 @@ huma for the front desk", "which of my humi are on Tether?", "switch Sam to Clau
 console pages, acting as you, so it can only do what you could do on those pages yourself.
 
 This page covers what you can ask for, how Nova picks a model or a machine, how it sets up a
-huma's voice, phone tools and skills, what it asks before acting and what waits for a card, and what
+huma's voice, phone tools and skills, how it gives a huma databases and calendars, what it asks before acting and what waits for a card, and what
 stays in the console. It ends with Nova's tools by name. How Nova hands work to a huma, and how
 a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova/employees).
 
@@ -29,6 +29,7 @@ a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova
 | Delete it | Shows a card. The huma is deleted only when you tap **Approve** | `huma:manage` on the huma, and more for its vault and its office (below) |
 | Its Soul or Operating text, skill drafts or plugins | Reads and changes them. See [Memory and files](/docs/humi/memory-and-files), [Skills](/docs/humi/skills) and [Plugins](/docs/humi/plugins) | `huma:inspect` to read, `huma:manage` to change |
 | The schedules of a huma on an office | Reads and changes them | `office:read` on that office to read, `office:manage` to change |
+| Give it a database or a calendar, or take one away | Gives or removes it, the same as the huma's **Asset allocations** page, and tells you what the huma can do in each database (see [Giving a huma databases and calendars](#giving-a-huma-databases-and-calendars)) | `huma:inspect` to see what it has, `huma:manage` to change it |
 | Its other Config settings, such as limits and timezone | Reads them, and changes them for a huma on an office | `huma:inspect` to read. A change needs `office:manage` on the office it runs on. For a huma on managed agents, use its **Config** page |
 
 Using Nova at all needs `nova:manage` on the workspace. The permission each action needs is
@@ -147,11 +148,57 @@ switching phone calls on for a huma with no number is refused. Pick the number o
 **The speaking model is not the model it thinks with.** A huma speaks with one model and thinks
 with another. Nova keeps the two apart.
 
+## Giving a huma databases and calendars
+
+A huma can use only the databases and calendars it is given. Ask Nova "give the front desk the
+Leads database" or "which databases does Sam have?", and Nova gives them or lists them, the same
+as the huma's **Asset allocations** page. You do not need to open the huma's page.
+
+| You ask | Nova |
+| --- | --- |
+| What does it have | Lists what the huma is given, by kind: databases, calendars, channels, phone lines, apps and websites. Each database shows what the huma can do there now (below). Use it to check that a database you gave is really there |
+| Give it a database | Finds the database in your database list and gives it to the huma |
+| Give it a calendar | Finds the calendar in your calendar list and gives it to the huma. The huma must run on an [office](/docs/workplaces/offices) |
+| Take one away | Takes the database or calendar away from the huma. The database or calendar itself is kept |
+
+**Giving a database decides which databases the huma can use, not what it can do in them.**
+Read only, or read and write, comes from the huma's roles alone, as
+[Databases a huma can use](/docs/humi/databases) describes. Nova does not send an `access` value, so the
+item is stored with the default, `readWrite`, which is not checked and changes nothing. So when Nova lists or gives a database, it also tells you what the huma's
+roles let it do there now:
+
+| Nova says | What it means |
+| --- | --- |
+| Read and write | The huma's roles allow `datasource:read` and `datasource:write` (or `datasource:manage`). It can read rows and change them |
+| Read | Its roles allow `datasource:read` only. It can read, and every write is refused |
+| None | The database is given, but its roles do not allow `datasource:read`, or the database is not in the huma's workspace (or no longer exists), so every use is refused |
+
+If Nova cannot read the huma's roles, it says the level is unknown.
+
+The level is for the huma's own identity, which a huma on managed agents uses. A huma on an
+office reaches databases with the office's key, so there the databases connected to the office
+and the office key's roles decide.
+
+If you ask for read and write and Nova says read or none, the roles of the huma's service
+account must change too, in the console: see
+[Service accounts](/docs/access-control/service-accounts) and
+[Role assignments](/docs/access-control/assignments#granting-to-a-machine).
+Nova is told not to say a database is read and write just because it gave it.
+
+**For a huma on an office**, giving it a database also connects the database to the office, and
+taking it away removes that connection. See
+[A huma on an office](/docs/humi/databases#a-huma-on-an-office).
+
+**Nova gives only databases and calendars.** Channels such as Telegram or SMS, apps and websites
+are set up on the office's own pages, and a phone number on the huma's **Voice** page. Nova
+lists them, and sends you to the right page to change them. An archived huma cannot be given
+anything.
+
 ## What Nova asks first, and what needs a card
 
 **Nova is told to say what it will change and ask before it changes a huma.** That covers
-creating, renaming, moving, changing what it thinks with, archiving, restoring, and every voice,
-phone tool, native skill or own skill change. It is an instruction Nova follows, not a lock: if your message
+creating, renaming, moving, changing what it thinks with, archiving, restoring, every voice,
+phone tool, native skill or own skill change, and giving or taking away a database or a calendar. It is an instruction Nova follows, not a lock: if your message
 already names the change, Nova may go ahead. To stop someone from changing a huma, leave
 `huma:manage` out of their roles.
 
@@ -170,7 +217,7 @@ Deleting cannot be undone; archiving can. See [Archive, restore and delete](/doc
 | --- | --- | --- |
 | A chat | Done as you | A card. Tap **Approve** |
 | [By text](/docs/nova/texting) or from a [scheduled task](/docs/nova/scheduled-tasks) | Done as you | The card waits in the app |
-| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills and own skills take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
+| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills, own skills, databases and calendars take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
 | A program, with an [API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key) | Done as the key's service account | Done at once, within the key's roles |
 | [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova) | Each change is a card for you | Refused |
 
@@ -178,6 +225,7 @@ Deleting cannot be undone; archiving can. See [Archive, restore and delete](/doc
 
 - **Picking or clearing a huma's phone number**, on its **Voice** page.
 - **Giving a model key or a machine to a workspace.**
+- **Giving a huma channels, apps or websites**, on the office's own pages.
 
 Nova hands work only to a huma on an office. Talk to the others in [HumaChat](/docs/humachat).
 See [Nova hands work to a huma](/docs/nova/employees).
@@ -213,9 +261,12 @@ in the last column, as you.
 | `listHumaSkills` | Lists its own skills, made from its plugins and protocols, and whether each is on | `huma:inspect` |
 | `enableHumaSkill` | Turns one of its own skills on | `huma:manage` |
 | `disableHumaSkill` | Turns one of its own skills off | `huma:manage` |
+| `listHumaAllocations` | Lists what it is given, by kind, with what its roles let it do in each database | `huma:inspect` |
+| `allocateToHuma` | Gives it a database or a calendar | `huma:manage` |
+| `removeHumaAllocation` | Takes a database or a calendar away from it | `huma:manage` |
 
-Every permission without a scope is on the huma. In a talk, the voice, phone tool, native skill
-and own skill tools are reached with `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
+Every permission without a scope is on the huma. In a talk, the voice, phone tool, native skill,
+own skill, database and calendar tools are reached with `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
 
 ## Next steps
 

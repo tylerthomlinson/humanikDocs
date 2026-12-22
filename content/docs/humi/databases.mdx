@@ -29,6 +29,12 @@ databases allocated can use none.
 with `kind` set to `databases`. To take one away, remove it there or use
 [Take a database or calendar away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation).
 
+**Or ask Nova**: "give the front desk the Leads database". Nova gives it, the
+same as the **Databases** tab, and tells you what the huma's roles let it do
+there now: read and write, read, or none. It can also list a huma's databases
+and take one away. See
+[Giving a huma databases and calendars](/docs/nova/managing-humi#giving-a-huma-databases-and-calendars).
+
 **A change takes effect on the huma's next call.** The allocation is read on
 every database call, so a database you take away is refused from that moment,
 even in the middle of a run.
@@ -87,6 +93,8 @@ whether it may write there. It uses those IDs on its database calls.
 
 When the work needs a database that is not on the list, the huma is told to
 stop and ask you to allocate it, not to guess an ID or try another database.
+You allocate it on the huma's page, or by asking
+[Nova](/docs/nova/managing-humi#giving-a-huma-databases-and-calendars).
 
 ## A huma on an office
 

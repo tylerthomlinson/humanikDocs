@@ -628,7 +628,8 @@ paths:
         being copied, and the handler then needs `workspace:manage` on the
         console, the permission for creating a workspace. Each part of the
         copy then checks what it would give the copy: `office:manage` for each
-        AI employee, `datasource:read` for each database, `workflow:read` for
+        office, `huma:inspect` for each huma with no office (and
+        `vault:reveal` for its secret values), `datasource:read` for each database, `workflow:read` for
         the workflows, `contact:read` for contacts and `opportunity:read` for
         deals. A part the caller cannot read is left out and named in the
         report's warnings; the rest is still copied.
@@ -640,8 +641,9 @@ paths:
         [the duplication report](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplication)
         on the new workspace to see progress and the outcome.
 
-        **Copied:** AI employees (each as a new office, through
+        **Copied:** offices with their humi (through
         [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)),
+        humi with no office (each onto managed agents),
         workflows and their folders, databases with their tables and buckets,
         data sources with **new** ingest URLs, pipelines, tags, custom fields,
         email templates, channels and their members, budgets, the timezone
@@ -665,6 +667,9 @@ paths:
         report ends as `partial`. Delete it with
         [Delete a workspace](/docs/api-reference/workspaces/workspaces/deleteWorkspace)
         if you do not want it.
+
+        To copy one thing instead of everything, use
+        [Copy one thing](/docs/api-reference/copies/copies/createCopy).
 
         Get the ID of the workspace to copy from
         [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces),
@@ -695,11 +700,12 @@ paths:
                   examples: [Downtown (West)]
                 offices:
                   description: |
-                    Which AI employees to copy: `all` (the default), or a list
-                    of office IDs from the original. If any ID is not an
-                    office in the original, no AI employees are copied: the
-                    `offices` step fails and names the IDs, and the rest of
-                    the copy goes ahead.
+                    Which offices to copy, each with its huma: `all` (the
+                    default), or a list of office IDs from the original. Humi
+                    with no office are always copied. If any ID is not an
+                    office in the original, no offices are copied: the
+                    `offices` step fails and names the IDs, and the rest of the
+                    copy goes ahead.
                   oneOf:
                     - type: string
                       const: all
@@ -876,9 +882,11 @@ paths:
         from the last finished step with
         [Resume a workspace copy](/docs/api-reference/workspaces/workspaces/resumeWorkspaceDuplication).
 
-        Each AI employee is copied as its own office copy. `offices` lists
+        Each office is copied as its own office copy. `offices` lists
         them; each one's detail is in its own
         [office duplication report](/docs/api-reference/offices/offices/getOfficeDuplication).
+        `humas` lists the humi copied without an office, each with its own
+        progress.
 
         `notCopied` is the list to act on: the phone numbers, email
         addresses, calendars and Telegram groups the original had,
@@ -929,7 +937,7 @@ paths:
                           and `files` are present only when their option was on.
                         items:
                           type: string
-                          enum: [settings, crmSetup, dataStructure, sources, offices, afterOffices, workflows, display, contacts, tableRows, files, notCopied]
+                          enum: [settings, crmSetup, dataStructure, sources, offices, humas, afterOffices, workflows, display, contacts, tableRows, files, notCopied]
                       stepsTotal: { type: integer }
                       currentStep:
                         type: [string, 'null']
@@ -945,7 +953,7 @@ paths:
                           properties:
                             key:
                               type: string
-                              enum: [settings, crmSetup, dataStructure, sources, offices, afterOffices, workflows, display, contacts, tableRows, files, notCopied]
+                              enum: [settings, crmSetup, dataStructure, sources, offices, humas, afterOffices, workflows, display, contacts, tableRows, files, notCopied]
                             status:
                               type: string
                               enum: [done, failed, skipped]
@@ -966,13 +974,25 @@ paths:
                               description: Present when the step did nothing on purpose.
                       offices:
                         type: array
-                        description: One entry per AI employee copied.
+                        description: One entry per office copied.
                         items:
                           type: object
                           properties:
                             sourceOfficeId: { type: string, description: The office in the original. }
                             officeId: { type: string, description: Its copy. Read its own report with this ID. }
                             name: { type: string }
+                      humas:
+                        type: array
+                        description: One entry per huma copied without an office.
+                        items:
+                          type: object
+                          properties:
+                            sourceHumaId: { type: string, description: The huma in the original. }
+                            humaId: { type: string, description: Its copy. }
+                            name: { type: string }
+                            status: { type: string, enum: [running, done, partial, failed, interrupted] }
+                            stepsDone: { type: integer }
+                            stepsTotal: { type: integer }
                       notCopied:
                         type: array
                         items:

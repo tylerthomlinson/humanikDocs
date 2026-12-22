@@ -16,8 +16,8 @@ copy is made the two are separate.
   keeps running.
 
 If you want an empty workspace, [create one](/docs/api-reference/workspaces/workspaces/createWorkspace)
-instead. To copy a single huma within a workspace, see
-[Duplicating a huma](/docs/humi/duplicating).
+instead. To copy one thing, such as a workflow, a database or a huma, into a workspace you already
+have, see [Copying to another workspace](/docs/workspaces/copying).
 
 ## Ways to start one
 
@@ -35,6 +35,7 @@ permission it takes to change the original and to create a workspace.
 | The copy gets | The copy does not get |
 | --- | --- |
 | Its offices, each with a copy of the huma on it and a machine of its own | HumaChat conversations |
+| Its humi that are not on an office, each on [managed agents](/docs/managed-agents) | Archived humi |
 | Workflows and their folders, turned off | Phone numbers and email addresses |
 | Databases, tables and buckets | Calendars and booking links |
 | Data sources, each with a new ingest URL | Telegram groups |
@@ -56,8 +57,9 @@ permission it takes to change the original and to create a workspace.
   access to is left out, and the report says so.
 - **Each huma is copied the way [Duplicating a huma](/docs/humi/duplicating)
   copies it**, with or without its memory as you choose.
-- **Only humi on an office are copied.** A copy is made office by office, so a huma that runs
-  on [managed agents](/docs/managed-agents), or is not placed anywhere, is not copied today.
+- **A huma follows its office.** If you choose which offices come, a huma on an office you leave out
+  stays behind too. A huma that is not on an office always comes, when you have `huma:inspect` on it.
+  Its secret values come only when you have `vault:reveal` on its vault.
 
 ## The knowledge base
 

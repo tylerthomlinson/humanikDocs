@@ -47,6 +47,7 @@ function system(id: string, file: string) {
 /** Order here is the order systems appear in the API reference sidebar. */
 export const apis = [
   system('workspaces', 'workspaces.yaml'),
+  system('copies', 'copies.yaml'),
   system('namespaces', 'namespaces.yaml'),
   system('humi', 'humi.yaml'),
   system('offices', 'offices.yaml'),

@@ -78,6 +78,16 @@ to your account once, then assigned to each workspace that may use it. Only the
 workspace's machines, with the models they have reported, are in the
 workspace's model list, so only they can be saved for its humi.
 
+**To see which machines you can pick**, open the picker under **Machine and
+model**, or ask Nova "which machines can Sam think with?". Nova lists the
+workspace's machines with each one's name, owner, whether it is online or when
+it was last seen, its Tether mode and the models it reports, and takes the
+machine and model for the huma from that list, so you never type a device id.
+See [Managing humi with Nova](/docs/nova/managing-humi#thinking-with-a-machine).
+Through the API, the `machines` of
+[List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces) carry each
+machine's device id.
+
 **Tether Runtime uses the model the machine is set up with.** With Claude Code,
 the model picked on the Thinks with page is not sent to the machine. Claude Code
 uses its own setting on that computer, and can be pointed at another model through

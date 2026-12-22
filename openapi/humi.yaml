@@ -6665,6 +6665,13 @@ paths:
                             isDefault:
                               type: boolean
                               description: The workspace's default machine.
+                            enrolledBy:
+                              type: [string, 'null']
+                              description: The user id of the person who added the machine (its owner). `null` when not known.
+                            lastSeenAt:
+                              type: string
+                              format: date-time
+                              description: When the machine last connected, sent a heartbeat or disconnected. Left out when no connection has been recorded for the machine in the last 180 days, or when the time cannot be read.
                             tethered:
                               type: array
                               description: Humi whose **Thinks with** is this machine. A huma set to the workspace default machine is listed under the default.
@@ -6721,6 +6728,8 @@ paths:
                       backend: ollama
                       status: active
                       isDefault: true
+                      enrolledBy: uid_k29fj3
+                      lastSeenAt: '2026-12-08T15:03:58.000Z'
                       tethered: [{ humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90, name: Ava }]
                       runsHere: []
                   managed:

@@ -39,10 +39,8 @@ tags:
     description: Custom prompt text, and the version history behind it.
   - name: Voice
     description: |
-      The voice catalogue, voice selection, and spoken conversation, an older
-      path. Talking with Nova out loud in the app has its own voice settings,
-      changed in the app only (they refuse API keys). Once you save those or talk
-      with Nova, these operations no longer change the voice of a talk. See
+      The voice catalogue. Talking with Nova out loud in the app has its own
+      voice settings, changed in the app only (they refuse API keys). See
       [Talk with Nova out loud](/docs/nova/voice).
   - name: Preferences
     description: Per-user model and canvas choices.
@@ -363,39 +361,6 @@ components:
           enum: [manual, enhanced]
           description: Whether a person wrote it or it came back from the enhancer.
         createdAt: { type: string, format: date-time }
-
-    VoiceConfig:
-      type: object
-      properties:
-        id: { type: string }
-        workspaceId: { type: string }
-        userId: { type: string }
-        voiceId:
-          oneOf: [{ type: string }, { type: 'null' }]
-        voiceName:
-          oneOf: [{ type: string }, { type: 'null' }]
-        voiceCategory:
-          oneOf: [{ type: string }, { type: 'null' }]
-        voiceDescription:
-          oneOf: [{ type: string }, { type: 'null' }]
-        voicePreviewUrl:
-          oneOf: [{ type: string }, { type: 'null' }]
-        voiceLabels:
-          oneOf:
-            - type: object
-              additionalProperties: { type: string }
-            - type: 'null'
-        stability:
-          oneOf: [{ type: number }, { type: 'null' }]
-        similarityBoost:
-          oneOf: [{ type: number }, { type: 'null' }]
-        style:
-          oneOf: [{ type: number }, { type: 'null' }]
-        useSpeakerBoost:
-          oneOf: [{ type: boolean }, { type: 'null' }]
-        voiceEnabled: { type: boolean }
-        createdAt: { type: string, format: date-time }
-        updatedAt: { type: string, format: date-time }
 
     Chat:
       type: object
@@ -1053,110 +1018,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500': { $ref: '#/components/responses/ServerError' }
 
-  /ai/voice/run:
-    post:
-      operationId: runNovaVoiceCycle
-      summary: Send a voice prompt
-      tags: [Running Nova]
-      description: |
-        Takes recorded audio, transcribes it, runs the same turn as
-        [Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle), and
-        returns the reply as both text and audio.
-
-        Everything true of a text turn is true here: the same tools, the same
-        permissions, the same two failure layers.
-
-        For a spoken back and forth where waiting for the whole reply feels
-        slow, use
-        [Stream a voice prompt](/docs/api-reference/nova/running-nova/streamNovaVoiceCycle)
-        instead.
-
-        **Permission:** `nova:manage` @ `workspace/{workspaceId}`
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                audio:
-                  type: string
-                  format: binary
-                  description: The recording. Up to 10 MB.
-                workspaceId: { type: string }
-                chatId: { type: string }
-              required: [audio, workspaceId]
-      responses:
-        '200':
-          description: The turn finished. Check `success` as with a text turn.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success: { type: boolean }
-                  chatId: { type: string }
-                  transcript:
-                    type: string
-                    description: What the audio was heard as. Worth showing back.
-                  response: { type: string }
-                  audio:
-                    type: string
-                    description: The spoken reply, base64 encoded.
-        '400':
-          description: No audio was attached.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                noAudio:
-                  value:
-                    success: false
-                    error: Audio file is required
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
-
-  /ai/voice/run/stream:
-    post:
-      operationId: streamNovaVoiceCycle
-      summary: Stream a voice prompt
-      tags: [Running Nova]
-      description: |
-        The same as
-        [Send a voice prompt](/docs/api-reference/nova/running-nova/runNovaVoiceCycle),
-        returning server-sent events so audio can start playing before the reply
-        is complete.
-
-        Read the response as an event stream rather than waiting for a body.
-
-        **Permission:** `nova:manage` @ `workspace/{workspaceId}`
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                audio:
-                  type: string
-                  format: binary
-                workspaceId: { type: string }
-                chatId: { type: string }
-              required: [audio, workspaceId]
-      responses:
-        '200':
-          description: An event stream carrying the transcript, then audio chunks, then a final event.
-          content:
-            text/event-stream:
-              schema:
-                type: string
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
-
   /nova/boot:
     get:
       operationId: bootNova
@@ -1287,9 +1148,11 @@ paths:
                 voiceId:
                   oneOf: [{ type: string }, { type: 'null' }]
                   description: |
-                    Must match an entry from
+                    An entry from
                     [List voices](/docs/api-reference/nova/voice/listNovaVoices).
-                    Null clears the choice.
+                    Null clears the choice. This does not set the voice Nova
+                    talks in out loud: that is chosen in the app, see
+                    [Talk with Nova out loud](/docs/nova/voice).
               required: [workspaceId]
             examples:
               tone:
@@ -1640,10 +1503,9 @@ paths:
       summary: List voices
       tags: [Voice]
       description: |
-        The voices available for spoken replies.
-
-        Read this before setting a voice, since `voiceId` has to match one of
-        these.
+        The premade voices of the voice provider, ElevenLabs. The voice Nova
+        talks in is chosen in the app, on
+        [Talk with Nova out loud](/docs/nova/voice).
 
         **Permission:** `nova:read` @ `workspace/{workspaceId}`
       responses:
@@ -1660,156 +1522,27 @@ paths:
                     items:
                       type: object
                       properties:
-                        id: { type: string }
+                        voiceId: { type: string }
                         name: { type: string }
-                        description: { type: string }
-                        previewUrl: { type: string }
+                        category: { type: string, examples: [premade] }
+                        description: { type: [string, 'null'] }
+                        previewUrl:
+                          type: [string, 'null']
+                          description: A short sample of the voice.
+                        labels:
+                          type: object
+                          additionalProperties: { type: string }
+                          description: The provider's tags, such as accent and gender.
+                        isOwner: { type: boolean }
+                        createdAtUnix: { type: [integer, 'null'] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500':
-          description: The catalogue could not be read, or is empty and has never been populated.
+          description: The voice provider's catalogue could not be read.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-
-  /nova/voice-config:
-    get:
-      operationId: getNovaVoiceConfig
-      summary: Get voice settings
-      tags: [Voice]
-      description: |
-        The caller's chosen voice and its delivery settings.
-
-        **Permission:** `nova:read` @ `workspace/{workspaceId}`
-      parameters:
-        - $ref: '#/components/parameters/WorkspaceIdQuery'
-      responses:
-        '200':
-          description: OK.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success: { type: boolean, const: true }
-                  config: { $ref: '#/components/schemas/VoiceConfig' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
-
-    patch:
-      operationId: upsertNovaVoiceConfig
-      summary: Set voice settings
-      tags: [Voice]
-      description: |
-        Chooses a voice and how it is delivered.
-
-        The four delivery settings are optional and interact, so change one at a
-        time and listen to the result rather than reasoning about the numbers.
-
-        **Permission:** `nova:manage` @ `workspace/{workspaceId}`
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                workspaceId: { type: string }
-                voiceId:
-                  oneOf: [{ type: string }, { type: 'null' }]
-                  description: |
-                    Must match an entry from
-                    [List voices](/docs/api-reference/nova/voice/listNovaVoices).
-                    Null clears the choice.
-                voiceEnabled:
-                  type: boolean
-                  description: Whether Nova speaks its replies at all.
-                stability:
-                  oneOf: [{ type: number }, { type: 'null' }]
-                similarityBoost:
-                  oneOf: [{ type: number }, { type: 'null' }]
-                style:
-                  oneOf: [{ type: number }, { type: 'null' }]
-                useSpeakerBoost:
-                  oneOf: [{ type: boolean }, { type: 'null' }]
-              required: [workspaceId]
-      responses:
-        '200':
-          description: Saved.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success: { type: boolean, const: true }
-                  config: { $ref: '#/components/schemas/VoiceConfig' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
-
-  /nova/voice-chat:
-    post:
-      operationId: sendNovaVoiceChat
-      summary: Send a transcript
-      tags: [Voice]
-      description: |
-        Takes text you have already transcribed and returns Nova's reply as
-        text, for when you handle speech recognition yourself.
-
-        If you have audio rather than text, use
-        [Send a voice prompt](/docs/api-reference/nova/running-nova/runNovaVoiceCycle)
-        instead.
-
-        **Permission:** `nova:manage` @ `workspace/{workspaceId}`
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                workspaceId: { type: string }
-                transcript:
-                  type: string
-                  description: Required. What was said.
-                voiceId:
-                  type: string
-                  description: |
-                    Required when starting a new conversation. Values come from
-                    [List voices](/docs/api-reference/nova/voice/listNovaVoices).
-                sessionId:
-                  type: string
-                  description: Continues an existing conversation.
-              required: [workspaceId, transcript]
-      responses:
-        '200':
-          description: OK.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success: { type: boolean, const: true }
-                  response: { type: string }
-                  sessionId: { type: string }
-        '400':
-          description: A required field is missing.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                needsVoice:
-                  value:
-                    success: false
-                    error: voiceId is required for new sessions
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
 
   /nova/models:
     get:

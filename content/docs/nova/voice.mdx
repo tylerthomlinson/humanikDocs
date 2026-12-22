@@ -171,8 +171,8 @@ can come a moment later.
 
 Nova's tools for [managing humi](/docs/nova/managing-humi) (listing, reading,
 creating and changing a huma, where it runs, what it thinks with, archiving and
-restoring) are always-on tools. A huma's voice, phone tools and native skills
-are reached with `findTools` and `useTool`.
+restoring) are always-on tools. A huma's voice, phone tools, native skills and
+its own skills are reached with `findTools` and `useTool`.
 
 **Refused in a talk:**
 
@@ -182,7 +182,7 @@ are reached with `findTools` and `useTool`.
 | Question cards, to-do lists, files, the canvas and plans | They need the chat on screen |
 | Loading skills | A talk has no skill loading. Its tools come from the list above |
 | Nova's own [scheduled tasks](/docs/nova/scheduled-tasks), listing them included | Use a typed chat or Nova's settings |
-| Reading or changing a huma's Soul and Operating text, its config, or its skill text and drafts | Typed chat only. A huma's profile, where it runs, what it thinks with, its voice, phone tools and native skills, creating, archiving and restoring it all work in a talk. Deleting a huma needs a card, so it is typed chat only |
+| Reading or changing a huma's Soul and Operating text, its config, or its skill text and drafts | Typed chat only. A huma's profile, where it runs, what it thinks with, its voice, phone tools, native skills and its own skills, creating, archiving and restoring it all work in a talk. Deleting a huma needs a card, so it is typed chat only |
 | Web search | It runs only in a typed chat |
 
 When a tool is refused, Nova says so and suggests a typed chat. What Nova did
@@ -226,11 +226,6 @@ they always act on the caller's own Nova:
 a talk cannot start now (`reason`: `server_off`, `place_off`, or `null` when a talk can start). `PUT` takes
 any of the fields in the settings tables and answers the saved settings. Only the
 person who started a talk can end it.
-
-The older Nova voice routes in [the Nova API reference](/docs/api-reference/nova)
-(**List voices**, **Get voice settings**, **Set voice settings**,
-**Send a transcript**) are a separate, older path. Once you have saved a setting
-on this page or talked with Nova, they no longer change the voice of a talk.
 
 ## What a request sees
 

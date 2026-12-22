@@ -169,6 +169,11 @@ When you ask for something outside the core list, Nova looks the tool up with
 `findTools`, then runs it with `useTool`. That takes one extra step, so the answer
 can come a moment later.
 
+Nova's tools for [managing humi](/docs/nova/managing-humi) (listing, reading,
+creating and changing a huma, where it runs, what it thinks with, archiving and
+restoring) are always-on tools. A huma's voice, phone tools and native skills
+are reached with `findTools` and `useTool`.
+
 **Refused in a talk:**
 
 | What | Why |
@@ -177,7 +182,7 @@ can come a moment later.
 | Question cards, to-do lists, files, the canvas and plans | They need the chat on screen |
 | Loading skills | A talk has no skill loading. Its tools come from the list above |
 | Nova's own [scheduled tasks](/docs/nova/scheduled-tasks), listing them included | Use a typed chat or Nova's settings |
-| Reading or changing an office agent's configuration and skills | Typed chat only |
+| Reading or changing a huma's Soul and Operating text, its config, or its skill text and drafts | Typed chat only. A huma's profile, where it runs, what it thinks with, its voice, phone tools and native skills, creating, archiving and restoring it all work in a talk. Deleting a huma needs a card, so it is typed chat only |
 | Web search | It runs only in a typed chat |
 
 When a tool is refused, Nova says so and suggests a typed chat. What Nova did

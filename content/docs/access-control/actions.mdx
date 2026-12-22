@@ -302,9 +302,10 @@ granted at the workspace above it to cover every office in it.
 | `huma:manage` | Change an AI agent (huma): its identity, documents, settings, skills, plugins, what it is allocated and where it runs. | `huma` |
 
 <Accordions>
-<Accordion title="Endpoints that need `huma:read` (4)">
+<Accordion title="Endpoints that need `huma:read` (5)">
 - [Get a huma](/docs/api-reference/humi/humi/getHuma)
 - [Get where a huma runs](/docs/api-reference/humi/placing-and-running/getHumaRunsOn)
+- [List archived humi](/docs/api-reference/humi/humi/listArchivedHumas)
 - [List humi](/docs/api-reference/humi/humi/listHumas)
 - [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
 </Accordion>
@@ -351,7 +352,7 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
 </Accordion>
-<Accordion title="Endpoints that need `huma:manage` (32)">
+<Accordion title="Endpoints that need `huma:manage` (33)">
 - [Link a secret to a plugin](/docs/api-reference/humi/plugins/addHumaPluginSecretRef)
 - [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges)
 - [Archive a huma](/docs/api-reference/humi/humi/archiveHuma)
@@ -371,6 +372,7 @@ granted at the workspace above it to cover every office in it.
 - [Install a plugin from the library](/docs/api-reference/humi/plugins/installHumaPlugin)
 - [Promote a draft](/docs/api-reference/humi/skills-and-drafts/promoteHumaDraft)
 - [Unlink a secret from a plugin](/docs/api-reference/humi/plugins/removeHumaPluginSecretRef)
+- [Restore a huma](/docs/api-reference/humi/humi/restoreHuma)
 - [Restore an old version of a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/restoreHumaFileVersion)
 - [Save a huma's soul or operating text](/docs/api-reference/humi/documents-and-memory/saveHumaFile)
 - [Save a memory file](/docs/api-reference/humi/documents-and-memory/saveHumaMemoryFile)

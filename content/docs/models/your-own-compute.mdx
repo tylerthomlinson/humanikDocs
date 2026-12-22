@@ -51,7 +51,7 @@ A machine must first be added and assigned to the workspace. See
 
 | For | Where | Permission |
 | --- | --- | --- |
-| **A huma** | The huma's **Thinks with** page: **Tether by Humanik**, then the machine and model | `huma:manage` on the huma |
+| **A huma** | The huma's **Thinks with** page: **Tether by Humanik**, then the machine and model. Or ask [Nova](/docs/nova/managing-humi) | `huma:manage` on the huma |
 | **Nova** | Nova's model picker, under **Local machine**. Each person picks for themselves | Picking a model in Nova |
 | **An office** | The office's **LLM providers** tab: turn on its own key, choose **Local machine**, pick the machine | `office:manage` on the office |
 
@@ -171,9 +171,11 @@ without being able to add, revoke or reassign anything.
 
 ## Things that will catch you out
 
-**An offline machine disappears from Nova's picker.** A disconnected machine
-advertises nothing, so it is absent there. On a huma's **Thinks with** page and
-in **Workplaces**, it is shown as **Offline** instead.
+**An offline machine stays in the pickers, marked offline.** Nova's picker and a
+huma's **Thinks with** page show it with the models it last reported, marked
+**offline**, and **Workplaces** shows it as **Offline**. A machine that has never
+reported its models has no rows in the model list, so saving it for a huma is
+refused until it has.
 
 **There is no failover to another machine.** When a machine cannot answer, work
 fails or falls back to the cloud, never to a second machine.

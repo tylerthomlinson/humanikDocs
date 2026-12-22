@@ -4,6 +4,7 @@
   "pages": [
     "---Using Nova---",
     "index",
+    "managing-humi",
     "employees",
     "approvals",
     "texting",

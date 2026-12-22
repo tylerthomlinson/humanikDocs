@@ -74,7 +74,7 @@ comes first.
 | **Phone instructions** | Instructions for phone calls only, put first. At most 4,000 characters | None | `phone.instructions` |
 | **Phone tools** | The tools a caller can reach | None | `phone.allowedTools` |
 
-Three more settings are in the API only:
+Three more settings are in the API and through Nova only:
 
 | Setting | What it does | Default | API field |
 | --- | --- | --- | --- |
@@ -128,7 +128,8 @@ Over the API, with a service account key:
 | `GET` | [`/w/{workspaceId}/humas/{humaId}/voice/phone-tools`](/docs/api-reference/humi/voice/listHumaPhoneTools) | `huma:inspect` @ the huma |
 
 There is no API list of voices yet. Pick the voice on the huma's **Voice** page,
-and read its id with
+or ask Nova, which can list and search the voices by name, accent or style.
+Read its id with
 [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice).
 
 #### Request
@@ -147,6 +148,20 @@ curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voi
 ```
 
 The real answer carries every field; this one is shortened.
+
+## With Nova
+
+You can ask [Nova](/docs/nova) to read and change these settings: the voice,
+the speaking model, the delivery, the temperature, the language, the greeting,
+**Talk in the app**, **Answer calls**, the phone instructions and the phone
+tools. It acts as you, with the permissions in the next section, and tells you
+what will change before it saves. Nova checks a new voice with ElevenLabs and a
+speaking model against the models ElevenLabs offers now before saving. It turns
+phone tools on or off by name and leaves the rest of the list as it is, and it
+cannot turn on a tool that needs approval. Nova cannot pick or clear the phone
+number, so **Answer calls** cannot be switched on through Nova until a number
+is picked on this page. See
+[Managing humi with Nova](/docs/nova/managing-humi#setting-up-a-humas-voice-phone-tools-and-native-skills).
 
 ## Who may see and change it
 
@@ -172,14 +187,14 @@ means is on [Actions](/docs/access-control/actions).
 | Moved to an office | Kept | Calls do not reach it while it runs on the office | Kept |
 | Moved back to managed agents | Kept | Calls reach it again if **Answer calls** is on | Kept |
 
-See [Archive and delete](/docs/humi/archive-and-delete) and
+See [Archive, restore and delete](/docs/humi/archive-and-delete) and
 [Moving a huma](/docs/workplaces/moving-a-huma).
 
 ## What is not guaranteed
 
 - **A change while a call or talk runs applies from the next one.** A call in
   progress keeps the settings it started with.
-- **The voice id is checked for its shape only.** A voice ElevenLabs does not
+- **Over the API, the voice id is checked for its shape only.** A voice ElevenLabs does not
   have is refused when the settings are sent to it, with `502`
   `voice_agent_sync_failed`. The settings are saved; fix the voice and save again.
   Until a change is taken, the huma does not answer or place calls: calls go to the office's huma or to voicemail.

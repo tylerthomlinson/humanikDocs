@@ -8,7 +8,7 @@ Separate choices, made by different people at different times.
 | | Who chooses | When it applies |
 | --- | --- | --- |
 | **Nova** | Each person, for themselves | The next message |
-| **A huma** | Whoever holds `huma:manage` on it, on its **Thinks with** page | Its next run on managed agents |
+| **A huma** | Whoever holds `huma:manage` on it, on its **Thinks with** page or through Nova | Its next run on managed agents |
 | **An office** | Whoever configures the office | The next restart, see below |
 
 Nova's choice is personal: two people in one workspace can be on different
@@ -38,7 +38,7 @@ See [List models](/docs/api-reference/nova/preferences/listNovaModels) and
 
 <Callout type="warn">
   **The value is not checked against the list when you save it.** A model that
-  does not resolve is stored happily and shows up as a failed message later. Take
+  does not resolve is saved without an error and shows up as a failed message later. Take
   it from the list rather than typing it.
 </Callout>
 
@@ -47,6 +47,11 @@ See [List models](/docs/api-reference/nova/preferences/listNovaModels) and
 A [huma](/docs/humi) picks its model on its **Thinks with** page: **Humanik platform**,
 **Your own keys** or **Tether by Humanik**. [How a huma picks its model](/docs/models#how-a-huma-picks-its-model)
 sums up what each one costs, and [Thinks with](/docs/humi/thinks-with) covers the page.
+
+Unlike Nova's own choice, a huma's model is checked when it is saved: only a
+model in the workspace's model list is accepted, from the page, from the API or
+through Nova. You can also ask Nova to change it. See
+[Managing humi with Nova](/docs/nova/managing-humi#choosing-what-a-huma-thinks-with).
 
 ## Choosing for an office
 

@@ -38,6 +38,7 @@ action happens only when the card is approved.
 | **Save credentials** for a plugin | A secure form in the app | Not possible by text | The form waits in the app | Not possible |
 | **Add your own model provider key** | A secure form in the app | Not possible by text | The form waits in the app | Not possible |
 | **Delete an office** | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
+| **Delete a huma**. See [Managing humi with Nova](/docs/nova/managing-humi#what-nova-asks-first-and-what-needs-a-card) | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
 | **Duplicate an office** | A card. Tap **Approve** | A card waits in the app | A card waits in the app | A card waits in the app |
 | **Deploy, stop or change a Humanik Cloud service** (settings, environment variables, a worker job). See [Agents and Humanik Cloud](/docs/cloud/agents) | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
 | **Save a secret environment variable** on a Humanik Cloud service | A secure form in the app | Not possible by text | The form waits in the app | Not possible |
@@ -165,18 +166,22 @@ approval again, the new card replaces its older open one, so only the latest is 
 
 A huma that runs on an [office](/docs/workplaces/offices) can send a message to your Nova
 while it works on something you asked it to do. It does this for changes only you can make,
-such as an edit to its own `SOUL.md`. [Nova and humi](/docs/nova/employees#a-huma-asks-your-nova)
+such as an edit to its own `SOUL.md`. [Nova hands work to a huma](/docs/nova/employees#a-huma-asks-your-nova)
 explains when a huma uses it and when it can.
 
 Nova then acts as you, but the words are the huma's, and a huma may be repeating something it
 read in an email or on a web page. So the rules are stricter than anywhere else:
 
-- **Nova can read about your humi and offices:** their setup, files, skills, protocols,
-  schedules and plugins. It cannot reach billing, access control, credential values,
-  your contacts, messages or databases at all.
-- **Every change waits for you.** Changes to a huma's identity files, settings,
-  skills, protocols, schedules, gateways and plugins, waking or recreating its office's
-  machine, and creating an office or a copy of one, become a card in your Nova chat. The
+- **Nova can read about your humi and offices:** the list of humi and the archived ones,
+  their setup, files, skills, native skills, protocols, schedules, plugins, voice settings
+  and phone tools, and the workspace's model list. It cannot reach billing, access
+  control, credential values, your contacts, messages or databases at all, and it cannot
+  delete a huma.
+- **Every change waits for you.** Creating a huma, and changes to a huma's profile,
+  where it runs, what it thinks with, identity files, settings, skills and native skills,
+  voice, phone tools, protocols, schedules, gateways and plugins, archiving or restoring
+  it, waking or recreating its office's machine, and creating an office or a copy of
+  one, become a card in your Nova chat. The
   card shows the exact change. Nothing happens until you tap **Approve**.
 - **Nothing the huma says counts as an answer.** A reply from the huma cannot
   approve or dismiss any card, yours included.
@@ -197,7 +202,7 @@ The rules in this section apply to Nova runs started through Send a prompt
 (`POST /ai/run`). They do not describe other routes a key can call.
 
 - **Actions that wait for a card elsewhere run straight away.** Deleting or duplicating
-  an office, deleting a draft workflow, deleting a contact tag or custom field, sending a
+  an office, deleting a huma, deleting a draft workflow, deleting a contact tag or custom field, sending a
   document for signing (and changing its fields or PDF) and changing a Humanik Cloud
   service all happen at once. The card is still saved, marked as approved
   automatically, so there is a record of what ran.

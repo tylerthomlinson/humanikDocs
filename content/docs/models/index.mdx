@@ -86,7 +86,9 @@ The same model can appear in two sections at once, which looks redundant and is
 not: one row spends your account and the other spends your credit. That is why
 the section a model sits under matters more than its name.
 
-This table is Nova's model picker. A huma chooses on its own page, described next.
+This table is Nova's model picker. The same list is what a huma's **Thinks with** picker
+offers, and the only list a huma's model can be saved from, on its page or through Nova. A
+huma chooses on its own page, described next.
 
 ## How a huma picks its model
 
@@ -97,10 +99,12 @@ kinds:
 | Kind | Runs on | Billed to |
 | --- | --- | --- |
 | **Humanik platform** | Our account, on the model you pick, or Auto | Your credit |
-| **Your own keys** | Your Anthropic or OpenRouter account, when the workspace holds a key for that model's provider | Your vendor invoice. If the workspace holds no key for that provider, the run uses our account and your credit |
+| **Your own keys** | Your Anthropic or OpenRouter account, when the workspace holds a key for that model's provider | Your vendor invoice. If the workspace no longer holds the key for that provider, the run uses our account and your credit |
 | **Tether by Humanik** | A machine of yours. Your machine thinks. Humanik acts. See [Tether](/docs/devices) | Nobody. Tether runs are recorded at $0 |
 
-Changing it needs `huma:manage` on the huma. On [managed agents](/docs/managed-agents), new
+Changing it needs `huma:manage` on the huma. You can also ask
+[Nova](/docs/nova/managing-humi) to change it; Nova picks from this workspace's model list.
+On [managed agents](/docs/managed-agents), new
 runs use the new choice and a run already going keeps its model.
 [Thinks with](/docs/humi/thinks-with) in the Humi section covers the page, the machine and
 model choice, and what happens when the machine is offline.

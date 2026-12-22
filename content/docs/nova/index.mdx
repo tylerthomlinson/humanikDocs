@@ -4,8 +4,9 @@ description: Your own assistant inside HumanikOS, and the ways to reach it.
 ---
 
 Nova is the assistant in your console and workspaces. You describe what you want
-and it operates HumanikOS: waking offices, handing them work, reading how
-something is configured, building an automation, changing access.
+and it operates HumanikOS: [creating and setting up your humi](/docs/nova/managing-humi),
+telling you what each one is doing, handing work to a huma on an office, reading
+how something is configured, building an automation, changing access.
 
 Nova can also build data sources and workflows for you: the table, the source and
 its key mapping, a transform, and the workflow that acts on each new record.
@@ -53,7 +54,8 @@ person is this?** A message with no identifiable person behind it cannot run,
 because there is nothing to run it as.
 
 <Cards>
-  <Card title="Nova and humi" href="/docs/nova/employees" description="How Nova hands work to a huma on an office, and how that huma asks your Nova for a change only you can make." />
+  <Card title="Managing humi with Nova" href="/docs/nova/managing-humi" description="Create, change, move, archive and delete humi, and set what each thinks with, its voice and its native skills." />
+  <Card title="Nova hands work to a huma" href="/docs/nova/employees" description="How Nova hands work to a huma on an office, and how that huma asks your Nova for a change only you can make." />
   <Card title="What Nova asks you to approve" href="/docs/nova/approvals" description="Which actions wait for your approval, and how you give it in the app, by text and from a scheduled task." />
   <Card title="Talk with Nova out loud" href="/docs/nova/voice" description="Talk with your own Nova by voice in the app. It uses your tools while you talk, acting as you." />
   <Card title="Texting Nova" href="/docs/nova/texting" description="Assign a phone number to Nova, then text it, or send it a photo or a file, from your own handset." />
@@ -115,6 +117,10 @@ the chat is and where it will be compacted. See
 
 ## When Nova hands work to a huma
 
+Nova can create and change your humi wherever they run; a few settings, such as
+schedules, still need an office. See
+[Managing humi with Nova](/docs/nova/managing-humi).
+
 Nova hands work only to a huma that runs on an [office](/docs/workplaces/offices) today. A huma
 on [managed agents](/docs/managed-agents), or one that is not placed yet, cannot be
 reached this way: Nova says so, and you talk to that huma yourself in
@@ -137,7 +143,7 @@ on the office. It shows a tool call only once the office has saved it, so a run 
 going may show fewer calls than it will have at the end.
 
 The conversation also works the other way: a huma on an office can ask your Nova for a change
-only you can make. [Nova and humi](/docs/nova/employees) covers both directions.
+only you can make. [Nova hands work to a huma](/docs/nova/employees) covers both directions.
 
 <Callout type="warn">
   **Tool calls are not shown yet for an office whose model runs on a machine you own.** Nova

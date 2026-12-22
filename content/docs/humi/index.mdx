@@ -19,9 +19,9 @@ where each part is set. The places a huma runs are covered in
 
 | Part of HumanikOS | How it relates to a huma |
 | --- | --- |
-| [Workplaces](/docs/workplaces) | Where a huma runs: managed agents or an office. A huma runs in one place at a time, and can move. A new huma has no workplace until you place it |
+| [Workplaces](/docs/workplaces) | Where a huma runs: managed agents or an office. A huma runs in one place at a time, and can move. A new huma runs on managed agents unless you choose otherwise |
 | [Your own machines](/docs/workplaces/machines) | A machine you own that a huma can think with. Thinking with a machine is a setting on the huma, not a place it runs |
-| [Nova](/docs/nova) | Your own assistant. Nova is not a huma. It can create a huma, place it on a blank office, and read and change parts of its setup when you ask |
+| [Nova](/docs/nova) | Your own assistant. Nova is not a huma. Ask it to create, find, change, move, archive or delete a huma, and to set what it thinks with, its voice, phone tools and native skills. See [Managing humi with Nova](/docs/nova/managing-humi) |
 | [HumaChat](/docs/humachat) | Where you talk to a huma. A conversation is kept with the huma, not with the place it runs |
 | [Humanik Custom Plugins](/docs/plugins) | Software a huma can call. Each plugin belongs to one huma |
 | [Humanik IAM](/docs/access-control) | A huma is an identity with its own service account and roles, checked the same way a person's are |
@@ -60,7 +60,7 @@ belongs to the huma, not to a place: it stays with the huma when it moves, and i
 answers calls only while the huma runs on managed agents. See
 [Give a huma a phone number](/docs/phone/huma-number).
 
-## A new huma starts with no workplace
+## A new huma starts on managed agents
 
 Creating a huma makes three things: the huma record, its own service account,
 and its own vault. It does not make an office. In the **New huma** dialog you
@@ -68,18 +68,17 @@ choose where it runs under **Runs on**:
 
 | Choice | What happens |
 | --- | --- |
-| **Not placed yet** | The huma exists and cannot run. It shows **Not placed** until you give it a workplace |
+| **Managed agents** (the default) | The huma is placed on managed agents and can answer at once |
 | **A blank office** | The huma is placed on an office that has no huma on it. It runs there from the office's next start |
-| **Managed agents** | The huma is placed on managed agents and can answer at once |
+| **Not placed yet** | The huma exists and cannot run. It shows **Not placed** until you give it a workplace |
 
 Creating a huma needs `huma:manage` on the workspace, and placing it on an
 office also needs `office:manage` on that office. The fields in the dialog are
 **Name** (required), **Job title**, **Description**, **Picture** and **Emoji**.
 You can change them later with **Edit identity**.
 
-Choosing **Managed agents** in the dialog is two steps: the huma is created,
-then placed. If the second step fails, the huma exists with no workplace, and
-you can place it from its **Workplace** page.
+You can also ask [Nova](/docs/nova/managing-humi): "make a huma called Sam for
+sales". A huma Nova creates also starts on managed agents.
 
 ## A huma acts with its own permissions
 
@@ -163,12 +162,20 @@ you may read, with filters for where each one runs and **Show archived**.
 
 ## What Nova can do with a huma
 
-Ask [Nova](/docs/nova) and it can create a huma, place a new huma on a blank
-office, read and change its soul and operating text, read and change its
-config, list its skills, and write skill drafts. It asks you first before it
-creates a huma, places one, or promotes a draft. Nova cannot move a huma to
-another workplace, unassign it, put it on managed agents, archive it or
-delete it. Do those on the huma's own pages.
+Ask [Nova](/docs/nova) and it can list your humi and read one, create a huma,
+change its name and profile, move it to another workplace, set what it thinks
+with, set up its voice, phone tools and native skills, read and change its soul and
+operating text, read its config and change it for a huma on an office, write skill drafts, and archive, restore or
+delete it. It acts as you, with your own permissions.
+
+| What | How Nova does it |
+| --- | --- |
+| Reading | At once |
+| Creating, renaming, moving, changing what it thinks with, archiving, restoring, and changing its voice, phone tools or native skills | Nova tells you what will change and asks first. That is an instruction Nova follows, not a lock |
+| Deleting a huma | A card. Nothing is deleted until you tap **Approve** |
+
+Picking a huma's phone number stays on its **Voice** page. See
+[Managing humi with Nova](/docs/nova/managing-humi).
 
 ## In this section
 
@@ -186,6 +193,7 @@ delete it. Do those on the huma's own pages.
   <Card title="Chats" href="/docs/humi/chats" description="Where a huma's conversations are kept, and what happens to them on a move." />
   <Card title="Voice" href="/docs/humi/voice" description="How a huma sounds in the app and on the phone, and who may change it." />
   <Card title="Talk with a huma out loud" href="/docs/humi/talk-in-the-app" description="Talk with a huma by voice in the app, and what it can do while you talk." />
-  <Card title="Archive and delete" href="/docs/humi/archive-and-delete" description="Stopping a huma, and removing it for good." />
+  <Card title="Archive, restore and delete" href="/docs/humi/archive-and-delete" description="Stopping a huma, bringing it back, and removing it for good." />
   <Card title="Duplicating a huma" href="/docs/humi/duplicating" description="Copy a huma, on its own or with its office, here or into another workspace." />
+  <Card title="Managing humi with Nova" href="/docs/nova/managing-humi" description="Ask Nova to create, change, move, archive or delete a huma, and set up its model, voice and native skills." />
 </Cards>

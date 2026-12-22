@@ -252,6 +252,11 @@ Every row a source writes is embedded for
 [search by meaning](/docs/namespaces/files/searching-rows) when the namespace has
 row search turned on. It is off by default.
 
+## Copying a source to another workspace
+
+A copy keeps the key mapping and the example payload it was built from, and gets **new** URLs of its
+own. Its transform arrives turned off. See [Copying to another workspace](/docs/workspaces/copying).
+
 ## What a source does not do
 
 - **It does not deduplicate.** The same record sent twice becomes two rows.

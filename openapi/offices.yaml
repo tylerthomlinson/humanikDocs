@@ -1041,7 +1041,9 @@ paths:
         office with its own machine, its own API key and its own identity, set
         up the way the original is. See
         [Duplicating an office](/docs/humi/duplicating) for
-        what is copied and why.
+        what is copied and why. To put the copy in another workspace, use
+        [Copy one thing](/docs/api-reference/copies/copies/createCopy) with
+        `kind: office`.
 
         **Gated twice.** The route needs `office:manage` on the office being
         copied, and the handler then needs `office:manage` on the workspace, the

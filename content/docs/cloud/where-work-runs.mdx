@@ -13,8 +13,8 @@ stored. How a single machine starts and stops is on
 
 | Location | What runs there |
 | --- | --- |
-| **United States (Ohio)** | The HumanikOS API, Humanik Cloud itself (the system that starts, stops and bills machines), [managed agents](/docs/managed-agents), [offices](/docs/cloud/offices), and [web services](/docs/cloud/web-services) |
-| **Canada (Toronto)** | The connection your machines hold open for [Tether](/docs/devices), [workflow](/docs/workflows) runs, and [workspace copies](/docs/workspaces/duplicating) |
+| **United States (Ohio)** | The HumanikOS API, Humanik Cloud itself (the system that starts, stops and bills machines), [managed agents](/docs/managed-agents), [offices](/docs/cloud/offices), [web services](/docs/cloud/web-services), and [copies](/docs/workspaces/copying) of a workspace, an office, a huma or a database |
+| **Canada (Toronto)** | The connection your machines hold open for [Tether](/docs/devices), and [workflow](/docs/workflows) runs |
 | **Your own machine** | The model calls of a huma that thinks with it through [Tether](/docs/devices). The huma itself still runs on managed agents or an office |
 
 A machine of yours is not a [workplace](/docs/workplaces). A huma thinks with it: your machine
@@ -29,7 +29,7 @@ region is close to your web service. See
 ## Where a request travels
 
 Most work stays in Ohio: a call to the HumanikOS API, a huma running on managed agents or
-on an office, and a request to a web service all run there.
+on an office, a copy being made, and a request to a web service all run there.
 
 Some work crosses to Toronto and back:
 
@@ -37,12 +37,11 @@ Some work crosses to Toronto and back:
 | --- | --- |
 | A huma thinks with your machine | Ohio to the machine connection (Toronto) to your machine, and back |
 | A workflow runs | The run happens in Toronto, and reaches your data and your offices from there |
-| A workspace is copied | The copy happens in Toronto, reading the old workspace and writing the new one from there |
 
 <Callout>
-  **If your work must stay in one country,** a machine of yours, a workflow or a
-  workspace copy passes through Canada. A huma or web service
-  that uses none of these stays in the United States.
+  **If your work must stay in one country,** a machine of yours or a
+  workflow passes through Canada. A huma or web service
+  that uses neither of these stays in the United States.
 </Callout>
 
 ## What is outside both

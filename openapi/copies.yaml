@@ -1,0 +1,533 @@
+openapi: 3.1.0
+
+info:
+  title: "HumanikOS API: Copies"
+  version: v1
+  summary: Copy one thing into another workspace, or duplicate it where it is.
+  description: |
+    Copy a workflow, a database, a webhook, a pipeline, an email template, an
+    office or a huma into another workspace of the same account, or make a
+    second one in the workspace it is already in.
+
+    A copy is made in three calls: find where it can go, preview what comes with
+    it, then make it. The original is not changed.
+
+# `servers` is injected at load time from NEXT_PUBLIC_HOS_API_URL.
+# See src/lib/openapi.ts. Do not add a host here.
+
+security:
+  - ServiceAccountKey: []
+
+tags:
+  - name: Copies
+    description: Finding where a copy can go, previewing it, making it and following it.
+
+components:
+  securitySchemes:
+    ServiceAccountKey:
+      type: http
+      scheme: bearer
+      description: |
+        A service account API key, sent whole as a bearer token:
+        `hsk_<40 hex>.hss_<64 hex>`.
+
+  parameters:
+    CopyId:
+      name: copyId
+      in: path
+      required: true
+      description: The copy, as returned by [Copy one thing](/docs/api-reference/copies/copies/createCopy).
+      schema: { type: string, examples: [cpy_2f8a91] }
+
+  responses:
+    BadRequest:
+      description: A field is missing or has the wrong type. The error names it.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            kind:
+              value:
+                success: false
+                error: 'kind must be one of: emailTemplate, pipeline, workflow, office, webhook, database, huma'
+    Unauthorized:
+      description: The key is missing, unknown, inactive, or expired.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: |
+        The caller lacks the permission for this kind, where the original is or
+        where the copy would go. The error says which.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            target:
+              value:
+                success: false
+                error: Copying a workflow there needs workflow:manage in that workspace.
+    NotFound:
+      description: The original, or the workspace to copy into, was not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: |
+        The copy cannot be made without something that was left out. For example,
+        a webhook that writes to a database needs that database, with a table
+        of the same name, in the target workspace. An archived huma is also
+        refused: restore it first.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Server side failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, const: false }
+        error: { type: string }
+      required: [success, error]
+
+    CopyKind:
+      type: string
+      description: What to copy.
+      enum: [emailTemplate, pipeline, workflow, office, webhook, database, huma]
+
+    CopyRequest:
+      type: object
+      required: [kind, id, workspaceId, targetWorkspaceId]
+      properties:
+        kind: { $ref: '#/components/schemas/CopyKind' }
+        id:
+          type: string
+          description: |
+            The original. A workflow's ID comes from
+            [List workflows](/docs/api-reference/workflows/workflows/listWorkflows),
+            a database's from
+            [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces),
+            and an office's from
+            [List offices](/docs/api-reference/offices/offices/listOffices).
+          examples: [wf_31c0de]
+        workspaceId:
+          type: string
+          description: The workspace the original is in.
+          examples: [ws_a1b2c3]
+        targetWorkspaceId:
+          type: string
+          description: |
+            The workspace to copy into. The same ID as `workspaceId` makes a
+            duplicate beside the original.
+          examples: [ws_7f3e9a]
+        name:
+          type: string
+          maxLength: 200
+          description: |
+            Name for the copy. Defaults to the original's name, followed by
+            "(copy)" in the same workspace. A huma's or an office's name is cut
+            to 80 characters. If a database of that name is already there, the
+            copy is called "<name> (copy)" and a warning says so.
+        copyRefs:
+          type: array
+          maxItems: 100
+          items: { type: string }
+          description: |
+            Things the original uses that should be copied too, as
+            `<idKind>:<id>` from the preview's `decisions`. Without it, only
+            things already in the target workspace are connected.
+          examples: [['templates:tpl_88a1']]
+        options:
+          type: object
+          description: |
+            Applies to everything this copy makes. A field that does not fit the
+            kind is ignored.
+          properties:
+            memory:
+              type: boolean
+              default: true
+              description: For an office or a huma. Copy its memory.
+            crons:
+              type: string
+              enum: [paused, running]
+              default: paused
+              description: |
+                For an office or a huma. `paused` copies repeating scheduled
+                tasks turned off. `running` keeps each one as it is on the
+                original, so both may send the same message.
+            secrets:
+              type: boolean
+              default: false
+              description: |
+                For a huma. Copy the values in its vault. Needs `vault:reveal`
+                on the original's vault too. Without it, the copy's job lists
+                the names to set. An office copy always brings its credentials.
+            rows:
+              type: boolean
+              default: false
+              description: For a database. Copy every row of every table.
+            files:
+              type: boolean
+              default: false
+              description: For a database. Copy every file in every bucket.
+
+    Decision:
+      type: object
+      description: What the copy does with one thing the original uses.
+      properties:
+        ref:
+          type: object
+          properties:
+            idKind:
+              type: string
+              description: The kind of thing, for example `templates`, `pipelines`, `namespaces` or `sources`.
+            id: { type: string }
+        name:
+          type: [string, 'null']
+          description: |
+            Its name. `null` when `use` is `same`, when the caller cannot read
+            it, when it no longer exists, or when its kind cannot be copied.
+        use:
+          type: string
+          enum: [same, matched, copy, clear]
+          description: |
+            - `same`: the copy is in the same workspace and uses the same one.
+            - `matched`: the target has one with the same name, and the copy uses it.
+            - `copy`: copied too, because `copyRefs` names it.
+            - `clear`: left out. The copy arrives with that field empty.
+        newId:
+          type: string
+          description: The ID the copy uses. Absent for `copy` and `clear`.
+        why:
+          type: string
+          enum: [not-found, not-supported, no-access, missing-dependency]
+          description: Present with `clear`.
+
+    Plan:
+      type: object
+      properties:
+        kind: { $ref: '#/components/schemas/CopyKind' }
+        id: { type: string }
+        name: { type: string }
+        fromWorkspaceId: { type: string }
+        toWorkspaceId: { type: string }
+        sameWorkspace: { type: boolean }
+        copyName: { type: string, description: "The name asked for. A database gets another one when it is taken, and an office's or a huma's is cut to 80 characters." }
+        decisions:
+          type: array
+          items: { $ref: '#/components/schemas/Decision' }
+        steps:
+          type: array
+          description: What will be made, in order. The copy itself is last.
+          items:
+            type: object
+            properties:
+              kind: { $ref: '#/components/schemas/CopyKind' }
+              id: { type: string, description: The original. }
+              name: { type: string }
+              role: { type: string, enum: [item, dependency] }
+
+    Made:
+      type: object
+      properties:
+        kind: { $ref: '#/components/schemas/CopyKind' }
+        sourceId: { type: string }
+        newId: { type: string }
+        name: { type: string }
+
+    Job:
+      type: object
+      description: One part of the copy that is filled in after the answer.
+      properties:
+        jobId: { type: string }
+        kind: { type: string, enum: [office, huma, database] }
+        status:
+          type: string
+          enum: [running, done, partial, failed, interrupted]
+          description: |
+            `partial`: some steps failed. `interrupted`: no progress for 15
+            minutes; resume it.
+        stepKeys:
+          type: array
+          items: { type: string }
+          description: Every step, in the order they run.
+        currentStep: { type: [string, 'null'] }
+        currentStepCopied:
+          type: [integer, 'null']
+          description: How many rows or files the running step has copied so far.
+        steps:
+          type: array
+          description: One entry per finished step.
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              status: { type: string, enum: [done, failed, skipped] }
+              copied: { type: integer }
+              warnings: { type: array, items: { type: string } }
+              error: { type: string, description: Present when the step failed. }
+              skippedReason: { type: string, description: Present when the step did nothing on purpose. }
+        notCopied:
+          type: array
+          description: What stays with the original, for example its phone number.
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              label: { type: string }
+
+paths:
+  /copies/targets:
+    get:
+      operationId: listCopyTargets
+      summary: List where a copy can go
+      tags: [Copies]
+      description: |
+        The workspaces the caller may copy this kind of thing into. A workspace
+        is listed when the caller can see it and holds the permission to create
+        that kind there.
+
+        `here` says whether the caller may make one in the original's own
+        workspace.
+
+        **Permission:** none to call. Results are filtered by the create
+        permission of the kind. See
+        [Copying to another workspace](/docs/workspaces/copying#who-can-copy).
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/CopyKind' }
+        - name: workspaceId
+          in: query
+          required: true
+          description: The workspace the original is in. It is left out of `workspaces`.
+          schema: { type: string, examples: [ws_a1b2c3] }
+      responses:
+        '200':
+          description: Where a copy can go.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  here: { type: boolean }
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, examples: [ws_7f3e9a] }
+                        name: { type: string, examples: [Downtown (West)] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /copies/preview:
+    post:
+      operationId: previewCopy
+      summary: Preview a copy
+      tags: [Copies]
+      description: |
+        Works out what a copy would make, reuse and leave out. Writes nothing.
+
+        Send the same body you will send to
+        [Copy one thing](/docs/api-reference/copies/copies/createCopy). Read
+        `decisions` for each thing the original uses. To bring one that would be
+        left out or matched, add its key to `copyRefs` and preview again.
+
+        **Permission:** the same as
+        [Copy one thing](/docs/api-reference/copies/copies/createCopy).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopyRequest' }
+      responses:
+        '200':
+          description: The plan.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  plan: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /copies:
+    post:
+      operationId: createCopy
+      summary: Copy one thing
+      tags: [Copies]
+      description: |
+        Makes the copy. The original is not changed. See
+        [Copying to another workspace](/docs/workspaces/copying) for what comes
+        with each kind.
+
+        **Some copies are still being filled in when this returns.** An email
+        template, a pipeline, a workflow, a webhook and a database's structure
+        are finished. An office, a huma, and a database's rows and files are
+        filled in afterwards: `jobIds` is not empty, and
+        [Get a copy](/docs/api-reference/copies/copies/getCopy) shows the
+        progress.
+
+        **Sending this twice makes two copies.** After a timeout, look in the
+        target workspace before sending it again.
+
+        **Permission:** one to read the original and one to create in the target
+        workspace, by kind:
+
+        | `kind` | On the original | On the target workspace |
+        | --- | --- | --- |
+        | `emailTemplate` | `email:read` | `emailTemplate:manage` |
+        | `pipeline` | `opportunity:read` | `opportunity:manage` |
+        | `workflow` | `workflow:read` | `workflow:manage` |
+        | `office` | `office:manage` | `office:manage` |
+        | `webhook` | `datasource:read` | `datasource:manage` |
+        | `database` | `datasource:read` | `datasource:manage` |
+        | `huma` | `huma:inspect` | `huma:manage` |
+
+        `options.secrets` also needs `vault:reveal` on the original huma.
+        Anything in `copyRefs` needs the same two permissions for its own kind.
+        Without them it is left out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopyRequest' }
+      responses:
+        '201':
+          description: The copy exists.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  copyId: { type: string, examples: [cpy_2f8a91] }
+                  newId:
+                    type: string
+                    description: The copy itself.
+                    examples: [wf_9a04be]
+                  jobIds:
+                    type: array
+                    items: { type: string }
+                    description: Parts still being filled in. Empty when the copy is finished.
+                  made:
+                    type: array
+                    items: { $ref: '#/components/schemas/Made' }
+                  warnings:
+                    type: array
+                    items: { type: string }
+                    description: What to check before you use the copy, in plain sentences.
+                  plan: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500':
+          description: |
+            The copy stopped. The error says at which part and names what was
+            already made. Those are kept: delete them if you do not want them.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /copies/{copyId}:
+    parameters:
+      - $ref: '#/components/parameters/CopyId'
+    get:
+      operationId: getCopy
+      summary: Get a copy
+      tags: [Copies]
+      description: |
+        The record of one copy, with the progress of each part still being
+        filled in. Poll it until no entry in `jobs` has `status: running`.
+
+        `status` is about making the copy: `done` means everything in the plan
+        exists. Read `jobs` to know whether an office, a huma or a database's
+        data is finished.
+
+        **Permission:** none to call. Only the caller that made the copy, and
+        the tenant owner, can read it. Anyone else gets a `404`.
+      responses:
+        '200':
+          description: The copy.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  copy:
+                    type: object
+                    properties:
+                      copyId: { type: string }
+                      uid: { type: string, description: The user or service account that made the copy. }
+                      status: { type: string, enum: [running, done, failed] }
+                      newId: { type: string, description: Present once the copy exists. }
+                      plan: { $ref: '#/components/schemas/Plan' }
+                      made: { type: array, items: { $ref: '#/components/schemas/Made' } }
+                      warnings: { type: array, items: { type: string } }
+                      error: { type: string, description: Present when `status` is `failed`. }
+                      jobIds: { type: array, items: { type: string } }
+                      jobs: { type: array, items: { $ref: '#/components/schemas/Job' } }
+                      createdAt: { type: [string, 'null'], format: date-time }
+                      finishedAt: { type: [string, 'null'], format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No such copy, or it was made by someone else.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /copies/{copyId}/resume:
+    parameters:
+      - $ref: '#/components/parameters/CopyId'
+    post:
+      operationId: resumeCopy
+      summary: Resume a copy
+      tags: [Copies]
+      description: |
+        Carries on every part of the copy whose status is `interrupted`.
+        Finished steps are not run again, and a step that was copying rows or
+        files carries on from where it got to.
+
+        **Permission:** none to call. Only the caller that made the copy, and
+        the tenant owner, can resume it.
+      responses:
+        '202':
+          description: The copy is carrying on.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  jobIds: { type: array, items: { type: string }, description: The parts that were resumed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No such copy, or it was made by someone else.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Nothing in this copy has stopped partway.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }

@@ -1,25 +1,24 @@
 ---
 title: Duplicating a huma
-description: Copy a huma's whole setup into a new office in the same workspace, what the copy gets and does not get, and how to follow it as it is made.
+description: Copy a huma, on its own or with its office, in the same workspace or into another one. What the copy gets and does not get, and how to follow it as it is made.
 ---
 
 Duplicating makes a second huma that starts where the first one is: the same
-Soul and Operating text, config, skills, memory and plugins. The copy lands in a
-new office with its own machine, and the new huma gets its own service account
-and its own vault. From
-the moment it is made, the two are separate, and a change to one does not
-reach the other.
+Soul and Operating text, config, skills, memory and plugins. The new huma gets its
+own service account and its own vault. From the moment it is made, the two are
+separate, and a change to one does not reach the other.
 
-This page covers when to duplicate, the ways to start a copy, what the copy gets
+This page covers when to duplicate, the two ways to do it, what the copy gets
 and does not get, how the copy is made, and what to reconnect afterwards.
 
-**Duplicating starts from an office.** It copies an office and the huma on it,
-so the huma you copy must run on an office. There is no way to copy a single
-huma on its own today, so a huma that runs on
-[managed agents](/docs/managed-agents), or has no workplace, cannot be
-duplicated. If the office you copy has no huma on it, for example because its
-huma moved to managed agents, the copy gets a new blank huma with the copy's
-name.
+There are two ways, and they differ in where the copy runs:
+
+| | Copy a single huma | Duplicate its office |
+| --- | --- | --- |
+| **What you copy** | Any huma that is not archived, wherever it runs | An office and the huma on it |
+| **Where the copy runs** | [Managed agents](/docs/managed-agents) | A new office with its own machine |
+| **Into another workspace** | Yes | Yes |
+| **Its credentials** | Only when you choose, and may read them | Always |
 
 ## When to duplicate
 
@@ -33,11 +32,38 @@ name.
 If you want a new huma with nothing in it, [create one](/docs/workplaces) on a
 blank office or managed agents instead of duplicating.
 
-## Ways to start one
+## Copy a single huma
+
+Open the **⋯** menu on the huma's row in **Humi**, or on its page, and choose **Duplicate…** or
+**Copy to another workspace…**. Over the API, call
+[Copy one thing](/docs/api-reference/copies/copies/createCopy) with `kind: huma`.
+
+The copy runs on managed agents even when the original runs on an office. You can
+[move it](/docs/workplaces/moving-a-huma) afterwards. If the original thinks with a person's own
+machine, the copy uses the original's fallback model instead. The same happens in another workspace
+when the original uses your own model key and that workspace has none assigned. The copy's report
+says so.
+
+You choose three things:
+
+| Choice | Default | What it does |
+| --- | --- | --- |
+| **Copy its memory** | On | Off: it starts fresh with the same setup |
+| **Scheduled tasks run in the copy** | Off | Off: repeating tasks arrive paused. On: each stays as it is on the original. One-time tasks never come |
+| **Copy its secret values** | Off | Off: the copy lists which ones to set in its vault. On needs `vault:reveal` on the original's vault |
+
+You need `huma:inspect` on the huma and `huma:manage` on the workspace the copy goes into.
+
+In another workspace, the copy can use a database only when that workspace has one with the same
+name, or you copy the database too. Its scheduled tasks keep the original's clock time and time
+zone, and a task that posts to a chat arrives with no chat set.
+
+## Duplicate an office and its huma
 
 - **In the console.** Open the office's **Settings** page and use **Duplicate
   office…** under **Duplicate this office**. You choose the copy's name and
-  whether it gets the memory, then follow the copy as it is made.
+  whether it gets the memory, then follow the copy as it is made. **Copy to another workspace…** on
+  the same page puts the copy in another workspace.
 - **Ask your [Nova](/docs/nova)**, for example "duplicate the front desk as
   Front desk (West)". Nova shows a card with the copy's name and options, and
   nothing happens until you tap **Approve**. Afterwards you can ask Nova
@@ -45,13 +71,24 @@ blank office or managed agents instead of duplicating.
 - **A huma can ask your Nova for a copy of itself** while it works on something
   you asked it to do. That also waits as a card for you to approve. See
   [Nova and humi](/docs/nova/employees).
-- **Call the API** with [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice).
+- **Call the API** with [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)
+  for a copy in the same workspace, or
+  [Copy one thing](/docs/api-reference/copies/copies/createCopy) with `kind: office` for another one.
+
+Nova makes copies in the same workspace only.
 
 Whichever you use, you need `office:manage` on the office you copy and on the
-workspace, the same permission it takes to change the original and to create
+workspace the copy goes into, the same permission it takes to change the original and to create
 an office.
 
+If the office you copy has no huma on it, for example because its huma moved to managed agents, the
+copy gets a new blank huma with the copy's name.
+
 ## What the copy gets
+
+This is for an office and its huma. A huma copied on its own differs in four ways: the choices above
+apply, it has no machine settings, its connected apps and websites stay with the original, and its
+Thinks with setting can change. See [Copy a single huma](#copy-a-single-huma).
 
 | The copy gets | The copy does not get |
 | --- | --- |
@@ -60,7 +97,7 @@ an office.
 | Its Thinks with, Config and native skills | Telegram and WhatsApp |
 | Its memory files, unless you ask for it without | Phone numbers and email addresses |
 | Its skills, plugins and protocols, with their credentials | Channels it is a member of |
-| The databases, apps and websites it is connected to | Connected accounts and calendars |
+| The databases, apps and websites it is connected to. In another workspace, websites stay with the original, and a database is connected only when that workspace has one with the same name or you copy it too | Connected accounts and calendars |
 | Its machine size and idle timeout | Workflows that name the original |
 | | Files it created itself on its machine |
 
@@ -69,7 +106,8 @@ an office.
   changing one huma's credentials does not change the other's. Credentials
   shared across your account stay shared.
 - **A database is connected only if you can read it.** If you cannot, the copy
-  is made without it, and the copy's report says so.
+  is made without it, and the copy's report says so. For a huma copied on its own, a database you
+  can read but not write to is connected for reading only.
 - **Its chats are not copied.** The copy has the memory files, but nobody
   sees a chat with it until they start one.
 - **Workflows are not changed.** A workflow that sends work to the original
@@ -84,7 +122,8 @@ minute or so. Each part is copied as a separate step, in order.
 A step that fails does not undo the others. The copy is kept, and its report
 says which step failed. If you do not want a half-made copy, delete it.
 
-Over the API, the call answers with the copy's ID:
+Over the API, duplicating an office answers with the copy's ID. (For a single huma, follow the copy
+with [Get a copy](/docs/api-reference/copies/copies/getCopy).)
 
 ```bash
 curl -X POST "$HOS_API/offices/off_9c1e7d/duplicate?workspaceId=ws_a1b2c3" \
@@ -135,6 +174,11 @@ its own phone number, not the original's.
     title="Humi"
     href="/docs/humi"
     description="What a huma is, and what stays the same no matter where it runs."
+  />
+  <Card
+    title="Copying to another workspace"
+    href="/docs/workspaces/copying"
+    description="Copy a huma, an office, a workflow or a database into another workspace."
   />
   <Card
     title="Nova and humi"

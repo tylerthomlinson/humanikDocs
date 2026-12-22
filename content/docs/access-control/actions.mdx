@@ -33,11 +33,12 @@ granted at the workspace above it to cover every office in it.
 - [List plugin templates](/docs/api-reference/offices/tenant-libraries/listGlobalIntegrations)
 - [List template versions](/docs/api-reference/offices/tenant-libraries/listGlobalIntegrationVersions)
 </Accordion>
-<Accordion title="Endpoints that need `tenant:manage` (8)">
+<Accordion title="Endpoints that need `tenant:manage` (9)">
 - [Add a template secret reference](/docs/api-reference/offices/tenant-libraries/addGlobalIntegrationSecretRef)
 - [Create a plugin template](/docs/api-reference/offices/tenant-libraries/createGlobalIntegration)
 - [Delete a plugin template](/docs/api-reference/offices/tenant-libraries/deleteGlobalIntegration)
 - [Delete a website](/docs/api-reference/offices/tenant-libraries/deleteTenantWebsite)
+- [List who can give the workspace more](/docs/api-reference/workspaces/assets/listTenantAdmins)
 - [List websites](/docs/api-reference/offices/tenant-libraries/listTenantWebsites)
 - [Promote a plugin to the plugin library](/docs/api-reference/offices/plugins/promoteOfficeIntegration)
 - [Update a plugin template](/docs/api-reference/offices/tenant-libraries/updateGlobalIntegration)
@@ -227,13 +228,14 @@ granted at the workspace above it to cover every office in it.
 - [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine)
 - [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine)
 </Accordion>
-<Accordion title="Endpoints that need `office:manage` (40)">
+<Accordion title="Endpoints that need `office:manage` (41)">
 - [Add a secret reference](/docs/api-reference/offices/plugins/addOfficeIntegrationSecretRef)
 - [Allocate an app](/docs/api-reference/offices/allocations/allocateOfficeApp)
 - [Allocate a namespace](/docs/api-reference/offices/allocations/allocateOfficeNamespace)
 - [Allocate a website](/docs/api-reference/offices/allocations/allocateOfficeWebsite)
 - [Allocate a website with its plugins](/docs/api-reference/offices/allocations/allocateOfficeWebsiteWithIntegrations)
 - [Place a huma on an office](/docs/api-reference/humi/placing-and-running/assignHumaToOffice)
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create a huma on an office](/docs/api-reference/humi/humi/createHumaInOffice)
 - [Create a plugin from a template](/docs/api-reference/offices/plugins/createOfficeIntegrationFromTemplate)
 - [Create a protocol](/docs/api-reference/offices/protocols/createOfficeProtocol)
@@ -306,7 +308,9 @@ granted at the workspace above it to cover every office in it.
 - [List humi](/docs/api-reference/humi/humi/listHumas)
 - [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
 </Accordion>
-<Accordion title="Endpoints that need `huma:inspect` (24)">
+<Accordion title="Endpoints that need `huma:inspect` (26)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
+- [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Get a huma](/docs/api-reference/humi/humi/getHuma)
 - [Get a huma's settings](/docs/api-reference/humi/settings/getHumaConfig)
 - [Get a huma's details](/docs/api-reference/humi/humi/getHumaDetail)
@@ -346,12 +350,13 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
 </Accordion>
-<Accordion title="Endpoints that need `huma:manage` (31)">
+<Accordion title="Endpoints that need `huma:manage` (32)">
 - [Link a secret to a plugin](/docs/api-reference/humi/plugins/addHumaPluginSecretRef)
 - [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges)
 - [Archive a huma](/docs/api-reference/humi/humi/archiveHuma)
 - [Give a huma a database or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation)
 - [Place a huma on an office](/docs/api-reference/humi/placing-and-running/assignHumaToOffice)
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create a huma](/docs/api-reference/humi/humi/createHuma)
 - [Create a huma on an office](/docs/api-reference/humi/humi/createHumaInOffice)
 - [Create a protocol](/docs/api-reference/humi/protocols/createHumaProtocol)
@@ -400,6 +405,10 @@ granted at the workspace above it to cover every office in it.
 - [Delete a secret field](/docs/api-reference/humi/vault/deleteHumaVaultField)
 - [Delete a secret group](/docs/api-reference/humi/vault/deleteHumaVaultSecret)
 - [Write a secret field](/docs/api-reference/humi/vault/writeHumaVaultField)
+</Accordion>
+<Accordion title="Endpoints that need `vault:reveal` (2)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
+- [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 </Accordion>
 </Accordions>
 
@@ -481,7 +490,8 @@ granted at the workspace above it to cover every office in it.
 | `email:me:use` | Send only from addresses assigned to you. This is what makes an AI employee a self-scoped sender rather than a broad one. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `email:read` (5)">
+<Accordion title="Endpoints that need `email:read` (6)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Get composer defaults](/docs/api-reference/crm/messaging/getContactEmailContext)
 - [Get an email template](/docs/api-reference/crm/email-templates/getEmailTemplate)
 - [List email templates](/docs/api-reference/crm/email-templates/listEmailTemplates)
@@ -574,13 +584,15 @@ granted at the workspace above it to cover every office in it.
 | `opportunity:manage` | Create and change deals and pipelines, including deleting a pipeline and everything in it. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `opportunity:read` (4)">
+<Accordion title="Endpoints that need `opportunity:read` (5)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [List opportunities](/docs/api-reference/crm/opportunities/listOpportunities)
 - [List pipelines](/docs/api-reference/crm/opportunities/listPipelines)
 - [List stages](/docs/api-reference/crm/opportunities/listStages)
 </Accordion>
-<Accordion title="Endpoints that need `opportunity:manage` (3)">
+<Accordion title="Endpoints that need `opportunity:manage` (4)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create an opportunity](/docs/api-reference/crm/opportunities/createOpportunity)
 - [Create a pipeline](/docs/api-reference/crm/opportunities/createPipeline)
 - [Update an opportunity](/docs/api-reference/crm/opportunities/updateOpportunity)
@@ -608,7 +620,8 @@ granted at the workspace above it to cover every office in it.
 | `emailTemplate:manage` | Write and delete reusable email templates. Separate from email:manage, which is domain and address infrastructure: authoring copy and changing mail plumbing are different jobs. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `emailTemplate:manage` (3)">
+<Accordion title="Endpoints that need `emailTemplate:manage` (4)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create an email template](/docs/api-reference/crm/email-templates/createEmailTemplate)
 - [Delete an email template](/docs/api-reference/crm/email-templates/deleteEmailTemplate)
 - [Update an email template](/docs/api-reference/crm/email-templates/updateEmailTemplate)
@@ -677,8 +690,9 @@ granted at the workspace above it to cover every office in it.
 | `datasource:manage` | Build and change a namespace's structure: namespaces, dropping tables and removing columns, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `datasource:read` (43)">
+<Accordion title="Endpoints that need `datasource:read` (44)">
 - [Allocate a namespace](/docs/api-reference/offices/allocations/allocateOfficeNamespace)
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Find duplicate rows](/docs/api-reference/namespaces/duplicates/findDuplicates)
@@ -745,9 +759,10 @@ granted at the workspace above it to cover every office in it.
 - [Upload a file](/docs/api-reference/buckets/files/uploadObject)
 - [Write a text file](/docs/api-reference/buckets/editing/writeTextObject)
 </Accordion>
-<Accordion title="Endpoints that need `datasource:manage` (30)">
+<Accordion title="Endpoints that need `datasource:manage` (31)">
 - [Clear a key mapping](/docs/api-reference/namespaces/key-mapping/clearKeyMapping)
 - [Create a bucket](/docs/api-reference/buckets/buckets/createBucket)
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create a namespace](/docs/api-reference/namespaces/namespaces/createNamespace)
 - [Create an AI subscription in a namespace](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription)
 - [Create a source](/docs/api-reference/namespaces/sources/createSource)
@@ -787,7 +802,8 @@ granted at the workspace above it to cover every office in it.
 | `workflow:manage` | Create, save, delete and test-fire automations. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `workflow:read` (14)">
+<Accordion title="Endpoints that need `workflow:read` (15)">
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Get a node definition](/docs/api-reference/workflows/node-definitions/getNodeDefinition)
 - [Get a run's place in a queue](/docs/api-reference/workflows/runs/getRunQueuePosition)
@@ -803,10 +819,11 @@ granted at the workspace above it to cover every office in it.
 - [List versions](/docs/api-reference/workflows/versions/listWorkflowVersions)
 - [Check a canvas](/docs/api-reference/workflows/workflows/validateWorkflow)
 </Accordion>
-<Accordion title="Endpoints that need `workflow:manage` (8)">
+<Accordion title="Endpoints that need `workflow:manage` (9)">
 - [Register a collection name](/docs/api-reference/workflows/collections/addWorkflowCollection)
 - [Advance a run](/docs/api-reference/workflows/runs/advanceRun)
 - [Cancel a run](/docs/api-reference/workflows/runs/cancelWorkflowRun)
+- [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create a workflow](/docs/api-reference/workflows/workflows/createWorkflow)
 - [Delete a workflow](/docs/api-reference/workflows/workflows/deleteWorkflow)
 - [Delete a collection](/docs/api-reference/workflows/collections/removeWorkflowCollection)
@@ -1078,11 +1095,9 @@ Usually that means they gate a console-only surface. See
 - `settings:manage`
 - `users:read`
 - `users:manage`
-- `vault:reveal`
 - `vault:use`
 - `groupchat:create-pm`
 - `groupchat:read:all`
-- `phone:read`
 - `profile:manage`
 - `subscription:read`
 - `subscription:manage`

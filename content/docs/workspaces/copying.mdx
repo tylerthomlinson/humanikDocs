@@ -1,0 +1,161 @@
+---
+title: Copying to another workspace
+description: Copy one workflow, database, webhook, pipeline, email template, office or huma into another workspace, choose what comes with it, and know what to check afterwards.
+---
+
+You can copy one thing from a workspace into another workspace of the same account, without
+copying the whole workspace. The copy is made new in the target workspace, set up like the
+original. The original is not changed, and the two are separate from then on.
+
+This page covers what you can copy, how to start, what happens to the things the original
+uses, what comes with each kind, and who can copy. To copy a whole workspace, see
+[Duplicating a workspace](/docs/workspaces/duplicating).
+
+## Start a copy
+
+In the console, open the **⋯** menu of the thing you want to copy, or its settings page, and choose:
+
+- **Copy to another workspace…** to pick a workspace, or
+- **Duplicate…** to make a second one in the same workspace.
+
+The dialog asks where the copy goes, shows what comes with it, then makes it and shows each part
+as it finishes. A workspace is listed only when you can create that kind of thing there. When
+there is none, the button is not shown.
+
+Over the API, one call makes the copy:
+
+```bash
+curl -X POST "$HOS_API/copies" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "kind": "workflow",
+    "id": "wf_31c0de",
+    "workspaceId": "ws_a1b2c3",
+    "targetWorkspaceId": "ws_7f3e9a"
+  }'
+```
+
+```json
+{
+  "success": true,
+  "copyId": "cpy_2f8a91",
+  "newId": "wf_9a04be",
+  "jobIds": [],
+  "warnings": [
+    "\"New lead follow-up\" was copied turned off. Check it, then turn it on."
+  ]
+}
+```
+
+The answer also has `plan` and `made`, left out here. Every field is on
+[Copy one thing](/docs/api-reference/copies/copies/createCopy).
+
+## What happens to the things it uses
+
+A workflow can send an email template, move a deal in a pipeline and prompt an office. Those are
+separate things with their own IDs, and the target workspace has its own. For each one, the copy
+does the first of these that fits:
+
+| Situation | What the copy does |
+| --- | --- |
+| You chose **Copy it too** | Copies it first, then uses the new one |
+| The target workspace has one with the same name | Uses that one. Capital letters do not matter |
+| Neither | Leaves that field empty and tells you |
+
+**A field with no match is cleared,** rather than left pointing at something in the original
+workspace. The one exception is a plugin credential kept in another huma's vault: it still points
+there, and the copy's report names it.
+
+The preview shows what happens to each template, pipeline, database, office and webhook it uses
+before anything is made: in the console it is the step **What comes with it**, and over the API it is
+[Preview a copy](/docs/api-reference/copies/copies/previewCopy). Fields that always stay with the
+original, such as a phone number or a calendar, are listed in the copy's `warnings` after it is made.
+
+A duplicate in the same workspace keeps using the same things as the original.
+
+## What comes with each kind
+
+| Kind | What comes | What to know |
+| --- | --- | --- |
+| **Workflow** | Its steps, settings and folder | Arrives turned off. A phone number, email address, calendar or booking link stays with the original, so that field arrives empty |
+| **Webhook** (a [source](/docs/namespaces/sources)) | Its key mapping with the example payload it was built from, and its [transform](/docs/namespaces/transform) | Gets **new** URLs. Whatever sends to the original keeps sending to the original. The transform arrives turned off |
+| **Database** (a [namespace](/docs/namespaces)) | Its tables and buckets | Empty, unless you choose **Copy the rows** or **Copy the files**. A link from one table's column to another table is not kept, and a column of a type that cannot be made again, such as a list, is left out with a warning. Webhooks that write to it are copied separately |
+| **[Pipeline](/docs/crm#deals)** | Its stages | Deals and contacts do not come |
+| **[Email template](/docs/crm/email-templates)** | Its subject and content | A complete, separate copy |
+| **Office** | The office and the huma on it | See [Duplicating a huma](/docs/humi/duplicating) |
+| **Huma** | Its Soul, Operating text, config, memory, skills, plugins, voice settings and scheduled tasks | The copy runs on [managed agents](/docs/managed-agents). See [Duplicating a huma](/docs/humi/duplicating#copy-a-single-huma) |
+
+A webhook that writes to a database table needs that database in the target workspace, with a
+table of the same name. Copy the database too, or the copy is refused with `409`.
+
+## Rows, files and agents take longer
+
+An email template, a pipeline, a workflow, a webhook and an empty database are finished when the
+call answers. An office, a huma, and a database's rows and files are filled in afterwards. The
+copy already exists, and you can close the dialog while it runs.
+
+Over the API, `jobIds` is not empty in that case. Read the copy until no job is `running`:
+
+```bash
+curl "$HOS_API/copies/cpy_2f8a91" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+Each job ends as `done`, `partial` (some steps failed) or `failed`. A step that fails does not undo
+the others.
+
+A job with no progress for 15 minutes reads `interrupted`: what was copied is kept. Press **Resume
+copying** in the dialog, or on the copied office's page. If you closed the dialog of a huma or
+database copy, call [Resume a copy](/docs/api-reference/copies/copies/resumeCopy). It carries on from
+the last finished step.
+
+## Who can copy
+
+You need two permissions: one to read the original, and one to create that kind of thing in the
+target workspace.
+
+| Kind | On the original | On the target workspace |
+| --- | --- | --- |
+| Workflow | `workflow:read` | `workflow:manage` |
+| Webhook, database | `datasource:read` | `datasource:manage` |
+| Pipeline | `opportunity:read` | `opportunity:manage` |
+| Email template | `email:read` | `emailTemplate:manage` |
+| Office | `office:manage` | `office:manage` |
+| Huma | `huma:inspect` | `huma:manage` |
+
+Anything you copy too needs the same two permissions for its own kind. Without them it is left out.
+
+A huma needs `huma:inspect` rather than `huma:read`, because the copy carries its Soul and its
+memory, and whoever makes the copy can read them there. Something the original uses that you cannot
+read is left out, and its name is not shown to you.
+
+What each permission allows is on [Actions](/docs/access-control/actions).
+
+## Check the copy before you use it
+
+- **Turn on the workflow** once its empty fields are filled in.
+- **Point the sender at the new URL** when the copied webhook should receive data.
+- **Turn on the scheduled tasks** of a copied huma or office. They arrive paused unless you choose
+  otherwise, so nobody gets the same message twice.
+- **Give a huma its own phone number and channels** if its job needs them.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Duplicating a huma"
+    href="/docs/humi/duplicating"
+    description="What a copied huma or office gets, and what to reconnect."
+  />
+  <Card
+    title="Duplicating a workspace"
+    href="/docs/workspaces/duplicating"
+    description="Copy everything at once into a new workspace."
+  />
+  <Card
+    title="Copies in the API"
+    href="/docs/api-reference/copies"
+    description="Find where a copy can go, preview it, make it and follow it."
+  />
+</Cards>

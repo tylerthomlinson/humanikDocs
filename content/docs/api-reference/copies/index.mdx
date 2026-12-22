@@ -1,0 +1,37 @@
+---
+title: Copies
+description: Copy one thing into another workspace, or duplicate it where it is.
+---
+
+Copy a workflow, a database, a webhook, a pipeline, an email template, an office or
+a huma into another workspace of the same account. The same calls duplicate it in
+the workspace it is already in.
+
+<ApiSetup />
+
+<Callout>
+  **What comes with each kind** is on
+  [Copying to another workspace](/docs/workspaces/copying). To copy everything at
+  once, see [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace).
+</Callout>
+
+## Three calls
+
+| Step | Call | Writes anything |
+| --- | --- | --- |
+| Find where it can go | [List where a copy can go](/docs/api-reference/copies/copies/listCopyTargets) | No |
+| See what comes with it | [Preview a copy](/docs/api-reference/copies/copies/previewCopy) | No |
+| Make it | [Copy one thing](/docs/api-reference/copies/copies/createCopy) | Yes |
+
+Only the last one is required.
+
+An office, a huma, and a database's rows and files are filled in after the last call
+answers. Follow them with [Get a copy](/docs/api-reference/copies/copies/getCopy), and
+carry on one that stopped with [Resume a copy](/docs/api-reference/copies/copies/resumeCopy).
+
+## Permission
+
+There is no single permission for copying. Each kind needs the permission to read the
+original and the permission to create one in the target workspace. The table is on
+[Copy one thing](/docs/api-reference/copies/copies/createCopy). How roles and assignments
+fit together is in [Access control](/docs/access-control).

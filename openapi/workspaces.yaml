@@ -831,9 +831,12 @@ paths:
         would copy: contacts, deals, table rows and files. `leftOut` lists what
         your permissions would leave out of the copy. Changes nothing.
 
-        Each count is `null` when it could not be read. Row counts cover the
-        first 200 tables; `tables` is the full number. A large workspace can
-        take several seconds to answer.
+        The counts cover only what you could copy: contacts with
+        `contact:read`, deals with `opportunity:read` as well, and the rows,
+        tables and files of the databases you hold `datasource:read` on. A
+        count is `null` when you may not read that part, or when it could not
+        be read. Row counts cover the first 200 tables; `tables` is the full
+        number. A large workspace can take several seconds to answer.
 
         **Permission:** `workspace:manage` @ `workspace/{workspaceId}`
       responses:

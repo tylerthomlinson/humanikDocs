@@ -18,7 +18,7 @@ There are two ways, and they differ in where the copy runs:
 | **What you copy** | Any huma that is not archived, wherever it runs | An office and the huma on it |
 | **Where the copy runs** | [Managed agents](/docs/managed-agents) | A new office with its own machine |
 | **Into another workspace** | Yes | Yes |
-| **Its credentials** | Only when you choose, and may read them | Always |
+| **Its credentials** | Only when you choose, and may read them | When you may read them |
 
 ## When to duplicate
 
@@ -77,7 +77,8 @@ zone, and a task that posts to a chat arrives with no chat set.
 
 Nova makes copies in the same workspace only.
 
-Whichever you use, you need `office:manage` on the office you copy and on the
+Whichever you use, you need `huma:inspect` on the huma that is on the office, because the copy carries
+its Soul and memory. You also need `office:manage` on the office you copy and on the
 workspace the copy goes into, the same permission it takes to change the original and to create
 an office.
 
@@ -101,6 +102,9 @@ Thinks with setting can change. See [Copy a single huma](#copy-a-single-huma).
 | Its machine size and idle timeout | Workflows that name the original |
 | | Files it created itself on its machine |
 
+- **Credentials come only if you can read them.** That is `vault:reveal` on the huma's vault, and
+  `secrets:read` on the office for the office's own. Without them the copy is made without the values,
+  and its report lists which ones to set.
 - **Credentials are copied, not shared.** The copy gets a vault of its own,
   with its own copy of each credential that belonged to the original alone, so
   changing one huma's credentials does not change the other's. Credentials

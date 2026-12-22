@@ -166,7 +166,8 @@ components:
               description: |
                 For a huma. Copy the values in its vault. Needs `vault:reveal`
                 on the original's vault too. Without it, the copy's job lists
-                the names to set. An office copy always brings its credentials.
+                the names to set. An office copy brings its credentials without
+                this option, when you may read them.
             rows:
               type: boolean
               default: false
@@ -231,6 +232,23 @@ components:
               id: { type: string, description: The original. }
               name: { type: string }
               role: { type: string, enum: [item, dependency] }
+        limits:
+          type: array
+          description: |
+            What a thing is copied without, because the caller may not read it
+            on the original. Empty when nothing is left out.
+          items:
+            type: object
+            properties:
+              kind: { $ref: '#/components/schemas/CopyKind' }
+              id: { type: string, description: The original. }
+              name: { type: string }
+              part: { type: string, enum: [secrets], description: Its secret values. }
+              needs:
+                type: array
+                items: { type: string }
+                description: The missing actions.
+                examples: [[vault:reveal]]
 
     Made:
       type: object

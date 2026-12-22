@@ -637,6 +637,9 @@ paths:
         deals. A part the caller cannot read is left out and named in the
         report's warnings; the rest is still copied.
 
+        **Access to the copy.** The caller gets the same roles on the new
+        workspace that they hold on the original. Nobody else is given access.
+
         **The answer comes before the copying is done.** The call returns
         `202` as soon as the new workspace exists, with its ID. Its setup is
         copied over the next few minutes, and contacts, rows and files after

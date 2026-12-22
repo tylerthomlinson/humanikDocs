@@ -55,7 +55,19 @@ straight away; preparing it for search happens afterwards.
 | `processing` | Stored. Being read, described and embedded | Not yet |
 | `ready`, with a description | Prepared | Yes. In the rare case the embedding still failed after 3 tries, the description is kept but the file is not searchable |
 | `ready`, no description | Uploaded while file search was off. Nothing will prepare it later | No |
-| `failed` | The file could not be read back, or the description could not be written. Any text read from the file is kept | No |
+| `failed` | The file could not be read back, was a type that cannot be read, or the description could not be written. The file itself still opens and downloads | No |
+
+**Large images are handled for you.** When an image is too large for the model, a
+smaller copy is made for it to read. Your file is stored and downloads exactly as you
+uploaded it.
+
+**Long PDFs are read from their text.** A PDF of up to 100 pages is read whole, with its
+pictures and charts. A longer one is read from its text. A scan of more than 100 pages
+has no text to read, so split it first. A PDF with a password cannot be read.
+
+**Save iPhone photos as JPEG or PNG.** JPEG, PNG, GIF and WebP images can be read. HEIC,
+AVIF, TIFF and BMP images cannot: they are stored, marked `failed`, and the bucket's
+page says what to do.
 
 The steps in between (reading the text, Claude's description, the embedding)
 are listed on
@@ -153,8 +165,12 @@ file.
   while it was off.
 - **Not the file's full text.** A detail missing from the description does not
   make the file a match. Read the file's text when you need an exact phrase.
-- **A failed file is not retried.** A file left at `failed` stays there until it
-  is uploaded again.
+- **A failed file is not retried on its own.** The bucket's page says why a file
+  failed, and has **Try again** on the file and **Retry all** for the whole
+  bucket. Over the API, use
+  [Retry a failed file](/docs/api-reference/buckets/files/retryObject). A file
+  that cannot be read as it is has to be saved another way first, and the reason
+  says how.
 
 ## Next steps
 

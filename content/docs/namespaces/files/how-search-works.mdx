@@ -62,7 +62,7 @@ After upload, the file goes through these steps in the background:
 | Step | What happens |
 | --- | --- |
 | 1. Read the text | Text files are read as they are. Word and Excel files are converted to text, with each sheet as CSV. A PDF's text layer is read; a scanned PDF has none. At most 100,000 characters are kept |
-| 2. Describe it | Claude reads the file and writes two descriptions: a short one of 10 to 20 words for lists, and a long one about what the file is and what it says. Images (JPEG, PNG, GIF, WebP) and PDFs are read directly; other files from the text in step 1, or from the name, type and size when there is no text |
+| 2. Describe it | Claude reads the file and writes two descriptions: a short one of 10 to 20 words for lists, and a long one about what the file is and what it says. Images (JPEG, PNG, GIF, WebP) and PDFs of up to 100 pages are read directly; longer PDFs and other files from the text in step 1, or from the name, type and size when there is no text |
 | 3. Embed it | The **long description** is embedded |
 | 4. Save | The text, both descriptions and the embedding are saved on the file, and its status becomes `ready` |
 

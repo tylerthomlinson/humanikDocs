@@ -2722,9 +2722,8 @@ paths:
       description: |
         Your account's crons, newest first. Requires `cloud:read` at `console`.
 
-        **At most 100 are returned, and there is no next page.** An account with
-        more than 100 crons cannot read the older ones through this list; filter
-        by `serviceId` to narrow it.
+        **At most 100 are returned at a time.** When there may be more,
+        `nextAfter` is not `null`: send it as `after` to read the next page.
 
         Crons created by offices and by workflows appear here too, alongside
         the ones you create.
@@ -2735,6 +2734,21 @@ paths:
           description: |
             Only crons that fire at this service. From
             [List services](/docs/api-reference/cloud/services/listCloudServices).
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: false
+          description: |
+            Only crons with exactly this name. These are not sorted by date.
+          schema:
+            type: string
+        - name: after
+          in: query
+          required: false
+          description: |
+            The `nextAfter` of the page before. A value that is not one of your
+            crons answers `400`.
           schema:
             type: string
       responses:
@@ -2755,12 +2769,17 @@ paths:
                       $ref: '#/components/schemas/CronJob'
                   count:
                     type: integer
+                    description: How many are on this page.
+                  nextAfter:
+                    type: [string, 'null']
+                    description: Send it as `after` for the next page. `null` on the last one.
                   timestamp:
                     type: string
                     format: date-time
                   status:
                     type: integer
                     description: The HTTP status code, repeated in the body.
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
           $ref: '#/components/responses/Forbidden'

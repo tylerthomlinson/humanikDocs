@@ -2799,7 +2799,7 @@ paths:
       summary: Delete a chat
       operationId: deleteThread
       description: |
-        Deletes a chat and every message in it, for everyone, and ends each
+        Deletes a chat and every message and file in it, for everyone, and ends each
         huma's memory of it. This cannot be undone. To keep the history, archive
         it instead with
         [Rename or archive a chat](/docs/api-reference/humachat/chats/updateThread).

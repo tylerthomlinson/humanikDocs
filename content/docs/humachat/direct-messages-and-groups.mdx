@@ -182,8 +182,8 @@ only one it could be. So a direct message cannot be deleted. It can be cleared.
 
 | Action | What it does | Where |
 | --- | --- | --- |
-| **Clear conversation** | Removes every message in every thread. The conversation stays, empty, and can be used again | Console, under HumaChat |
-| **Delete channel** | Removes a group chat and its messages. Group chats only | Console, under HumaChat |
+| **Clear conversation** | Removes every message and file in every thread. The conversation stays, empty, and can be used again | Console, under HumaChat |
+| **Delete channel** | Removes a group chat, its messages and their files. Group chats only | Console, under HumaChat |
 
 Both need `groupchat:manage`. The person who made a group can also delete it with
 `groupchat:create`, but the console shows **Delete channel** only to people with
@@ -192,7 +192,7 @@ afterwards depends on where it runs, the same as deleting a thread: see
 [Threads](/docs/humachat/threads#what-a-huma-remembers).
 
 <Callout type="warn">
-  **Clearing cannot be undone.** The messages are removed, not hidden, and nobody in
+  **Clearing cannot be undone.** The messages and their files are removed, not hidden, and nobody in
   the conversation can recover them afterwards. It is an administrator action: there
   is no way to clear a conversation from the chat itself.
 </Callout>

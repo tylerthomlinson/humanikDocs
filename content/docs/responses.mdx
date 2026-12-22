@@ -46,7 +46,7 @@ code plus the endpoint is the reliable pair.
 | --- | --- | --- |
 | `200` | Success | |
 | `201` | Created | |
-| `400` | The request is malformed or missing a required field | Fix the request. Retrying unchanged will not help. |
+| `400` | The request is malformed or missing a required field. On a huma's settings, `invalid_model`: the model is not in the workspace's model list | Fix the request. Retrying unchanged will not help. For `invalid_model`, pick a model from [List models](/docs/api-reference/nova/preferences/listNovaModels). |
 | `401` | The key is missing, unknown, inactive, or expired | See [Authentication](/docs/authentication). |
 | `402` | On Humanik Cloud: machine starts are paused because the account's credit balance is below zero | Add credit until the balance is $1 or more. Retrying first gets the same answer. See [Machine lifecycle](/docs/cloud/lifecycle#when-the-credit-balance-goes-below-zero). |
 | `402` | On Nova: the work was refused for a money reason. `code` is `insufficient_balance` (not enough credit) or `budget_exceeded` (a budget is used up) | Add credit, or raise or wait out the budget. See [When work stops for a money reason](/docs/spend#when-work-stops-for-a-money-reason). |
@@ -60,6 +60,7 @@ code plus the endpoint is the reliable pair.
 | `501` | `tool_sessions_not_live`: tool sessions are switched off for the service. `voice_not_live`: the huma cannot use its voice now | For `tool_sessions_not_live`, retry later. For `voice_not_live`, read `message`: usually the huma's phone calls are off or it does not run on managed agents, so check its Voice settings. Retrying will not help unless the cause is its voice agent's sync. See [A huma's phone calls](/docs/phone/huma-calls#what-a-request-sees). In the app, for your own Nova, voice is off for the service or your **Talk in the app** is off: see [Talk with Nova out loud](/docs/nova/voice#what-a-request-sees). |
 | `502` | On Humanik Cloud: the request could not be passed on, for example while Humanik Cloud restarts | Retry with backoff for up to 5 minutes. The request may already have been handled. See [Reliability and recovery](/docs/cloud/reliability#what-you-should-do). |
 | `503` | On Humanik Cloud: no machine was ready in time | Retry once or twice. See [Machine lifecycle](/docs/cloud/lifecycle#starting). |
+| `503` | On a huma's settings: the workspace's model list could not be read, so a new model could not be checked (`models_unavailable`). Nothing is saved | Retry later. See [Thinks with](/docs/humi/thinks-with). |
 
 ## Permission denials
 

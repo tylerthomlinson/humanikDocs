@@ -22,7 +22,7 @@ of three cards.
 | Kind | The model runs on | Billed to |
 | --- | --- | --- |
 | **Humanik platform** | Humanik's account, on the model you pick, or Auto | Your credit, at the price of the model that answered. See [How Auto works](/docs/models/auto) |
-| **Your own keys** | Your Anthropic or OpenRouter account, when the workspace holds a key for that model's provider | Your vendor invoice. If the workspace holds no key for that provider, the run uses Humanik's account and your credit |
+| **Your own keys** | Your Anthropic or OpenRouter account, when the workspace holds a key for that model's provider | Your vendor invoice. A model under a key can be saved only while the workspace holds that key. If the key is taken away later, the run uses Humanik's account and your credit |
 | **Tether by Humanik** | A machine of yours, with humanikd installed. Your machine thinks. Humanik acts | Nobody. Model calls your machine answers are recorded at $0 |
 
 **A huma never uses anyone's Nova choice.** Every run of the huma uses its own
@@ -32,8 +32,27 @@ Thinks with setting, whoever started the run.
 Saving needs `huma:manage`. The first time a huma's settings are saved, Thinks
 with must be part of the save.
 
+**Only a model in the workspace's model list can be saved.** The picker on this
+page shows the workspace's model list: the platform model list kept by Humanik,
+plus the models under the workspace's own keys and on its machines. When you
+save, the model and the fallback model are checked, and so is a compaction model
+sent over the API. They are checked against
+that list, and one that is not in it is refused with `400` and `invalid_model`,
+with the closest models named. A model that is already saved is not checked
+again, so you can change other settings after a model has left the list. Platform models are in the list only while your account can pay for
+them, from its balance or by automatic reload; until then a platform model other
+than Auto is refused with `invalid_model`. If the list cannot be read at all, a change of
+model is refused with `503` and `models_unavailable`, and nothing is saved: try
+again later. The
+same list is [List models](/docs/api-reference/nova/preferences/listNovaModels)
+over the API.
+
+**You can ask Nova to change it.** Nova reads the same list, saves only a model
+in it, and tells you what will change before it saves. See
+[Managing humi with Nova](/docs/nova/managing-humi#choosing-what-a-huma-thinks-with).
+
 A Claude model picked under **Your own keys** needs an Anthropic key given to
-the workspace. With no Anthropic key, a run on managed agents uses the Humanik
+the workspace. If that key is taken away later, a run on managed agents uses the Humanik
 platform default model instead, billed to your credit. How a key is stored and
 given to a workspace is on [Bring your own key](/docs/models/your-own-key).
 
@@ -56,7 +75,8 @@ mode are on [Your own machines](/docs/workplaces/machines) and
 
 **Pick a machine that has been given to this workspace.** A machine is added
 to your account once, then assigned to each workspace that may use it. Only the
-workspace's machines should be picked for its humi.
+workspace's machines, with the models they have reported, are in the
+workspace's model list, so only they can be saved for its humi.
 
 **Tether Runtime uses the model the machine is set up with.** With Claude Code,
 the model picked on the Thinks with page is not sent to the machine. Claude Code

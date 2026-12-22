@@ -14,46 +14,52 @@ the rest copy runnable.
 
 <ApiSetup />
 
-## 2. List your offices
+## 2. List your humi
 
-An office is one of the places a **huma** (an AI worker, plural **humi**) can
-run: a computer of its own in Humanik Cloud, holding one huma at a time or none.
-A workspace can also have humi on managed agents, which need no office; see
-[Workplaces](/docs/workplaces). Listing offices is a read only call, which makes
-it a safe first request.
+A **huma** (plural **humi**) is an AI worker in your workspace. It runs on
+managed agents or on an office, a computer of its own in Humanik Cloud; see
+[Workplaces](/docs/workplaces). Listing humi is a read only call, which makes it
+a safe first request.
 
 ```bash
-curl "$HOS_API/offices?workspaceId=ws_a1b2c3" \
+curl "$HOS_API/w/ws_a1b2c3/humas" \
   -H "Authorization: Bearer $HOS_KEY"
 ```
 
-`workspaceId` is required. If you omit it and the key does not already carry a
-workspace scope, the call returns `400`:
-
-```json
-{ "success": false, "error": "workspaceId is required" }
-```
+The workspace is part of the path. The list is filtered to the humi your key
+may read (`huma:read`), so a key with no grant gets an empty list, not a `403`.
+See [List humi](/docs/api-reference/humi/humi/listHumas). Offices have their
+own list, `GET /offices?workspaceId=ws_a1b2c3`.
 
 ## 3. Read the response
 
 ```json
 {
   "success": true,
-  "offices": [
-    { "id": "off_9c1e7d", "name": "Support", "status": "running" }
+  "humas": [
+    {
+      "humaId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90",
+      "name": "Ada",
+      "title": "Sales assistant",
+      "status": "active",
+      "runsOn": { "kind": "managed", "framework": "humanikNova", "name": "Humanik Cloud" }
+    }
   ]
 }
 ```
 
+The answer is shortened: each huma carries a few more fields.
+
 Three things to notice, because they hold across the whole API:
 
-- **The payload sits at the top level.** There is no `data` wrapper. Offices come
-  back on `offices`, not on `data.offices`.
+- **The payload sits at the top level.** There is no `data` wrapper. Humi come
+  back on `humas`, not on `data.humas`.
 - **The list is already filtered to what your key may read.** Two callers in the
   same workspace can legitimately get different lists. A shorter list is not an
   error.
-- **Long lists come a page at a time.** Read the operation's paging shape and
-  follow it to the end, as described on [Pagination](/docs/pagination).
+- **Some long lists come a page at a time.** List humi answers in one piece. For
+  a list that is paged, read the operation's paging shape and follow it to the
+  end, as described on [Pagination](/docs/pagination).
 
 ## 4. Send a request ID
 
@@ -62,7 +68,7 @@ generated for you. It is the only handle support can use to find a specific
 call.
 
 ```bash
-curl "$HOS_API/offices?workspaceId=ws_a1b2c3" \
+curl "$HOS_API/w/ws_a1b2c3/humas" \
   -H "Authorization: Bearer $HOS_KEY" \
   -H "X-Request-ID: $(uuidgen)"
 ```
@@ -81,7 +87,9 @@ On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes those requests fo
 For a job with no conversation, such as a nightly task, use
 [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma).
 A person can also [talk with a huma out loud](/docs/humi/talk-in-the-app) in the
-app, or [with their own Nova](/docs/nova/voice). To have a huma phone someone, use
+app, or [with their own Nova](/docs/nova/voice). A person can also ask Nova to
+create and set up a huma, with no code: see
+[Managing humi with Nova](/docs/nova/managing-humi). To have a huma phone someone, use
 [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall).
 To give your own agent a huma's tools, start a
 [tool session](/docs/managed-agents/tool-sessions).

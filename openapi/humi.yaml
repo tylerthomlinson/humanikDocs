@@ -201,15 +201,16 @@ components:
 
             | Status | Codes |
             | --- | --- |
-            | 400 | `invalid_input` |
+            | 400 | `invalid_input`, `invalid_model` |
             | 403 | `forbidden`, `not_assigned_to_workspace` |
             | 404 | `huma_not_found`, `not_found`, `office_not_found`, `session_not_found` |
-            | 409 | `huma_archived`, `office_has_huma`, `huma_has_runs_on`, `huma_not_placed`, `huma_needs_unassign`, `runs_on_changed`, `needs_office_until_cutover`, `no_vault_yet`, `tenant_secret_managed_elsewhere`, `office_has_no_huma`, `huma_has_no_identity`, `run_in_progress`, `definition_too_large`, `huma_not_managed`, `voice_needs_number`, `number_not_in_workspace`, `number_voice_taken` |
+            | 409 | `huma_archived`, `huma_not_archived`, `office_has_huma`, `huma_has_runs_on`, `huma_not_placed`, `huma_needs_unassign`, `runs_on_changed`, `needs_office_until_cutover`, `no_vault_yet`, `tenant_secret_managed_elsewhere`, `office_has_no_huma`, `huma_has_no_identity`, `run_in_progress`, `definition_too_large`, `huma_not_managed`, `voice_needs_number`, `number_not_in_workspace`, `number_voice_taken` |
             | 422 | `call_destination_refused` |
             | 429 | `huma_busy`, `call_limit_reached` |
             | 500 | `internal_error`, `office_copy_failed` |
             | 501 | `not_supported_yet`, `managed_not_live`, `voice_not_live`, `tool_sessions_not_live` |
             | 502 | `compile_failed`, `vault_unavailable`, `run_not_started`, `voice_agent_sync_failed`, `voice_agent_unreachable`, `call_not_placed`, `tool_session_not_started` |
+            | 503 | `models_unavailable` |
         message:
           type: string
           description: Plain words for a person. Do not branch on it; it may change.
@@ -360,6 +361,13 @@ components:
             archivedBy:
               type: [string, 'null']
               description: Who archived it. Set while the huma is archived.
+            restoredAt:
+              type: [string, 'null']
+              format: date-time
+              description: When it was last restored from the archive. `null` if it never was.
+            restoredBy:
+              type: [string, 'null']
+              description: Who last restored it.
 
     HumaLiveState:
       type: object
@@ -621,7 +629,7 @@ components:
           type: string
           enum: ['off', minimal, low, medium, high, xhigh, adaptive]
         contextTokens: { type: integer, minimum: 32000, maximum: 200000 }
-        timeoutSeconds: { type: integer, minimum: 30, maximum: 900 }
+        timeoutSeconds: { type: integer, minimum: 30, maximum: 7200 }
         maxConcurrent:
           type: integer
           minimum: 1
@@ -1549,20 +1557,33 @@ paths:
         avatar and emoji. It also gets its own service account (with the
         `office-agent` role on the workspace) and its own vault.
 
-        **A new huma runs nowhere.** Place it with
-        [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn)
-        before you run it. To create one and place it on a blank office in one
-        call, use
+        **A new huma runs on managed agents.** It is placed there by this
+        call and can answer at once. To create one that runs nowhere yet, send
+        `runsOn: null`; any other `runsOn` value is refused with `400`. Move it
+        later with
+        [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn).
+        To create one and place it on a blank office in one call, use
         [Create a huma on an office](/docs/api-reference/humi/humi/createHumaInOffice).
 
-        Strings are trimmed. Fields other than the five below are ignored.
+        You can also ask Nova to create a huma: see
+        [Managing humi with Nova](/docs/nova/managing-humi).
+
+        Strings are trimmed. Fields other than the five identity fields and
+        `runsOn` are ignored.
 
         **Permission:** `huma:manage` @ `workspace/{workspaceId}`
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/HumaIdentityInput' }
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/HumaIdentityInput'
+                - type: object
+                  properties:
+                    runsOn:
+                      type: 'null'
+                      description: Send `null` to create a huma that runs nowhere yet. Leave it out to place it on managed agents.
             example:
               name: Ada
               title: Sales assistant
@@ -1581,8 +1602,10 @@ paths:
         '400':
           description: |
             `error: invalid_input`. `message` is one of `name is required`,
-            `name cannot be empty`, `<field> must be a string`, or
-            `<field> is longer than <n> characters`.
+            `name cannot be empty`, `<field> must be a string`,
+            `<field> is longer than <n> characters`, or, for a `runsOn` other
+            than `null`, a message saying that `runsOn` on create can only be
+            `null`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -1592,6 +1615,56 @@ paths:
                 message: name is required
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/archived:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+    get:
+      tags: [Humi]
+      summary: List archived humi
+      operationId: listArchivedHumas
+      description: |
+        Only the archived humi in the workspace, newest archive first, each
+        with when and by whom it was archived. Bring one back with
+        [Restore a huma](/docs/api-reference/humi/humi/restoreHuma).
+
+        The list is filtered row by row, as
+        [List humi](/docs/api-reference/humi/humi/listHumas) is: a huma
+        appears only when the caller holds `huma:read` on it. A caller with no
+        grant gets an empty list, not a `403`. A huma's own service account
+        always sees its own huma.
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/humas/archived" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `huma:read` @ `workspace/{workspaceId}/huma/{humaId}`, checked per row.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, humas]
+                properties:
+                  success: { type: boolean, const: true }
+                  humas:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/HumaDirectoryEntry'
+                        - type: object
+                          properties:
+                            archivedAt:
+                              type: [string, 'null']
+                              format: date-time
+                            archivedBy:
+                              type: [string, 'null']
+                              description: The user ID or service account ID that archived it.
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /w/{workspaceId}/humas/create-in-office:
@@ -1990,6 +2063,14 @@ paths:
         left out of [List humi](/docs/api-reference/humi/humi/listHumas) unless
         `includeArchived=true`.
 
+        **Its scheduled runs are switched off** until it is restored. A
+        scheduled run someone had already switched off stays off.
+
+        Bring it back with
+        [Restore a huma](/docs/api-reference/humi/humi/restoreHuma). The
+        archived humi are listed by
+        [List archived humi](/docs/api-reference/humi/humi/listArchivedHumas).
+
         Archiving a huma that is already archived changes nothing and answers
         `200` with the huma.
 
@@ -2008,6 +2089,101 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    post:
+      tags: [Humi]
+      summary: Restore a huma
+      operationId: restoreHuma
+      description: |
+        Brings back an archived huma. Its `status` becomes `active`, and
+        `restoredAt` and `restoredBy` are set. It keeps the place it had.
+
+        | What | After a restore |
+        | --- | --- |
+        | Its place | Kept as it was. An office it runs on is not started: start it yourself |
+        | Its scheduled runs | The ones the archive switched off are switched on again. A one-time run whose time passed while it was off is not switched on (`crons.expired`). A huma with no place keeps them off until it is placed (`crons.waitingForPlace`) |
+        | Its phone number | Not given back. Pick it again with [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) |
+
+        Find the archived humi with
+        [List archived humi](/docs/api-reference/humi/humi/listArchivedHumas).
+        The console's **Humi** list does the same with **Show archived**, then
+        **Restore**, and Nova can restore a huma when you ask. See
+        [Archive, restore and delete](/docs/humi/archive-and-delete#restoring-a-huma).
+
+        ```bash
+        curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/restore" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: Restored. The huma as it is now, and what happened to its scheduled runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, huma, crons]
+                properties:
+                  success: { type: boolean, const: true }
+                  huma: { $ref: '#/components/schemas/HumaDetail' }
+                  crons:
+                    type: object
+                    description: What the restore did to the huma's scheduled runs.
+                    required: [resumed, expired, failed]
+                    properties:
+                      resumed:
+                        type: integer
+                        description: Switched on again.
+                      expired:
+                        type: integer
+                        description: One-time runs whose time passed while they were off. Not switched on.
+                      failed:
+                        type: integer
+                        description: Could not be switched on. Switch them on yourself.
+                      waitingForPlace:
+                        type: integer
+                        description: Only when the huma has no place. These stay off and are switched on when it is placed.
+                      error:
+                        type: string
+                        description: Why the scheduled runs could not be read, when that happened.
+              example:
+                success: true
+                huma:
+                  humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                  name: Ada
+                  title: Sales assistant
+                  status: active
+                  runsOn:
+                    kind: managed
+                    framework: humanikNova
+                    frameworkLabel: Humanik Nova Framework
+                    name: Humanik Cloud
+                  archivedAt: null
+                  archivedBy: null
+                  restoredAt: '2026-12-21T16:20:00.000Z'
+                  restoredBy: uid_k29fj3
+                crons:
+                  resumed: 2
+                  expired: 0
+                  failed: 0
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: '`error: huma_not_archived`. The huma is not archived.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: huma_not_archived
+                message: This huma is not archived.
         '500': { $ref: '#/components/responses/ServerError' }
 
   /w/{workspaceId}/humas/{humaId}/runs-on:
@@ -2284,8 +2460,9 @@ paths:
       summary: Place a huma on an office
       operationId: assignHumaToOffice
       description: |
-        Places a huma that runs nowhere on a blank office. A huma that already
-        runs somewhere is refused with `409` `huma_has_runs_on`: move it with
+        Places a huma that runs nowhere, or on managed agents, on a blank
+        office. A huma that already runs on an office is refused with `409`
+        `huma_has_runs_on`: move it with
         [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn).
 
         Get the office ID first:
@@ -2353,7 +2530,7 @@ paths:
           description: |
             | `error` | Means |
             | --- | --- |
-            | `huma_has_runs_on` | The huma already runs somewhere. |
+            | `huma_has_runs_on` | The huma already runs on an office. |
             | `office_has_huma` | The office holds another huma. |
             | `huma_archived` | The huma is archived. |
             | `runs_on_changed` | The huma was placed while this request ran. |
@@ -3206,7 +3383,7 @@ paths:
         | --- | --- |
         | `inference.kind` | `platform` (billed to the workspace balance), `byok` (the workspace's own model key), `tether` (a machine the workspace was given) |
         | `contextTokens` | Whole number from 32,000 to 200,000 |
-        | `timeoutSeconds` | Whole number from 30 to 900 |
+        | `timeoutSeconds` | Whole number from 30 to 7,200 |
         | `maxConcurrent` | Whole number from 1 to 16 |
         | `thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `adaptive` |
         | `subagents` | `{ enabled, maxConcurrent? }`; `maxConcurrent` 1 to 32. To turn them off send `enabled: false` |
@@ -3214,6 +3391,33 @@ paths:
         | `compaction.model` | A platform model id, not a Tether pick. Optional |
         | `memory` | `{ enabled }` |
         | `userTimezone` | An IANA time zone name, for example `America/New_York` or `UTC` |
+
+        ### Which models are accepted
+
+        A model is checked against the workspace's model list, the list
+        [List models](/docs/api-reference/nova/preferences/listNovaModels)
+        returns and the console's **Thinks with** picker shows. This covers
+        `inference.model`, `inference.fallback.model` and `compaction.model`.
+        A model that is not in the list is refused with `400` and
+        `invalid_model`. `message` names up to five close matches, or for a
+        Tether pick the models the machine has reported.
+
+        | `inference.kind` | `inference.model` can be |
+        | --- | --- |
+        | `platform` | A platform model, with or without the `platform/` prefix (`anthropic/claude-sonnet-5`), another name for one such as a dated id, or `auto` |
+        | `byok` | A model under the workspace's own key for `byok.provider`, as its `id` in the list |
+        | `tether` | A model the machine in `tether.deviceId` has reported, or `default`, or the whole pick `tether/<deviceId>/<model>`. A machine with no models in the list cannot be picked |
+
+        The fallback model and `compaction.model` must be platform models.
+
+        A model equal to the one already saved is not checked again, so a
+        huma whose model has left the list can still save its other settings.
+        When the list cannot be read, a change of model is refused with `503`
+        and `models_unavailable`; try again later. The model is saved as you
+        sent it.
+
+        Nova checks the same way when you ask it to change what a huma thinks
+        with. See [Thinks with](/docs/humi/thinks-with).
 
         ### When a change takes effect
 
@@ -3296,6 +3500,10 @@ paths:
             `error: invalid_input`. `message` names the field: an unknown
             field, a value out of range, a bad `inference` block, nothing to
             update, or no `inference` in a huma's first settings.
+
+            `error: invalid_model`. A model is not in the workspace's model
+            list. `message` names close matches, or for a Tether pick the
+            machine's models.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -3315,6 +3523,12 @@ paths:
                     success: false
                     error: invalid_input
                     message: 'this huma has no config yet: the first update must include inference'
+                modelNotInList:
+                  summary: 'invalid_model: the model is not in the list'
+                  value:
+                    success: false
+                    error: invalid_model
+                    message: 'The model "anthropic/claude-sonet-5" is not in this workspace''s platform models. Close matches: platform/anthropic/claude-sonnet-5, platform/anthropic/claude-opus-5, platform/anthropic/claude-haiku-5. See GET /nova/models for the list.'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/HumaNotFound' }
@@ -3324,6 +3538,14 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '500': { $ref: '#/components/responses/ServerError' }
+        '503':
+          description: |
+            `error: models_unavailable`. The workspace's model list could not
+            be read, so a new model could not be checked. Nothing is saved. Try
+            again later.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /w/{workspaceId}/humas/{humaId}/native-skills:
     get:

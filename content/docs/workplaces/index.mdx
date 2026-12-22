@@ -9,7 +9,7 @@ A **workplace (`runsOn`)** is where a huma runs. You can place a huma on
 the Humanik Nova Framework, with no hardware of its own, or on **an office**, a
 computer of its own in Humanik Cloud that runs OpenClaw: a file system, its own
 processor and memory, and programs that keep running. A huma runs in one workplace at a time, and a
-new huma has none until you place it. Separately from where it runs, a huma can
+new huma starts on managed agents unless you choose otherwise. Separately from where it runs, a huma can
 **think with** a machine you own, through Tether.
 
 This page covers how workplaces fit with the rest of HumanikOS, the places
@@ -94,8 +94,8 @@ Examples are on [Use cases](/docs/workplaces/use-cases).
 
 ## A huma with no workplace
 
-A new huma has no workplace unless you choose one when you create it, and you
-can take a huma off its workplace at any time with **Unassign**. A huma with no
+A new huma has no workplace only if you choose **Not placed yet** when you
+create it (or send `runsOn: null` over the API). You can also ask [Nova](/docs/nova/managing-humi) to move a huma, and you can take a huma off its workplace at any time with **Unassign**. A huma with no
 workplace keeps everything it carries, shows **Not placed**, and cannot run. A
 message to it is answered with `409` and `huma_not_placed`: "This huma has no
 run location. Assign it in Workplaces."

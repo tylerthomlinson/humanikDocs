@@ -1,0 +1,180 @@
+---
+title: Managing humi with Nova
+description: Ask Nova to create, find, change, move, archive, restore and delete humi, set what each one thinks with, and set up its voice, phone tools and native skills. What Nova asks first, what needs a card, and which permission each needs.
+---
+
+You can manage your [humi](/docs/humi) by asking [Nova](/docs/nova) in plain words: "make a
+huma for the front desk", "which of my humi are on Tether?", "switch Sam to Claude Sonnet 5",
+"give the front desk a British voice". Nova does each one with the same services as the
+console pages, acting as you, so it can only do what you could do on those pages yourself.
+
+This page covers what you can ask for, how Nova picks a model, how it sets up a huma's voice,
+phone tools and native skills, what it asks before acting and what waits for a card, and what
+stays in the console. It ends with Nova's tools by name. How Nova hands work to a huma, and how
+a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova/employees).
+
+## What you can ask for
+
+| You ask | Nova | Needs |
+| --- | --- | --- |
+| Who is on my team, what is going on | Lists your humi: name, job title, status, where each runs and what each thinks with. Archived humi are left out unless you ask for them | `huma:read` on each huma it lists. What a huma thinks with shows only with `huma:inspect` on it |
+| Which humi are archived | Lists the archived humi, newest first, with when and by whom each was archived | `huma:read` on each huma it lists |
+| About one huma | Reads its profile, where it runs, whether it is working or waiting on you (on managed agents), what it thinks with, and whether people can talk to it in the app or by phone | `huma:read`, and `huma:inspect` for what it thinks with and its voice |
+| A new huma | Creates it with a name, and a job title, description and emoji if you give them. It runs on [managed agents](/docs/managed-agents) at once | `huma:manage` on the workspace |
+| A new name, title, description, emoji or picture | Changes only what you name. The limits are on [Identity and the face](/docs/humi/identity-and-the-face#the-identity-fields) | `huma:manage` on the huma |
+| Run it somewhere else | Moves it to managed agents, to a blank [office](/docs/workplaces/offices), or to no workplace, the same move as **Change run location**. See [Moving a huma](/docs/workplaces/moving-a-huma) | `huma:manage` on the huma, and `office:manage` on each office it leaves or goes to |
+| Think with another model or machine | Sets its [Thinks with](/docs/humi/thinks-with), from your workspace's model list (next section) | `huma:manage` on the huma |
+| Archive it, or bring it back | Archives or restores it. See [Archive, restore and delete](/docs/humi/archive-and-delete) | `huma:manage` on the huma |
+| Delete it | Shows a card. The huma is deleted only when you tap **Approve** | `huma:manage` on the huma, and more for its vault and its office (below) |
+| Its Soul or Operating text, skill drafts or plugins | Reads and changes them. See [Memory and files](/docs/humi/memory-and-files), [Skills](/docs/humi/skills) and [Plugins](/docs/humi/plugins) | `huma:inspect` to read, `huma:manage` to change |
+| The schedules of a huma on an office | Reads and changes them | `office:read` on that office to read, `office:manage` to change |
+| Its other Config settings, such as limits and timezone | Reads them, and changes them for a huma on an office | `huma:inspect` to read. A change needs `office:manage` on the office it runs on. For a huma on managed agents, use its **Config** page |
+
+Using Nova at all needs `nova:manage` on the workspace. The permission each action needs is
+checked as you, every time. See [When Nova acts for you](/docs/access-control/acting-for-you).
+
+**What happens after an archive or a restore** is the same as in the console. Archiving
+switches off the huma's scheduled runs and takes its phone number from it. Restoring makes it
+active again where it ran, switches those scheduled runs back on, and does not start an office
+or give the number back. The full list is on
+[Archive, restore and delete](/docs/humi/archive-and-delete#restoring-a-huma).
+
+## Choosing what a huma thinks with
+
+**Nova takes models only from your workspace's model list.** It is the same list as the
+**Thinks with** picker on the huma's page and Nova's own model picker: the platform model list,
+kept by Humanik, plus the models under your workspace's own keys and on its machines. Ask
+"which Claude models can Sam use?" or "which Gemini models take images?" and Nova reads
+the list, with each model's context window, price per million tokens, and whether it takes
+tools and images. Reading the list needs `nova:read` on the workspace. Nova reads 25 rows at a
+time by default, and narrows the list with your words when there are more.
+
+| You choose | Nova picks from | Billed to |
+| --- | --- | --- |
+| **Humanik platform** | A model under **Platform models**, or Auto | Your credit |
+| **Your own keys** | A model under your workspace's Anthropic or OpenRouter key, when the workspace holds one | Your vendor invoice |
+| **Tether by Humanik** | A model on one of the workspace's machines, or whatever the machine serves | Nobody |
+
+**A model that is not in the list is refused.** Nova does not save a model it remembered or
+guessed. If a name does not match, it shows you up to five close matches from the list. A
+model's other names, such as a dated version, find the same model. The console checks the same
+way when you save on the huma's **Thinks with** page, and so does the API: see
+[Thinks with](/docs/humi/thinks-with).
+
+**The fallback model is always a platform model.** It is used for runs nobody is waiting on,
+such as scheduled runs, when the machine is offline, and on an office when the
+workspace's own key fails, as
+[Thinks with](/docs/humi/thinks-with#when-the-machine-is-offline) describes.
+
+**A machine must be in the list to be picked.** A machine shows there once it has been given to
+the workspace and has reported its models, also while it is offline, marked offline, with the
+models it last reported. A machine that has never reported its models has no rows in the list, so saving it for a huma is refused until it has.
+
+**Nova never sees a model key.** Adding one is a secure form in the app, and giving a key or a
+machine to a workspace is done in the console. See [Bring your own key](/docs/models/your-own-key)
+and [Your own compute](/docs/models/your-own-compute).
+
+**When it applies.** On managed agents, from the huma's next run. On an office, when the office
+restarts; Nova tells you so.
+
+## Setting up a huma's voice, phone tools and native skills
+
+Ask Nova to set up how a huma sounds and what callers can do. Reading needs `huma:inspect` on
+the huma, and every change needs `huma:manage`.
+
+| You ask | Nova |
+| --- | --- |
+| How does it sound now | Reads its voice, speaking model, delivery, language, greeting, **Talk in the app**, and its phone setup |
+| A warmer voice, a British voice | Lists the voices that match, by name, accent or style, then saves the one you choose. It checks the voice with the voice provider, ElevenLabs, before saving |
+| A faster speaking model | Lists the speaking models, with the ones being retired marked, and saves the one you choose |
+| A greeting, a language, stability, similarity, speed, temperature | Saves only what you name, within the ranges on [Voice](/docs/humi/voice#the-settings) |
+| Turn talking in the app on or off; phone calls on or off; phone instructions | Saves it. Phone calls need a number first (below) |
+| Let callers look up a contact | Lists every tool the huma could have on calls, then turns on or off only the ones you name. The rest of the list stays as it is |
+| Turn off its CRM skill | Lists its [native skills](/docs/humi/skills#native-skills) and turns one on or off. Required ones stay on |
+
+**Phone tools are about what a caller can do.** Anyone can be on the line, so Nova is told to
+say which tools a caller will be able to use before it turns one on. A tool that needs approval
+cannot be turned on for calls: a call cannot show a card, so Nova refuses it and changes
+nothing. The list can be set while phone calls are off, and applies once they are on. See
+[What the huma can do on a call](/docs/phone/huma-calls#what-the-huma-can-do-on-a-call).
+
+**The phone number is picked in the console.** Nova cannot pick or clear a huma's number, and
+switching phone calls on for a huma with no number is refused. Pick the number on the huma's
+**Voice** page, **Phone calls** tab. See [Give a huma a phone number](/docs/phone/huma-number).
+
+**The speaking model is not the model it thinks with.** A huma speaks with one model and thinks
+with another. Nova keeps the two apart.
+
+## What Nova asks first, and what needs a card
+
+**Nova is told to say what it will change and ask before it changes a huma.** That covers
+creating, renaming, moving, changing what it thinks with, archiving, restoring, and every voice,
+phone tool or native skill change. It is an instruction Nova follows, not a lock: if your message
+already names the change, Nova may go ahead. To stop someone from changing a huma, leave
+`huma:manage` out of their roles.
+
+**Deleting a huma always waits for a card.** Nova shows "Delete" and the huma's name, with what
+will be removed and whether its vault is kept, and nothing is deleted until you tap **Approve**.
+What it needs is checked again, as you, when you tap:
+
+| The case | What happens |
+| --- | --- |
+| The huma runs somewhere | Nova tells you it will be unassigned first, and the card says so. The place is kept; an office stays, empty. From an office this also needs `office:manage` on that office. Without it, nothing is deleted |
+| You also want its vault deleted | Needs `vault:write` on the huma's vault. Without it, nothing is deleted: ask again and keep the vault |
+
+Deleting cannot be undone; archiving can. See [Archive, restore and delete](/docs/humi/archive-and-delete).
+
+| Where you ask | Changes | Deleting a huma |
+| --- | --- | --- |
+| A chat | Done as you | A card. Tap **Approve** |
+| [By text](/docs/nova/texting) or from a [scheduled task](/docs/nova/scheduled-tasks) | Done as you | The card waits in the app |
+| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools and native skills take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
+| A program, with an [API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key) | Done as the key's service account | Done at once, within the key's roles |
+| [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova) | Each change is a card for you | Refused |
+
+## What stays in the console
+
+- **Picking or clearing a huma's phone number**, on its **Voice** page.
+- **Giving a model key or a machine to a workspace.**
+
+Nova hands work only to a huma on an office. Talk to the others in [HumaChat](/docs/humachat).
+See [Nova hands work to a huma](/docs/nova/employees).
+
+## The tools by name
+
+Nova's tools for humi, for when you want to ask for one by name. Each one checks the permission
+in the last column, as you.
+
+| Tool | What it does | Permission |
+| --- | --- | --- |
+| `listHumas` | Lists the humi, with where each runs and what each thinks with | `huma:read` per huma; `huma:inspect` to see what it thinks with |
+| `listArchivedHumas` | Lists the archived humi | `huma:read` per huma |
+| `getHuma` | Reads one huma | `huma:read`; `huma:inspect` for what it thinks with and its voice |
+| `createHuma` | Creates a huma on managed agents | `huma:manage` on the workspace |
+| `updateHuma` | Changes its name, title, description, emoji or picture | `huma:manage` |
+| `setHumaRunsOn` | Moves it to managed agents, a blank office, or nowhere | `huma:manage`, and `office:manage` on each office the move touches |
+| `assignHumaToOffice` | Places a huma on managed agents, or one that runs nowhere, on a blank office | `huma:manage`, and `office:manage` on that office |
+| `setHumaThinksOn` | Sets what it thinks with, and the fallback model | `huma:manage` |
+| `listModels` | Reads the workspace's model list, 25 rows by default, at most 100 | `nova:read` on the workspace |
+| `archiveHuma` | Archives it | `huma:manage` |
+| `restoreHuma` | Restores it | `huma:manage` |
+| `deleteHuma` | Posts a card to delete it | `huma:manage`; `vault:write` to delete its vault; `office:manage` on its office to unassign it from there |
+| `readHumaVoice` | Reads its voice and phone settings | `huma:inspect` |
+| `listVoices` | Lists and searches the voices | `huma:inspect` |
+| `listSpeakingModels` | Lists the speaking models | `huma:inspect` |
+| `updateHumaVoice` | Changes its voice and phone settings, not the number | `huma:manage` |
+| `listHumaPhoneTools` | Lists every tool it could have on calls | `huma:inspect` |
+| `setHumaPhoneTools` | Turns tools on or off for calls, by name | `huma:manage` |
+| `listHumaNativeSkills` | Lists its native skills | `huma:inspect` |
+| `setHumaNativeSkill` | Turns a native skill on or off | `huma:manage` |
+
+Every permission without a scope is on the huma. In a talk, the voice, phone tool and native
+skill tools are reached with `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
+
+## Next steps
+
+<Cards>
+  <Card title="Humi" href="/docs/humi" description="What a huma is, what belongs to it, and the console page for each part." />
+  <Card title="Thinks with" href="/docs/humi/thinks-with" description="The three kinds of model a huma can think with, and what each costs." />
+  <Card title="What Nova asks you to approve" href="/docs/nova/approvals" description="Every card Nova shows, and how you answer it in each place." />
+</Cards>

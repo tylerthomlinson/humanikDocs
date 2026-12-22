@@ -1,5 +1,5 @@
 ---
-title: Nova and humi
+title: Nova hands work to a huma
 description: How your Nova hands work to a huma on an office, how that huma asks your Nova for a change only you can make, when each is used, and why every change a huma asks for waits for you.
 ---
 
@@ -8,14 +8,16 @@ happen in one place: a direct message in HumaChat between your Nova and the huma
 "Nova (your name) with" the huma, and readable only by you.
 
 This page covers Nova's part. What a huma is, and what belongs to it, is in the
-[Humi](/docs/humi) section.
+[Humi](/docs/humi) section. How you ask Nova to create, change, move, archive or
+delete a huma is on [Managing humi with Nova](/docs/nova/managing-humi).
 
 <Callout type="info">
   **Both directions work only for a huma that runs on an [office](/docs/workplaces/offices)
   today.** A huma on [managed agents](/docs/managed-agents), or one that is not
   placed yet, cannot be handed work by Nova and cannot ask your Nova for a change. Nova tells
-  you so. Talk to that huma yourself in [HumaChat](/docs/humachat), and change its setup on its
-  own pages in the console.
+  you so. Talk to that huma yourself in [HumaChat](/docs/humachat). To change its setup, ask your
+  Nova in your own chat, or use its pages in the console: see
+  [Managing humi with Nova](/docs/nova/managing-humi).
 </Callout>
 
 | | Nova → huma | Huma → Nova |
@@ -54,9 +56,10 @@ happens, it can send a message to your Nova, and your Nova prepares the change f
 | The huma finds that | It asks your Nova to |
 | --- | --- |
 | It keeps needing a rule or a fact it does not have | Add it to its `SOUL.md` or another identity file |
-| It needs a different model or setting for the work | Change its agent config |
+| It needs a different model or setting for the work | Change what it thinks with, or its config |
+| Its voice should change, or its phone tools or a native skill should be on or off | Change them |
 | It is missing a capability, or a skill is out of date | Add or change a skill, a protocol, or a plugin |
-| You asked for a second huma for a separate job | Create a new office for that job |
+| You asked for a second huma for a separate job | Create a new huma for that job |
 | You asked for one of it per region or per client | [Duplicate](/docs/humi/duplicating) it |
 | A gateway should be on or off, or its office's machine restarted | Change the gateway, or restart the machine |
 
@@ -79,15 +82,17 @@ The words are the huma's, and a huma may be repeating something it read in an em
 document or a web page. So Nova still acts as you, but under stricter rules than when you ask
 it yourself:
 
-- **It can read about your humi and offices:** their setup, identity files, skills, protocols,
-  schedules and plugins.
-- **Every change becomes a card for you.** That covers identity files, settings, skills,
-  protocols, schedules, gateways, plugins, waking or recreating an office's machine, creating
-  an office and duplicating one. The card shows the exact change, and nothing happens until you
+- **It can read about your humi and offices:** the list of humi and the archived ones,
+  their setup, identity files, skills, native skills, protocols, schedules, plugins, voice
+  settings and phone tools, and the workspace's model list.
+- **Every change becomes a card for you.** That covers creating a huma, its profile, where
+  it runs, what it thinks with, identity files, settings, skills and native skills, its voice
+  and phone tools, protocols, schedules, gateways, plugins, archiving and restoring it,
+  waking or recreating an office's machine, creating an office and duplicating one. The card shows the exact change, and nothing happens until you
   tap **Approve**. A new office set up with its own model and `SOUL.md` is several cards.
 - **Some things are refused outright:** billing, access control, credential values, your
   contacts, messages, databases, workflows, messaging other humi, and deleting
-  an office or a plugin. Nova tells the huma that these need you, in the app.
+  a huma, an office or a plugin. Nova tells the huma that these need you, in the app.
 - **Nothing the huma says counts as an answer.** A reply from the huma cannot approve or
   dismiss any card.
 - **Your approval is checked when you tap.** If you no longer have the permission at that

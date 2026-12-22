@@ -1817,13 +1817,34 @@ paths:
       summary: List models
       tags: [Preferences]
       description: |
-        The models Nova can run on for this tenant.
+        The models this workspace can use: for Nova, and for what a huma
+        thinks with. It is the list Nova's model picker and a huma's
+        **Thinks with** picker show, and the only list a huma's model is
+        accepted from (see
+        [Change a huma's settings](/docs/api-reference/humi/settings/updateHumaConfig)).
 
-        What appears depends on your billing arrangement and on any keys or
-        local models you have configured, so read it rather than assuming a
-        fixed list.
+        The list has four kinds of row, told apart by `billingSource`:
+
+        | `billingSource` | The model runs on | `id` looks like |
+        | --- | --- | --- |
+        | `platform` | Humanik's account, billed to your credit. Listed when your account can pay for platform models | `platform/anthropic/claude-sonnet-5` |
+        | `byok-anthropic` | The workspace's own Anthropic key | `claude-sonnet-4-6` |
+        | `byok-openrouter` | The workspace's own OpenRouter key | `anthropic/claude-sonnet-5` |
+        | `local` | One of the workspace's machines, through Tether. A machine that is offline is listed with the models it last reported, with `online: false` | `tether/<deviceId>/<model>` |
+
+        What appears depends on your billing arrangement and on the keys and
+        machines the workspace has been given, so read it rather than
+        assuming a fixed list. Nova can read the same list for you: see
+        [Managing humi with Nova](/docs/nova/managing-humi#choosing-what-a-huma-thinks-with).
+
+        ```bash
+        curl "$HOS_API/nova/models?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
 
         **Permission:** `nova:read` @ `workspace/{workspaceId}`
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceIdQuery'
       responses:
         '200':
           description: OK.
@@ -1837,11 +1858,65 @@ paths:
                     type: array
                     items:
                       type: object
+                      required: [id, name, contextLength, pricing, billingSource]
                       properties:
                         id:
                           type: string
-                          description: Use this as `modelId` when setting a preference.
+                          description: Use this as `modelId` when setting a preference, or as a huma's model.
                         name: { type: string }
+                        contextLength:
+                          type: integer
+                          description: The context window in tokens. `0` when it is not known, as for a machine's model.
+                        pricing:
+                          type: object
+                          description: US dollars per million tokens. `0` for a machine's model.
+                          properties:
+                            inputPer1M: { type: number }
+                            outputPer1M: { type: number }
+                        billingSource:
+                          type: string
+                          enum: [platform, byok-anthropic, byok-openrouter, local]
+                        deviceId:
+                          type: string
+                          description: '`local` rows only: the machine.'
+                        deviceName:
+                          type: string
+                          description: '`local` rows only: the machine''s name.'
+                        online:
+                          type: boolean
+                          description: '`local` rows only: whether the machine is connected now.'
+                  capabilities:
+                    type: object
+                    description: What the workspace has, which decides the sections of the list.
+                    properties:
+                      hasAnthropicByok: { type: boolean }
+                      hasOpenRouterByok: { type: boolean }
+                      hasPlatformAccess:
+                        type: boolean
+                        description: Your account can pay for platform models, from its balance or by automatic reload.
+                      hasLocalDevice: { type: boolean }
+              example:
+                success: true
+                models:
+                  - id: platform/anthropic/claude-sonnet-5
+                    name: Claude Sonnet 5
+                    contextLength: 200000
+                    pricing: { inputPer1M: 3, outputPer1M: 15 }
+                    billingSource: platform
+                capabilities:
+                  hasAnthropicByok: false
+                  hasOpenRouterByok: false
+                  hasPlatformAccess: true
+                  hasLocalDevice: false
+        '400':
+          description: The list could not be read. `error` says why.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: false }
+                  error: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/ServerError' }

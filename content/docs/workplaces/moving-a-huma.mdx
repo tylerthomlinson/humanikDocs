@@ -108,18 +108,20 @@ choose **Move to** that office.
 </Steps>
 
 **An archived huma can only be unassigned.** The dialog says so, and offers no
-other choice. See [Archive and delete](/docs/humi/archive-and-delete).
+other choice. See [Archive, restore and delete](/docs/humi/archive-and-delete).
 
 **If someone else moved the huma at the same moment,** your move is refused, and
 the huma stays where the other move put it. Close the dialog, check where the
 huma runs now, and try again.
 
-**Nova cannot move a huma.** Nova can place a new huma on a blank office, but it
-cannot move a placed huma, unassign it, or put it on managed agents. Do those
-on the huma's **Workplace** page.
+**Nova can move a huma too.** Ask it to run a huma on managed agents, on a blank
+office, or nowhere, and it makes the same move as **Change run location**, with
+the same permissions: `huma:manage` on the huma and `office:manage` on each
+office it leaves or goes to. It tells you what will change and asks first. See
+[Managing humi with Nova](/docs/nova/managing-humi).
 
 **Deleting a huma that runs somewhere** unassigns it first, then deletes it. Its
-office stays, empty. See [Archive and delete](/docs/humi/archive-and-delete).
+office stays, empty. See [Archive, restore and delete](/docs/humi/archive-and-delete).
 
 ## Over the API
 

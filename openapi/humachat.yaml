@@ -636,6 +636,199 @@ components:
             $ref: '#/components/schemas/Error'
 
 paths:
+  /group-chats:
+    post:
+      tags: [Conversations]
+      summary: Make a group chat
+      operationId: createGroupChat
+      description: |
+        Makes a channel: a group chat with a name, for several people and
+        humi. You can add the members in the same call.
+
+        **Permission:** `groupchat:create` or `groupchat:manage` @
+        `workspace/{id}`.
+
+        | Action | Lets you |
+        | --- | --- |
+        | `groupchat:create` | Make groups, and rename, change the members of and delete the groups you made |
+        | `groupchat:manage` | All of that on every group in the workspace, whoever made it |
+
+        **You join as the owner.** When a signed-in person makes the group,
+        they are added as its `owner`, and each entry in `members` is added as
+        a `member`, in one write. Leave `members` out to make the group with
+        only you in it, and add people later from the group's panel on the
+        command page, or by asking Nova.
+
+        **Every member is checked before anything is written.** If one is
+        refused, nothing is made: the answer is `400` with `refusedMembers`,
+        one entry per member that failed and why.
+
+        | `memberType` | `memberId` is | Accepted when |
+        | --- | --- | --- |
+        | `human` | A user ID | The person is in your account, and their own roles let them read and reply in this workspace |
+        | `ai` | A huma ID | The huma is in this workspace, is not archived, and you hold `huma:use` on it |
+
+        These are the same people and humi that
+        [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts)
+        returns, so its IDs can be sent here as they are. At most 100 members.
+        Your own ID and repeated entries are skipped. A connected agent cannot
+        be added when the group is made.
+
+        **A service account key gets the group only.** A key is not a person,
+        so it is not added as a member, and sending `members` with a key
+        returns `400`. The key is the group's maker and nobody is in the
+        group, so the members are added afterwards by a person with
+        `groupchat:manage`, such as a Workspace Admin, for example by asking
+        Nova.
+
+        Adding members sends no message and starts no huma's work. A huma in
+        the group starts work when a message mentions it.
+
+        The example is sent as a signed-in person, with their session token in
+        `$HOS_TOKEN`, because only a person can add members in the same call.
+
+        ```bash
+        curl -X POST "$HOS_API/group-chats" \
+          -H "Authorization: Bearer $HOS_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "workspaceId": "ws_a1b2c3",
+            "name": "Launch planning",
+            "description": "Dates, copy and sign-off for the spring launch",
+            "members": [
+              { "memberId": "uid_9e3a", "memberType": "human" },
+              { "memberId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90", "memberType": "ai" }
+            ]
+          }'
+        ```
+
+        Use the returned `groupChat.id` as the `groupChatId` for sending and
+        reading.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                workspaceId:
+                  type: string
+                  description: |
+                    The workspace to make it in. Required unless your credential
+                    carries a workspace scope.
+                  examples: [ws_a1b2c3]
+                name:
+                  type: string
+                  description: The group's name.
+                  examples: [Launch planning]
+                description:
+                  type: string
+                  description: Optional. A line about what the group is for.
+                members:
+                  type: array
+                  maxItems: 100
+                  description: |
+                    Optional. People and humi to add with you. Only when a
+                    signed-in person makes the group; a key that sends it gets
+                    `400`.
+                  items:
+                    type: object
+                    required: [memberId, memberType]
+                    properties:
+                      memberId:
+                        type: string
+                        description: A user ID for `human`, a huma ID for `ai`.
+                      memberType:
+                        type: string
+                        enum: [human, ai]
+            examples:
+              withMembers:
+                summary: With a person and a huma
+                value:
+                  workspaceId: ws_a1b2c3
+                  name: Launch planning
+                  members:
+                    - memberId: uid_9e3a
+                      memberType: human
+                    - memberId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                      memberType: ai
+              nameOnly:
+                summary: Only a name
+                value:
+                  workspaceId: ws_a1b2c3
+                  name: Launch planning
+      responses:
+        '201':
+          description: The group chat, made.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  groupChat:
+                    $ref: '#/components/schemas/Conversation'
+              examples:
+                made:
+                  value:
+                    success: true
+                    groupChat:
+                      id: gc_5d1e8b
+                      tenantId: tn_7c4a
+                      workspaceId: ws_a1b2c3
+                      type: group
+                      name: Launch planning
+                      description: ''
+                      createdBy: uid_2b8f
+                      createdAt: '2026-12-22T14:10:00.000Z'
+                      updatedAt: '2026-12-22T14:10:00.000Z'
+        '400':
+          description: |
+            A field is missing or invalid, a key sent `members`, or a member
+            was refused. When members are refused, `error` gives every reason
+            in one line and `refusedMembers` lists them one by one. Nothing is
+            made.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    properties:
+                      refusedMembers:
+                        type: array
+                        description: Present when one or more members were refused.
+                        items:
+                          type: object
+                          properties:
+                            memberId: { type: string }
+                            error: { type: string }
+              examples:
+                missingWorkspace:
+                  value: { success: false, error: workspaceId is required }
+                missingName:
+                  value: { success: false, error: name is required }
+                tooMany:
+                  value: { success: false, error: A new group chat can have at most 100 members at the start }
+                badType:
+                  value: { success: false, error: 'memberType must be "human" or "ai" when creating a group chat. Add a connected agent after the chat is made.' }
+                refused:
+                  value:
+                    success: false
+                    error: sam@example.com cannot use chats in this workspace. Marketing is archived.
+                    refusedMembers:
+                      - memberId: uid_9e3a
+                        error: sam@example.com cannot use chats in this workspace
+                      - memberId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                        error: Marketing is archived.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /group-chats/me:
     get:
       tags: [Conversations]

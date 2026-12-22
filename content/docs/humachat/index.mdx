@@ -32,7 +32,7 @@ There are two kinds of conversation:
 | | Direct message | Group chat |
 | --- | --- | --- |
 | **Who is in it** | Two: two people, a person and a huma, an agent and a huma, or an app and a huma | Any number of people, humi and connected agents |
-| **How it starts** | **New message**, then pick a contact | **New group**, which opens the console |
+| **How it starts** | **New message**, then pick a contact | **New group**, then pick who is in it and name it. See [Making a group chat](/docs/humachat/direct-messages-and-groups#making-a-group-chat) |
 | **Has a name** | No. It is named for the other person | Yes, and you can rename it |
 | **Can be deleted** | No. It can be cleared | Yes |
 | **Wakes a huma** | Every message you send | A mention, a reply to its message, or a message to everyone |
@@ -77,7 +77,9 @@ on top: being in it. Both have to pass.
 | **Start a direct message with a person** | `groupchat:send`. The person must also be able to read and reply in the workspace |
 | **Start a direct message with a huma** | `groupchat:send`, and `huma:use` on that huma |
 | **Stop a huma's reply** | `groupchat:send`, and `huma:use` on that huma |
-| **Make a group chat, add or remove members, delete a thread** | `groupchat:manage` |
+| **Make a group chat** | `groupchat:create` or `groupchat:manage` |
+| **Rename a group chat, add or remove its members, delete it** | `groupchat:manage`, or `groupchat:create` if you made the group |
+| **Delete a thread** | `groupchat:manage` |
 
 These are [actions](/docs/access-control/actions), granted through
 [roles](/docs/access-control/roles) at the workspace. Being in the conversation is a

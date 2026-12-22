@@ -241,7 +241,7 @@ async function onSend(text: string) {
   waits for the answer, so a page reloaded in the middle of an answer still shows it. It
   also shows the huma's text so far in `draft` at once.
 
-`useHumaThreads` takes the same `api`, `headers` and `fetch`, plus `enabled` and `statusInterval`:
+`useHumaThreads` takes the same `api`, `headers` and `fetch`, plus `enabled`, `statusInterval` and `idleInterval`:
 
 | Returns | What it is |
 | --- | --- |
@@ -255,9 +255,16 @@ async function onSend(text: string) {
 `enabled: false` makes no request until it turns `true`, for a list in a panel that is
 closed when the page loads.
 
-**While any thread is `working` or `queued`, the list is read again every
-`statusInterval` ms** (default 10000), without `status` going to `loading`, until every
-thread is `idle`. Set `statusInterval: 0` to turn this off. Live status in the list needs
+**The list is read again quietly while the hook is on the page**, without `status` going
+to `loading`:
+
+- every `statusInterval` ms (default 10000) while any thread is `working` or `queued`;
+- every `idleInterval` ms (default 60000) while every thread is `idle`, so work that a
+  schedule or another caller starts shows up within a minute.
+
+No check runs while the browser tab is hidden, and one runs at once when the tab is shown
+again. Set either option to `0` to turn that check off. Status reaches the browser only
+when it asks: your route handler does not push changes. Live status in the list needs
 `@humanikio/sdk` 0.6.0 or later on your server; an older handler says `idle` for every
 thread.
 

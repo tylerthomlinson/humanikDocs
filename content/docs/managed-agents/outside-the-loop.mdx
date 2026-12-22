@@ -57,18 +57,19 @@ everything at once, end the session.
 
 ## Where Humanik uses it
 
-Tool sessions are a main part of the product: they are how a huma talks out
-loud today.
+Tool sessions are a main part of the product: they are how a huma, and your own
+Nova, talk out loud today.
 
 | Feature | The outside agent | The session |
 | --- | --- | --- |
 | [A huma's phone calls](/docs/phone/huma-calls) | The huma's voice agent at the voice provider, ElevenLabs | One per call, with only the huma's phone tools, ended with the call. Locked so only the voice provider's connection can use it |
 | [Talk with a huma out loud](/docs/humi/talk-in-the-app) | The same voice agent, opened from your browser | One per talk, with all of the huma's tools, ended with the talk. Locked the same way |
+| [Talk with Nova out loud](/docs/nova/voice) | Your own Nova's voice agent, opened from your browser | One per talk, acting as you with your own roles: a core list of tools plus a search for the rest, ended with the talk. Locked the same way |
 
 A voice agent needs its own loop: it listens, decides and speaks within a fraction
 of a second. A tool session lets it keep that loop and still act as the huma, so
 the huma on the phone acts as the same huma as in chat, with the tools you allow
-on calls.
+on calls. In a talk with your own Nova, the session acts as you instead.
 
 ## What you can build with it
 

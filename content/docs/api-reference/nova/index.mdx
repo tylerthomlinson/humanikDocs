@@ -86,7 +86,11 @@ Three things about that call are worth knowing before you build on it.
 
 Nova is configured per user per workspace, not once for the workspace. Two
 people share a workspace and have separate names, tones, instructions, voices
-and model choices.
+and model choices. The voice Nova talks in when you
+[talk with it out loud](/docs/nova/voice) has its own settings, changed in the
+app only: they refuse API keys. The voice operations in this reference are an
+older path, and stop affecting a talk once you save those settings or talk with
+Nova.
 
 Call [Boot Nova](/docs/api-reference/nova/configuration/bootNova) first. It
 returns the caller's Nova and creates it with defaults if it does not exist,

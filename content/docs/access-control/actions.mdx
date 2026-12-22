@@ -308,8 +308,9 @@ granted at the workspace above it to cover every office in it.
 - [List humi](/docs/api-reference/humi/humi/listHumas)
 - [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
 </Accordion>
-<Accordion title="Endpoints that need `huma:inspect` (26)">
+<Accordion title="Endpoints that need `huma:inspect` (27)">
 - [Copy one thing](/docs/api-reference/copies/copies/createCopy)
+- [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Get a huma](/docs/api-reference/humi/humi/getHuma)
 - [Get a huma's settings](/docs/api-reference/humi/settings/getHumaConfig)
@@ -836,8 +837,8 @@ granted at the workspace above it to cover every office in it.
 
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `nova:read` | See which models a workspace can reach, and read your own preference. | `workspace` |
-| `nova:manage` | Send prompts to the assistant, and change model and personality settings. | `workspace` |
+| `nova:read` | See which models a workspace can reach, and read your own preference and your Nova's voice settings. | `workspace` |
+| `nova:manage` | Send prompts to the assistant, change model, personality and voice settings, and talk with your Nova out loud. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `nova:read` (14)">

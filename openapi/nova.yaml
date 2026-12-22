@@ -38,7 +38,12 @@ tags:
   - name: Personality
     description: Custom prompt text, and the version history behind it.
   - name: Voice
-    description: The voice catalogue, voice selection, and spoken conversation.
+    description: |
+      The voice catalogue, voice selection, and spoken conversation, an older
+      path. Talking with Nova out loud in the app has its own voice settings,
+      changed in the app only (they refuse API keys). Once you save those or talk
+      with Nova, these operations no longer change the voice of a talk. See
+      [Talk with Nova out loud](/docs/nova/voice).
   - name: Preferences
     description: Per-user model and canvas choices.
   - name: Scheduled tasks

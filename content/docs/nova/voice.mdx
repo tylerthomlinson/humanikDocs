@@ -1,0 +1,302 @@
+---
+title: Talk with Nova out loud
+description: Talk with your own Nova by voice in the app. What it needs, how to start a talk, how it works underneath, every voice setting and its default, what Nova can do during a talk, who may change it, and what is kept.
+---
+
+You can talk with your own Nova out loud in the app, the way you
+[talk with a huma](/docs/humi/talk-in-the-app). Nova hears you, answers in the
+voice you picked, and uses your tools while you talk, acting as you.
+
+This page covers what a talk needs, how to start one, how it works underneath,
+the voice settings and their defaults, where they are, what Nova can do during a
+talk, who may see and change the settings, and what is kept. A huma's voice,
+which also answers phone calls, is on [Voice](/docs/humi/voice).
+
+## What it needs
+
+| Needs | Why |
+| --- | --- |
+| `nova:manage` on the workspace | The same action as chatting with Nova. See [Actions](/docs/access-control/actions) |
+| **Talk in the app** is on (the default) | The switch in your Nova's voice settings |
+| You are signed in to the app | An API key cannot use Nova voice, see [Over the API](#over-the-api) |
+| A microphone, and your browser's permission to use it | The talk runs in your browser |
+
+**Only in the app.** Nova has no phone calls. A number you
+[assign to Nova](/docs/nova/texting) is for text messages, and it does not
+answer calls.
+
+**Per person, like the rest of Nova.** Each person has their own Nova in each
+workspace (see [Nova is per person](/docs/nova#nova-is-per-person-not-per-workspace)),
+and so their own voice settings. Changing your Nova's voice changes nobody
+else's.
+
+## Start a talk
+
+<Steps>
+<Step>
+
+**Open your chat with Nova**, on the Command page or in the side panel's Nova
+tab.
+
+</Step>
+<Step>
+
+**Press the sound-wave button** just left of send. It shows when you hold
+`nova:manage` on the workspace, your **Talk in the app** is on, and voice is
+switched on for the service. You can also press **Talk** on the **Talk now**
+row of your Nova's voice settings.
+
+</Step>
+<Step>
+
+**Allow the microphone** when the browser asks. Nova says its greeting, or
+waits for you to speak if it has none.
+
+</Step>
+</Steps>
+
+The talk shows in the corner of every workspace page, the same way a talk with a
+huma does, with the Nova mark in place of a face: captions, **Mute**,
+**End call**, and **Open chat**, which opens your Nova chat in the side panel.
+While you are on a call with Nova, the sound-wave button turns green and opens
+the call. One talk runs at a time, with Nova or with a huma. Reloading the page
+or leaving the workspace ends the talk. The rest of how the call card behaves is
+on [While you talk](/docs/humi/talk-in-the-app#while-you-talk).
+
+## How it works
+
+In plain words: the voice provider listens, a speaking model decides what to
+say, the provider says it in your Nova's voice, and when Nova needs to do
+something, it uses your tools through Humanik, as you.
+
+Underneath, your Nova has one **voice agent** at the voice provider,
+ElevenLabs, for each workspace. While voice is on for the service, Humanik makes
+it the first time you talk with Nova, or when you save a setting while **Talk in
+the app** is on, and once it exists, updates it every time a setting changes. The voice agent is labelled with ids only, not
+your name or email. When you start a talk:
+
+1. **Humanik checks** your `nova:manage` and the **Talk in the app** switch, and
+   makes the voice agent if it does not exist yet.
+2. **Humanik starts a [tool session](/docs/managed-agents/tool-sessions)** for
+   the talk. It acts as you: every tool call is checked against your own role
+   assignments, the same check as a request you make yourself. See
+   [When Nova acts for you](/docs/access-control/acting-for-you).
+3. **Your browser talks to ElevenLabs directly**, over WebRTC, with a
+   short-lived conversation token Humanik gets for your voice agent.
+4. **ElevenLabs turns your speech into text**, the speaking model writes the
+   reply, and ElevenLabs speaks it in your Nova's voice.
+5. **When Nova needs a tool, the voice agent calls Humanik** over
+   [MCP](https://modelcontextprotocol.io), through the tool session. The session
+   ends when the talk ends.
+
+**What Nova is told is built fresh for each talk.** It holds Nova's standard
+instructions, or your own system prompt in their place when you wrote one; your
+Nova's name and personality (tone, behaviour settings and custom instructions);
+who you are (your name, email and role); the time; and the tools of the talk. It is not
+told your typed chats. A change to your Nova applies from the next talk. What is
+said, and what Nova is told for the talk, go to ElevenLabs, which runs the
+conversation.
+
+## The settings
+
+| Setting (console label) | What it does | Default | API field |
+| --- | --- | --- | --- |
+| **Voice** | Who speaks. **Change** opens the picker, where each voice says hello as Nova | Jessica | `voice.voiceId` |
+| **Speaking model** | Writes what Nova says out loud. Faster models answer sooner. A model being retired shows **Retiring** | `gpt-6-luna` | `llm.model` |
+| **Stability** | Higher sounds steadier and the same each time. Lower sounds more expressive. 0 to 1 | 0.5 | `voiceSettings.stability` |
+| **Similarity** | How closely it keeps to the original voice. 0 to 1 | 0.75 | `voiceSettings.similarityBoost` |
+| **Speed** | How fast it talks. 0.7 to 1.2 | 1 | `voiceSettings.speed` |
+| **Greeting** | What Nova says first when a talk starts. At most 500 characters. Empty: it waits for you to speak | None | `firstMessage` |
+| **Talk in the app** | Lets you talk with your Nova out loud in the app | On | `web.enabled` |
+
+Two more settings are not on the page:
+
+| Setting | What it does | Default | API field |
+| --- | --- | --- | --- |
+| Language | The language it speaks and listens in, as a tag such as `en` or `en-GB` | `en` | `language` |
+| Temperature | How much the speaking model varies its words, 0 to 1 | 0.5 | `llm.temperature` |
+
+**The speaking model is not the model Nova thinks with in a typed chat.** It is
+chosen from the models ElevenLabs offers for voice agents, and always runs with
+its lowest thinking setting so it answers quickly. It does not change the model
+you pick for your chats (see [Choosing a model](/docs/models/choosing-a-model)).
+A model ElevenLabs plans to stop offering is marked **Retiring**: pick another
+before it goes.
+
+**A voice you picked for Nova before is kept, with one exception.** If you chose
+a voice for Nova before these settings existed, that voice and its stability and
+similarity are used until you change them. A voice from the older list of
+OpenAI voices is not carried over, because ElevenLabs cannot speak it: Nova uses
+the default voice, Jessica, instead. Pick another voice to change it.
+
+## Where the settings are
+
+The same settings show in three places, so a change in one shows in the others:
+
+| Place | How to get there |
+| --- | --- |
+| **Voice** in Nova's settings | Settings, then **Nova**, then **Voice** |
+| The Nova view's **Voice** tab | Press Nova's name at the top of your Nova chat |
+| **Customize Nova** | The Nova tools button in the full Nova chat, then **Customize**, then **Voice** |
+
+Each control saves on its own. The greeting has a **Save** button. With
+`nova:read` only, you see the settings on the settings page and cannot change
+them.
+
+Two banners can show above the settings:
+
+| Banner | Means |
+| --- | --- |
+| "Voice is not switched on for this server yet" | Voice is off for the service. Settings save, but a talk does not start |
+| "The voice agent did not update" | ElevenLabs did not take the last change. The settings are saved. Change any setting to try again |
+
+## What Nova can do during a talk
+
+**Every tool you could use in a typed chat with Nova, apart from the ones listed
+below**, acting as you, with your own role assignments. A tool you may not use is
+refused, the same as in a chat.
+
+A voice agent keeps one short tool list for the whole talk, so the talk lists a
+core set and reaches the rest by search:
+
+| Tools | What they are |
+| --- | --- |
+| **The core list** | Nova's always-on tools, then its CRM, group chat and calendar tools, at most 126 |
+| **`findTools`** | Searches every tool you may use, by what it does. Answers up to 10 tools, with what each takes |
+| **`useTool`** | Runs one of the tools `findTools` found, by name, through the same checks as any other tool call |
+
+When you ask for something outside the core list, Nova looks the tool up with
+`findTools`, then runs it with `useTool`. That takes one extra step, so the answer
+can come a moment later.
+
+**Refused in a talk:**
+
+| What | Why |
+| --- | --- |
+| Anything that needs approval | A talk cannot show a card. Nova tells you to finish it in a typed chat, where you can approve it. See [What Nova asks you to approve](/docs/nova/approvals) |
+| Question cards, to-do lists, files, the canvas and plans | They need the chat on screen |
+| Loading skills | A talk has no skill loading. Its tools come from the list above |
+| Nova's own [scheduled tasks](/docs/nova/scheduled-tasks), listing them included | Use a typed chat or Nova's settings |
+| Reading or changing an office agent's configuration and skills | Typed chat only |
+| Web search | It runs only in a typed chat |
+
+When a tool is refused, Nova says so and suggests a typed chat. What Nova did
+before the refusal stays done.
+
+## Who may see and change it
+
+| Action | Lets you |
+| --- | --- |
+| `nova:read` on the workspace | See your own Nova's voice settings and the speaking models |
+| `nova:manage` on the workspace | Change your own Nova's voice settings, and talk with it |
+
+Both apply to your own Nova only. Nobody can see or change another person's Nova
+voice through these settings. What each action means is on
+[Actions](/docs/access-control/actions).
+
+**Losing access stops Nova's tools in a talk.** The talk's token is renewed every 15 minutes at
+most, and each renewal checks your `nova:manage` again (see
+[Runs](/docs/nova/framework/runs)). If you lose it during a talk, Nova's tools
+stop working at the next renewal. The talk itself goes on, without tools, until
+you end it or it reaches 30 minutes. Each tool call is also checked against your
+roles as it runs.
+
+## Over the API
+
+Nova voice is for people signed in to the app. A request with an API key is
+refused with `403`, because a service account has no Nova voice of
+its own. So these routes are not in the API reference. The console uses them, and
+they always act on the caller's own Nova:
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| `GET` | `/w/{workspaceId}/nova/voice` | `nova:read` @ the workspace |
+| `PUT` | `/w/{workspaceId}/nova/voice` | `nova:manage` @ the workspace |
+| `GET` | `/w/{workspaceId}/nova/voice/speaking-models` | `nova:read` @ the workspace |
+| `GET` | `/w/{workspaceId}/nova/voice/previews/{voiceId}` | `nova:read` @ the workspace |
+| `POST` | `/w/{workspaceId}/nova/voice/web-conversations` | `nova:manage` @ the workspace |
+| `POST` | `/w/{workspaceId}/nova/voice/web-conversations/{toolSessionId}/end` | `nova:manage` @ the workspace |
+
+`GET` answers the settings, whether voice is on for the service (`live`), and why
+a talk cannot start now (`reason`: `server_off`, `place_off`, or `null` when a talk can start). `PUT` takes
+any of the fields in the settings tables and answers the saved settings. Only the
+person who started a talk can end it.
+
+The older Nova voice routes in [the Nova API reference](/docs/api-reference/nova)
+(**List voices**, **Get voice settings**, **Set voice settings**,
+**Send a transcript**) are a separate, older path. Once you have saved a setting
+on this page or talked with Nova, they no longer change the voice of a talk.
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| Not signed in | `401` |
+| A request with an API key | `403` |
+| No `nova:read` (to read) or `nova:manage` (to change or talk) | `403` |
+| A setting out of range, a greeting over 500 characters, or a speaking model ElevenLabs does not offer | `400` `invalid_input` |
+| Voice is off for the service, or **Talk in the app** is off | `501` `voice_not_live` |
+| ElevenLabs did not take the settings | `502` `voice_agent_sync_failed`. The settings are saved; change one, or start the talk again, to try again |
+| ElevenLabs did not start the talk, or did not make a voice's hello clip | `502` `voice_agent_unreachable`. Try again |
+| The tool session for the talk did not start | `502` `tool_session_not_started`. Start again |
+| A malformed voice id or talk id | `400` `invalid_input` |
+| Ending a talk someone else started | `403` `forbidden` |
+| Ending a talk that has already ended | `200`, with `ended: false` |
+
+## What is kept
+
+| | Kept |
+| --- | --- |
+| **What is said** | Shown as captions while you talk, not saved by Humanik. It is not added to your chat with Nova. ElevenLabs keeps no recording of the audio, and deletes its copy of the conversation after 30 days |
+| **What Nova does** | Saved as usual: a contact it updates, a message it sends, any record its tools change |
+| **How long a talk lasts** | At most 30 minutes |
+| **Your settings** | Kept when your Nova is deleted or you leave the workspace, and used again if you come back |
+
+## When the voice agent is deleted
+
+Your Nova's voice agent at ElevenLabs is deleted when:
+
+| Event | What happens |
+| --- | --- |
+| You no longer hold any role on the workspace | Your voice agent for that workspace is deleted |
+| Your Nova in the workspace is deleted | Its voice agent is deleted. The voice settings stay |
+| The workspace is deleted | Every person's Nova voice agent in it is deleted, with the workspace |
+
+If you talk with Nova again after that, a new voice agent is made from your
+settings.
+
+## What is not guaranteed
+
+- **A change during a talk applies from the next one.** A talk in progress keeps
+  the settings it started with.
+- **Nova may answer differently from a typed chat.** The speaking model, not
+  the model you chat with, writes what it says out loud, and it does not see your
+  typed chats.
+- **A tool found with `findTools` takes longer.** Nova first looks it up, then
+  runs it.
+- **The speaking model list comes from ElevenLabs** and can change. A model
+  being retired is marked before it goes.
+- **A talk is not a phone line.** Nobody can call into it, and it cannot be
+  transferred.
+- **A browser that blocks the microphone gets no talk.** Allow it in the
+  browser's site settings and start again.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Talk with a huma out loud"
+    href="/docs/humi/talk-in-the-app"
+    description="The same kind of talk with a huma, acting as the huma instead of you."
+  />
+  <Card
+    title="When Nova acts for you"
+    href="/docs/access-control/acting-for-you"
+    description="How every tool call Nova makes is checked against your own roles."
+  />
+  <Card
+    title="Tool sessions"
+    href="/docs/managed-agents/tool-sessions"
+    description="The mechanism a talk uses to reach tools over MCP."
+  />
+</Cards>

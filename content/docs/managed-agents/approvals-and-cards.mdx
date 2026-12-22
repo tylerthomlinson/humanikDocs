@@ -84,7 +84,9 @@ a key is refused with `400`.
 ## Tool sessions
 
 A [tool session](/docs/managed-agents/tool-sessions) is how a huma's phone call,
-a talk in the app, or an agent outside Humanik uses the huma's tools. Nobody in
+a talk in the app, or an agent outside Humanik uses the huma's tools. A
+[talk with your own Nova](/docs/nova/voice) uses one too, acting as you, and the
+rows below apply. Nobody in
 the app is watching it, and the agent cannot approve its own action, so nothing
 is approved during one.
 
@@ -102,8 +104,8 @@ is approved during one.
 - **Cards do not appear in HumaChat.** On managed agents only a reply's text
   reaches a [HumaChat](/docs/humachat) thread. A card raised during a HumaChat
   run does not show in the thread.
-- **A phone call, a talk in the app, or another agent using the huma's tools
-  cannot raise a card.** See [Tool sessions](#tool-sessions).
+- **A phone call, a talk in the app (with a huma or with your own Nova), or
+  another agent using the huma's tools cannot raise a card.** See [Tool sessions](#tool-sessions).
 - **Only Humanik tools the rules hold make a card.** Most Humanik tools run as
   soon as the huma chooses them, checked against its roles. The full list of
   what is held is on [Approvals](/docs/nova/approvals).

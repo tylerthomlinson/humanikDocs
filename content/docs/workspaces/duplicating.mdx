@@ -53,13 +53,43 @@ permission it takes to change the original and to create a workspace.
 - **Data sources get new ingest URLs.** Anything that sends data to the original keeps sending it
   to the original. The copy's report lists each new URL; point a sender at it when the copy
   should receive its data.
-- **You copy only what you can read.** A huma, database or workflow you do not have
-  access to is left out, and the report says so.
+- **You copy only what you can read.** Anything you do not have access to is left out. The dialog's
+  review step lists it before you start, and the report says so. See
+  [What your permissions leave out](#what-your-permissions-leave-out).
 - **Each huma is copied the way [Duplicating a huma](/docs/humi/duplicating)
   copies it**, with or without its memory as you choose.
 - **A huma follows its office.** If you choose which offices come, a huma on an office you leave out
   stays behind too. A huma that is not on an office always comes, when you have `huma:inspect` on it.
   Its secret values come only when you have `vault:reveal` on its vault.
+
+## What your permissions leave out
+
+`workspace:manage` lets you start a copy. Each part then needs the permission to read it on the
+original:
+
+| Part | Permission |
+| --- | --- |
+| An office, with the huma on it | `office:manage` on the office, and `huma:inspect` on the huma |
+| The office's own secret values | `secrets:read` on the office |
+| A huma that is not on an office | `huma:inspect` on the huma |
+| The secret values in a huma's vault, on an office or not | `vault:reveal` on its vault |
+| A database, with its tables, files and data sources | `datasource:read` on the database |
+| The workspace's own data sources | `datasource:read` on the workspace |
+| Tags, custom fields and contacts | `contact:read` on the workspace |
+| Pipelines and deals | `opportunity:read` on the workspace |
+| Email templates | `email:read` on the workspace |
+| Workflows | `workflow:read` on the workspace |
+| Data-triggered prompts | `datasource:read` on the workspace |
+| Channels | `groupchat:read` on the workspace, for the channels you are in. `groupchat:read:all` for the rest |
+| Budgets | `workspace:read` on the workspace |
+
+Without one, the copy is made without that part. The last step of the dialog, **What you can't
+copy**, names each part and the permission it needs. Over the API, it is `leftOut` in
+[Preview a workspace copy](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplicationPreview).
+
+When secret values are left out, the huma or office is still copied, and the report names the ones
+to set. [Workspace Admin](/docs/access-control/roles#who-holds-the-huma-actions) has all of these,
+so this mostly concerns custom roles.
 
 ## The knowledge base
 
@@ -129,7 +159,7 @@ carries on from where it got to, so nothing is copied twice.
 
 If you would rather start again, delete the copy with
 [Delete a workspace](/docs/api-reference/workspaces/workspaces/deleteWorkspace). That removes
-everything the copy made, its humi included.
+everything the copy made, its humi included, with their scheduled tasks and vaults.
 
 ## Reconnect what the copy needs
 

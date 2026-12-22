@@ -1049,6 +1049,9 @@ paths:
         copied, and the handler then needs `office:manage` on the workspace, the
         permission for creating an office.
 
+        When a huma is on the office, it also needs `huma:inspect` on that huma,
+        because the copy carries its soul and memory.
+
         **The answer comes before the copying is done.** The call returns `202`
         as soon as the new office exists, with its ID. Its setup, plugins,
         credentials and scheduled tasks are copied over the next minute or so.
@@ -1149,7 +1152,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: |
-            The caller lacks `office:manage` on the office, or on the workspace.
+            The caller lacks `office:manage` on the office or on the workspace, or
+            `huma:inspect` on the huma that is on the office.
           content:
             application/json:
               schema:

@@ -571,6 +571,9 @@ paths:
                       calendars: { type: integer }
                       browsers: { type: integer }
                       humaVoiceAgents: { type: integer, description: Humi whose voice agent was deleted. }
+                      humaCrons: { type: integer, description: Scheduled tasks of the workspace's humi. }
+                      humaVaults: { type: integer, description: "Vaults of the workspace's humi, with the secrets in them." }
+                      humaServiceAccounts: { type: integer, description: Service accounts of the workspace's humi. }
                       agents: { type: integer }
                       roleAssignments: { type: integer }
                       cloudProject: { type: boolean }
@@ -822,7 +825,8 @@ paths:
       description: |
         How much data the optional parts of
         [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
-        would copy: contacts, deals, table rows and files. Changes nothing.
+        would copy: contacts, deals, table rows and files. `leftOut` lists what
+        your permissions would leave out of the copy. Changes nothing.
 
         Each count is `null` when it could not be read. Row counts cover the
         first 200 tables; `tables` is the full number. A large workspace can
@@ -846,6 +850,33 @@ paths:
                       rows: { type: [integer, 'null'], description: Rows across every table., examples: [11378] }
                       tables: { type: [integer, 'null'], examples: [13] }
                       files: { type: [integer, 'null'], description: Files, not counting folders., examples: [32] }
+                      leftOut:
+                        type: [array, 'null']
+                        description: |
+                          What the copy would be made without, because the
+                          caller is missing a permission on the original. Empty
+                          when nothing is left out. `null` when it could not be
+                          worked out.
+                        items:
+                          type: object
+                          properties:
+                            part:
+                              type: string
+                              enum: [offices, humas, officeSecrets, humaSecrets, databases, webhooks, workflows, dataPrompts, channels, otherChannels, budgets, crmFields, pipelines, emailTemplates, contacts, deals]
+                              description: "`crmFields` is tags and custom fields. `webhooks` is the workspace's own sources; a database's come with it. `otherChannels` is the channels the caller is not in."
+                            needs:
+                              type: array
+                              items: { type: string }
+                              description: The missing actions.
+                              examples: [[vault:reveal]]
+                            items:
+                              type: array
+                              description: The things left out. Empty when it is the whole part, and for `otherChannels`.
+                              items:
+                                type: object
+                                properties:
+                                  id: { type: string }
+                                  name: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/ServerError' }
@@ -993,6 +1024,10 @@ paths:
                             status: { type: string, enum: [running, done, partial, failed, interrupted] }
                             stepsDone: { type: integer }
                             stepsTotal: { type: integer }
+                            warnings:
+                              type: array
+                              items: { type: string }
+                              description: What to look at on this copy, such as the secrets to set.
                       notCopied:
                         type: array
                         items:

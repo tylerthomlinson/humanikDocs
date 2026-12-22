@@ -121,7 +121,7 @@ target workspace.
 | Webhook, database | `datasource:read` | `datasource:manage` |
 | Pipeline | `opportunity:read` | `opportunity:manage` |
 | Email template | `email:read` | `emailTemplate:manage` |
-| Office | `office:manage` | `office:manage` |
+| Office | `office:manage`, and `huma:inspect` on the huma that is on it | `office:manage` |
 | Huma | `huma:inspect` | `huma:manage` |
 
 Anything you copy too needs the same two permissions for its own kind. Without them it is left out.
@@ -129,6 +129,10 @@ Anything you copy too needs the same two permissions for its own kind. Without t
 A huma needs `huma:inspect` rather than `huma:read`, because the copy carries its Soul and its
 memory, and whoever makes the copy can read them there. Something the original uses that you cannot
 read is left out, and its name is not shown to you.
+
+Secret values need more: `vault:reveal` on a huma's vault, and `secrets:read` on an office for its own.
+Without them the copy is made without the values and lists which ones to set. The step **What comes
+with it** says so before you copy, and over the API it is `limits` in the preview's plan.
 
 What each permission allows is on [Actions](/docs/access-control/actions).
 

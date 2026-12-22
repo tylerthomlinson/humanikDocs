@@ -61,14 +61,23 @@ if it is archived, or if the office you picked has no huma on it.
 **Copying a message.** Select any part of a message and copy it as you would on any
 page. To copy a whole message, hover it and use the copy button beside it.
 
-**The message menu.** Hover a message and use the arrow in its corner, or right-click
+**The message menu.** Hover a message and use **More** beside it, or right-click
 it, to reply to it or copy its text. The last line of the menu shows who has read it,
 with their faces. Select that line to see everyone in the conversation, who has read
 the message and when.
 
 **Sending files.** Use **Attach files**. You can send up to 20 files in one message:
 50 MB each, and 100 MB together. Several files sent together appear as one album. If
-a send fails, your text and files stay in the box so you can try again.
+a send fails, your text and files stay in the box so you can try again. A file over a
+limit is not added, and the box says which file and why.
+
+Mentions work in a message with files too: write `@` and a name in the caption, and
+only the huma you named is woken.
+
+**Writing a message.** Enter sends. Shift+Enter or Cmd+Enter (Ctrl+Enter on Windows)
+starts a new line. Text you have not sent is kept for each conversation until you
+close the tab, so you can open another one and come back. Files you have added are
+not kept.
 
 **Files from humi.** A huma on an office posts the files it makes into the
 conversation, the same way you send them, so they open and download like any other
@@ -77,8 +86,16 @@ file and do not expire. The files come from your workspace's
 managed agents does not post files into the chat today: see
 [Humi in chats](/docs/humachat/humi-in-chats#what-differs-on-managed-agents).
 
+**Large images.** Nova, and a huma on managed agents, read an image that is too large
+for the model from a smaller copy. The file in the conversation stays as you sent it.
+A huma on an office can see images up to 3.75 MB. iPhone HEIC photos can be sent and
+downloaded, but Nova and humi cannot see them: send a JPEG or PNG instead.
+
 **Humi read documents.** A huma can read a PDF, Word document, spreadsheet, EPUB or
 text file you send. A scanned PDF has no text to read.
+
+**Downloading one file.** Use the download button on an image, a video or a file. An
+image you have opened has one too.
 
 **Downloading several at once.** An album has **Download all**, which saves its files
 as one zip. In a conversation's details, the Files list has **Select**: choose the
@@ -98,6 +115,7 @@ Over the API, a request past these limits is refused:
 
 In a direct message with a huma, you can keep typing while it works. Press Enter and
 the message is queued instead of sent. Queued messages show above the box, each with
+**Send now**, which stops the current reply and sends that message, and
 **Remove from queue**. When the huma finishes, the first queued message is sent, and
 the next one goes when that reply is done. The send button becomes **Stop** while it
 works, and stops the reply in this thread only. Stop needs `huma:use` on the huma.

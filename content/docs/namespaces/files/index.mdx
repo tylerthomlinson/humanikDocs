@@ -193,8 +193,9 @@ None of these are reversible, and nothing is archived first.
   kept, and none survive deleting the file.
 - **No storage limit.** Nothing caps the number of buckets or files, or the total
   size.
-- **No reprocessing.** A file that failed to prepare for search is not retried.
-  Upload it again.
+- **No automatic retry.** A file that failed to prepare for search waits until
+  you retry it or remove it. The bucket's page has **Retry all** and **Remove all
+  failed**. See [Searching files](/docs/namespaces/files/searching-files).
 
 <Cards>
   <Card

@@ -222,6 +222,15 @@ components:
             `ready` means the file is stored, listable and downloadable. It does
             **not** mean the file is searchable: see
             [Search files](/docs/api-reference/buckets/search/searchObjects).
+        failureReason:
+          type: [string, 'null']
+          description: Why a `failed` file could not be prepared for search. Null otherwise.
+        canRetry:
+          type: boolean
+          description: |
+            Whether [Retry a failed file](/docs/api-reference/buckets/files/retryObject)
+            can help. False when the file is an image type that
+            cannot be read (HEIC, AVIF, TIFF, BMP), or has not failed.
         shortDescription:
           type: [string, 'null']
           description: Written when the file was prepared for search. Null when it was not.
@@ -1164,6 +1173,57 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/buckets/{bucketId}/objects/{objectId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/BucketId'
+      - $ref: '#/components/parameters/ObjectId'
+
+    post:
+      tags: [Files]
+      summary: Retry a failed file
+      operationId: retryObject
+      description: |
+        Prepares a file for search again after it `failed`. Requires
+        `datasource:write`.
+
+        The call answers when the work has ended, which can take a few minutes
+        for a long document. Read `asset.status`: a `200` with `failed` means it
+        was tried and failed again.
+
+        An image that is not JPEG, PNG, GIF or WebP has `canRetry: false` and is
+        refused with `422`. `error` says what to do. Large images are shrunk for
+        the model, so their size is never a reason to refuse them.
+      responses:
+        '200':
+          description: The file after the attempt.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  asset:
+                    $ref: '#/components/schemas/Asset'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The file is not `failed`, or another retry is already running.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The file is a type that cannot be read. `error` says what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/buckets/{bucketId}/objects/resolve:

@@ -1966,6 +1966,72 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /group-chats/{groupChatId}/messages/{messageId}/attachment/download:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+      - name: messageId
+        in: path
+        required: true
+        description: |
+          A message that carries a file: one with `attachment` set. From the `id`
+          of a message in
+          [List messages](/docs/api-reference/humachat/messages/listMessages). In
+          an album, each file is its own message, so pass the ID of the one you
+          want.
+        schema:
+          type: string
+          examples: [msg_9d2c]
+    get:
+      tags: [Messages]
+      summary: Download a file
+      operationId: downloadAttachment
+      description: |
+        The file on one message, sent back as a download. For several files in one
+        zip, use
+        [Download files as a zip](/docs/api-reference/humachat/messages/downloadAttachmentsZip).
+
+        **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
+        you must be in the conversation.
+
+        ```bash
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages/msg_9d2c/attachment/download?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -o photo.png
+        ```
+
+        The type is always `application/octet-stream`. The file's own type is
+        `attachment.mimeType` on the message, and its name is in
+        `Content-Disposition`.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: The file.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAMember'
+        '404':
+          description: The message is not in this conversation, or it has no file.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noMessage:
+                  value: { success: false, error: Message not found }
+                noFile:
+                  value: { success: false, error: This message has no file }
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /group-chats/{groupChatId}/attachments/zip:
     parameters:
       - $ref: '#/components/parameters/GroupChatId'

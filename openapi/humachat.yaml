@@ -57,8 +57,8 @@ components:
         `hsk_<40 hex>.hss_<64 hex>`. Every endpoint here also accepts a
         signed-in user's session and a connected agent's access token, sent the
         same way. A key takes part as an app: it can open a direct message with
-        a huma it holds `huma:use` on, and send and read in it. It is refused in
-        any conversation it is not in.
+        a huma it holds `huma:use` on, make a group chat with humi, and send and
+        read in them. It is refused in any conversation it is not in.
 
   parameters:
     WorkspaceId:
@@ -234,6 +234,36 @@ components:
           type: [string, 'null']
           description: Humi only. The machine its office uses for model work, or `null` when there is none.
       required: [id, displayName, memberType]
+
+    Member:
+      type: object
+      description: One member of a conversation.
+      properties:
+        id:
+          type: string
+          description: A user ID for a person, a huma ID for a huma, a service account ID for a connected agent or an app.
+        memberType:
+          $ref: '#/components/schemas/MemberType'
+        displayName:
+          type: string
+        humaId:
+          type: string
+          description: Humi only. The huma's ID.
+        agent:
+          $ref: '#/components/schemas/AgentRef'
+        app:
+          $ref: '#/components/schemas/AppRef'
+        role:
+          type: string
+          enum: [owner, member]
+          description: '`owner` for whoever made the group, `member` for everyone added.'
+        addedBy:
+          type: [string, 'null']
+          description: The ID of whoever added this member.
+        addedAt:
+          type: string
+          format: date-time
+      required: [id, memberType, displayName, role]
 
     Conversation:
       type: object
@@ -674,18 +704,23 @@ paths:
         Your own ID and repeated entries are skipped. A connected agent cannot
         be added when the group is made.
 
-        **A service account key gets the group only.** A key is not a person,
-        so it is not added as a member, and sending `members` with a key
-        returns `400`. The key is the group's maker and nobody is in the
-        group, so the members are added afterwards by a person with
-        `groupchat:manage`, such as a Workspace Admin, for example by asking
-        Nova.
+        **A service account key joins as an app.** Your program, using a
+        plain service account key, joins the group as its `owner` with
+        `memberType: "app"`, the same way it takes part in a direct message.
+        Its `members` may only be humi (`memberType: "ai"`), each one the key
+        holds `huma:use` on: an app talks to humi, never to people. A `human`
+        entry returns `400`. Later, the key renames the group, deletes it and
+        adds or removes humi, as the group's maker, with
+        [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember)
+        and the calls beside it. People who may use one of the group's humi
+        can read it, but not post in it. The
+        [TypeScript SDK](/docs/sdks/groups) runs group chats on these calls.
 
         Adding members sends no message and starts no huma's work. A huma in
         the group starts work when a message mentions it.
 
         The example is sent as a signed-in person, with their session token in
-        `$HOS_TOKEN`, because only a person can add members in the same call.
+        `$HOS_TOKEN`, because it adds a person, which a key cannot do.
 
         ```bash
         curl -X POST "$HOS_API/group-chats" \
@@ -729,9 +764,8 @@ paths:
                   type: array
                   maxItems: 100
                   description: |
-                    Optional. People and humi to add with you. Only when a
-                    signed-in person makes the group; a key that sends it gets
-                    `400`.
+                    Optional. People and humi to add with you. With a service
+                    account key, humi only.
                   items:
                     type: object
                     required: [memberId, memberType]
@@ -785,8 +819,8 @@ paths:
                       updatedAt: '2026-12-22T14:10:00.000Z'
         '400':
           description: |
-            A field is missing or invalid, a key sent `members`, or a member
-            was refused. When members are refused, `error` gives every reason
+            A field is missing or invalid, a key named a person in `members`,
+            or a member was refused. When members are refused, `error` gives every reason
             in one line and `refusedMembers` lists them one by one. Nothing is
             made.
           content:
@@ -813,6 +847,8 @@ paths:
                   value: { success: false, error: A new group chat can have at most 100 members at the start }
                 badType:
                   value: { success: false, error: 'memberType must be "human" or "ai" when creating a group chat. Add a connected agent after the chat is made.' }
+                keyNamedAPerson:
+                  value: { success: false, error: 'An app can only add humi to a group chat (memberType "ai").' }
                 refused:
                   value:
                     success: false
@@ -1503,6 +1539,354 @@ paths:
                   value: { success: false, error: Group chat not found }
         '500':
           $ref: '#/components/responses/ServerError'
+    patch:
+      tags: [Conversations]
+      summary: Rename a group chat
+      operationId: updateGroupChat
+      description: |
+        Changes a group chat's name or description. Members see the new name
+        the next time they read the conversation. Nothing is posted in it.
+
+        **Permission:** `groupchat:manage` @ `workspace/{id}/groupchat/{id}`,
+        or `groupchat:create` on a group you made, and you must be in the
+        conversation. A service account key that made the group counts as its
+        maker. [Who can make and change a group](/docs/humachat/direct-messages-and-groups#who-can-make-and-change-a-group)
+        explains the two actions.
+
+        ```bash
+        curl -X PATCH "$HOS_API/group-chats/gc_5d1e8b" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "workspaceId": "ws_a1b2c3", "name": "Spring launch" }'
+        ```
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workspaceId:
+                  type: string
+                  description: |
+                    The workspace the conversation belongs to. Required unless
+                    your credential carries a workspace scope.
+                  examples: [ws_a1b2c3]
+                name:
+                  type: string
+                  description: The new name.
+                  examples: [Spring launch]
+                description:
+                  type: string
+                  description: The new description. An empty string clears it.
+      responses:
+        '200':
+          description: The conversation, as it is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  groupChat:
+                    $ref: '#/components/schemas/Conversation'
+        '400':
+          description: |
+            `workspaceId` is missing, there is nothing to change (neither
+            `name` nor `description` was sent), or no conversation has this ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                nothingToChange:
+                  value: { success: false, error: No fields to update }
+                notFound:
+                  value: { success: false, error: Group chat not found }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      tags: [Conversations]
+      summary: Delete a group chat
+      operationId: deleteGroupChat
+      description: |
+        Deletes a group chat for everyone: its messages, its chats, its files
+        and its members. It cannot be undone.
+
+        **Permission:** `groupchat:manage` @ `workspace/{id}/groupchat/{id}`,
+        or `groupchat:create` on a group you made, and you must be in the
+        conversation. A service account key that made the group counts as its
+        maker.
+
+        A direct message cannot be deleted: its ID comes from its two members,
+        so it would be made again the next time one of them opens it. Empty it
+        instead.
+
+        ```bash
+        curl -X DELETE "$HOS_API/group-chats/gc_5d1e8b?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No conversation with this ID in this workspace.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value: { success: false, error: Group chat not found }
+        '409':
+          description: The conversation is a direct message, which cannot be deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /group-chats/{groupChatId}/members:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+    get:
+      tags: [Conversations]
+      summary: List group chat members
+      operationId: listGroupChatMembers
+      description: |
+        Everyone in a conversation: people, humi, connected agents and apps,
+        in the order they joined.
+
+        **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
+        you must be in the conversation.
+
+        ```bash
+        curl "$HOS_API/group-chats/gc_5d1e8b/members?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: The members, first to join first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  members:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Member'
+              examples:
+                appGroup:
+                  value:
+                    success: true
+                    members:
+                      - id: sa_4k2m9x
+                        memberType: app
+                        displayName: Support widget
+                        app: { serviceAccountId: sa_4k2m9x, name: Support widget }
+                        role: owner
+                        addedBy: sa_4k2m9x
+                        addedAt: '2026-12-23T15:02:00.000Z'
+                      - id: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                        memberType: ai
+                        displayName: Sales
+                        humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                        role: member
+                        addedBy: sa_4k2m9x
+                        addedAt: '2026-12-23T15:02:00.000Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAMember'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Conversations]
+      summary: Add a group chat member
+      operationId: addGroupChatMember
+      description: |
+        Adds one person, huma or connected agent to a group chat. Adding a
+        member posts nothing and starts no work: a huma in the group starts
+        work when a message mentions it.
+
+        **Permission:** `groupchat:manage` @ `workspace/{id}/groupchat/{id}`,
+        or `groupchat:create` on a group you made, and you must be in the
+        conversation. A service account key that made the group counts as its
+        maker.
+
+        **With a service account key, humi only.** The key adds a huma
+        (`memberType: "ai"`) that it holds `huma:use` on. A person or an agent
+        returns `400`, and a huma the key may not use returns `403`.
+
+        | `memberType` | `memberId` is |
+        | --- | --- |
+        | `ai` | A huma ID, the `id` of an entry in `employees` from [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts) |
+        | `human` | A user ID, the `id` of an entry in `people` from the same list |
+        | `agent` | A connected agent's ID, as the Agents page shows it |
+
+        A huma can be in a group once, and an archived huma cannot be added.
+        A direct message cannot take a third member: make a group instead.
+
+        ```bash
+        curl -X POST "$HOS_API/group-chats/gc_5d1e8b/members" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "workspaceId": "ws_a1b2c3", "memberId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90", "memberType": "ai" }'
+        ```
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [memberId, memberType]
+              properties:
+                workspaceId:
+                  type: string
+                  description: |
+                    The workspace the conversation belongs to. Required unless
+                    your credential carries a workspace scope.
+                  examples: [ws_a1b2c3]
+                memberId:
+                  type: string
+                  description: Who to add. See the table above.
+                memberType:
+                  type: string
+                  enum: [human, ai, agent]
+                role:
+                  type: string
+                  enum: [owner, member]
+                  description: Default `member`.
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  member:
+                    $ref: '#/components/schemas/Member'
+        '400':
+          description: |
+            A field is missing, the type is not allowed for this caller, the
+            member is already in the group or is archived, or the conversation
+            is a direct message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                already:
+                  value: { success: false, error: Already a member of this group chat }
+                archived:
+                  value: { success: false, error: This huma is archived. }
+                keyAddedAPerson:
+                  value: { success: false, error: 'An app can only add humi to a group chat (memberType "ai").' }
+                directMessage:
+                  value: { success: false, error: Cannot add members to a private message }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            You may not change this group, or a service account key may not
+            use that huma (`huma:use`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                hasNoHumaUse:
+                  value: { success: false, error: This key may not use that huma (huma:use). }
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /group-chats/{groupChatId}/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+      - name: memberId
+        in: path
+        required: true
+        description: |
+          The member's `id` from
+          [List group chat members](/docs/api-reference/humachat/conversations/listGroupChatMembers).
+        schema:
+          type: string
+    delete:
+      tags: [Conversations]
+      summary: Remove a group chat member
+      operationId: removeGroupChatMember
+      description: |
+        Takes one member out of a group chat. Their messages stay. A huma that
+        is removed is not stopped if it is working in the group: stop it first
+        with [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
+        if you need to.
+
+        **Permission:** `groupchat:manage` @ `workspace/{id}/groupchat/{id}`,
+        or `groupchat:create` on a group you made, and you must be in the
+        conversation. A service account key that made the group counts as its
+        maker.
+
+        ```bash
+        curl -X DELETE "$HOS_API/group-chats/gc_5d1e8b/members/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Not a member of this group, or the conversation is a direct message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notAMember:
+                  value: { success: false, error: Member not found in this group chat }
+                directMessage:
+                  value: { success: false, error: Cannot remove members from a private message }
+        '500':
+          $ref: '#/components/responses/ServerError'
 
   /group-chats/{groupChatId}/messages:
     parameters:
@@ -1546,6 +1930,11 @@ paths:
         | --- | --- |
         | Direct message with a huma | Every message you send. No mention is needed |
         | Channel | A mention of that huma in `mentions`, a mention with `type: "all"`, or a reply to one of that huma's messages (`replyToMessageId`) |
+        | Channel, a person's message that names no one | Every huma in it, the same as `type: "all"`. Each huma is told the message was for the whole channel and answers only if it is the one to answer |
+
+        Only a signed-in person's message goes to everyone this way. An app's
+        or a connected agent's message that mentions no one and replies to no
+        huma wakes no huma: send a mention.
 
         A connected agent's mention or reply in a channel wakes only humi it
         holds `huma:use` on, and its `type: "all"` mention wakes no one. The
@@ -1648,8 +2037,9 @@ paths:
                 mentions:
                   type: array
                   description: |
-                    The members this message is addressed to. In a channel, this
-                    is the only way to start a huma's work. Not checked
+                    The members this message is addressed to. In a channel, an
+                    app or a connected agent starts a huma's work only with a
+                    mention or a reply. Not checked
                     against the member list, so a mention of someone who is not
                     in the conversation is stored and reaches nobody.
                   items:

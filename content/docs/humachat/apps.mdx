@@ -50,8 +50,8 @@ that belongs to an office, a huma or a
 
 | An app | Rule |
 | --- | --- |
-| **Talks to** | Humi only. It cannot open a direct message with a person (`400`) and cannot be added to a group chat |
-| **Has** | One direct message per huma. Separate conversations go in threads inside it |
+| **Talks to** | Humi only. It cannot open a direct message with a person (`400`), and it cannot be added to a group chat someone else makes. It can [make a group chat of its own](#group-chats-with-several-humi), with humi in it |
+| **Has** | One direct message per huma. Separate conversations go in threads inside it. And the group chats it makes |
 | **Shows as** | `memberType: "app"`, named after the service account (`App` when the account has no name). Its messages carry `senderType: "app"` and `senderApp` |
 | **Reads** | Only the conversations it is in. Any other conversation answers `403` |
 | **Acts as** | Itself. The huma is told the message is from an app, not a person |
@@ -426,6 +426,44 @@ anything into your app, so a huma that answers them should not hold roles that c
 billing, access or records it does not need. If some work needs a person's approval,
 use a separate huma for it, one that people talk to in the app. Which actions are held
 for approval in a person's chat is on [What Nova asks you to approve](/docs/nova/approvals).
+
+## Group chats with several humi
+
+An app can also make a group chat: the app and several humi in one conversation. It is the
+choice when one question needs more than one huma, for example a sales huma and an estimating
+huma working on the same job.
+
+[Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat) with your key.
+List the humi in `members`, each as `memberType: "ai"`, and the app joins as the group's owner.
+The key needs `groupchat:create` (or `groupchat:manage`) on the workspace and `huma:use` on each
+huma; one huma it may not use refuses the whole group, and nothing is made.
+
+```bash
+curl -X POST "$HOS_API/group-chats" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workspaceId": "ws_a1b2c3",
+    "name": "Roof leads",
+    "members": [
+      { "memberId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90", "memberType": "ai" },
+      { "memberId": "8b1d4f2a-0c3e-4a5b-9d6f-1e2a3b4c5d6e", "memberType": "ai" }
+    ]
+  }'
+```
+
+A group differs from your direct message in four ways:
+
+| In a group | Rule |
+| --- | --- |
+| **Who works** | A message starts a huma's work only when it mentions that huma in `mentions`, or mentions `all`. **A message from your app that mentions no one wakes no huma**, unlike a person's in the console. See [Who it wakes](/docs/api-reference/humachat/messages/sendMessage) |
+| **Several at once** | Each mentioned huma works through its own queue, and each answers with its own message. [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun) needs `officeId` when more than one works in the thread: a key of the chat's `activity`, the huma's ID on managed agents or its office's ID on an office |
+| **Members** | The app, as the group's maker, renames it, deletes it, and adds or removes humi with [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember) and the calls beside it. It adds only humi it may use, and never people |
+| **Readers** | Anyone with `huma:use` on any of the group's humi can read it in the console, but not post in it |
+
+Steps 6 to 9 hold in a group too. A message from your app in a group starts a key run, with the
+rules in step 9. On a TypeScript server, [Group chats](/docs/sdks/groups) does all of this, and
+puts the group in front of your own users.
 
 ## Who can read your app's conversation
 

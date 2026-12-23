@@ -20,6 +20,7 @@ What happens to a run when the machine cannot answer at all is on
 | **One model call** | 120 seconds | Tether Model |
 | **One turn on the machine** | On managed agents, the huma's **Run time limit**: 2 hours by default, from 30 seconds to 2 hours. For Nova, 2 hours. The machine's own limit wins if it is shorter | Tether Runtime |
 | **What is sent each turn** | The newest message only. The rest of the conversation is kept by Claude Code on the machine | Tether Runtime |
+| **Images and PDFs attached to your message** | 10 MB each, 25 MB together. A larger file is left out, and the agent is told which. OpenClaw, and an Ollama model, get the text of your message only: images and PDFs do not reach them today | Both |
 | **One file moved to or from the machine** | 50 MB | Tether Runtime |
 | **A dropped connection** | Ends the turn. It is not resumed | Both |
 
@@ -97,7 +98,7 @@ is watching on managed agents fall back instead; see
 | `no tools granted` (code `bad_request`) | Your ceiling allows none of the tools the job asked for, or every rule in it is malformed | Fix `allowed_tools` in the config, then `humanikd verify` |
 | `refusing to run: <folder>/.mcp.json exists` | A file named `.mcp.json` is in the job's working folder. An agent could use it to add MCP servers to later jobs | Remove it, or move those servers into the machine's own Claude Code setup |
 | `bad_request` about the permission mode, the ceiling, or `mcp.scope` | A setting in `config.yaml` is not valid. For example `[*, Read]`, which reads as a limit but allows everything | Fix the setting, then `humanikd verify` |
-| `bad_request` about attachments | Images on the message are over the size limit | Send smaller images |
+| The answer says a file could not be opened because of its size | The file is over what the machine takes with a message: 10 MB each, 25 MB together. It is left out, and the rest of the message still goes | Send a smaller file |
 | `device_offline`, the device disconnected while it was running this job | The machine's connection dropped during the turn | Check the machine's network. Ask again |
 | A timeout | The turn ran past its time limit | Raise the huma's **Run time limit**, or split the work |
 | Claude Code's own error text (code `backend_error`) | The agent run ended with an error | Read the text. It comes from Claude Code |

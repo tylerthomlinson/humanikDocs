@@ -963,7 +963,7 @@ paths:
         unless you mean to erase it.
 
         **What is deleted:** the contact, its notes and activity, and its
-        conversation thread with every message in it.
+        conversation thread with every message and file in it.
 
         **What is kept:** the record that a number opted out. If the person
         had texted STOP, deleting their contact does not erase that.

@@ -21,7 +21,7 @@ apart. How a tool call crosses between the two is on
 | **Its config** (`config.yaml`) | The run mode and the ceiling | You |
 | **The agent program's own account** | Claude Code's sign-in, plan and connectors. For OpenClaw, its own model key file | You |
 | **The conversation, on Tether Runtime** | Claude Code keeps each chat's session on the machine, in a folder tied to the workspace | Claude Code, on the machine |
-| **Everything the agent reads in a turn** | The newest message, its images, the huma's skills, and the result of every Humanik tool it calls | The agent, during the turn |
+| **Everything the agent reads in a turn** | The newest message, its images and PDFs, the huma's skills, and the result of every Humanik tool it calls | The agent, during the turn |
 | **A signed file address, for one file move** | A short-lived address to upload or download one file directly | Expires after use |
 
 **Tool results are data on your machine.** When the agent on your machine calls

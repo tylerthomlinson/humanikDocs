@@ -1861,7 +1861,8 @@ paths:
       operationId: deleteHuma
       description: |
         Deletes the huma and everything under it: its documents, memory,
-        settings, skills, plugins, change notices and **its chats**. Its own
+        settings, skills, plugins, change notices and **its chats** with
+        their files. HumaChat conversations people had with it stay. Its own
         service account is deleted too. This cannot be undone. To keep a huma
         but stop it, use [Archive a huma](/docs/api-reference/humi/humi/archiveHuma).
 

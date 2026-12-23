@@ -152,18 +152,24 @@ from this line.
 
 ## The meter in the console
 
-The console shows how full a Nova chat is, from the last run:
+The console shows how full a chat is, from the last run:
 
 | Where | What it shows |
 | --- | --- |
 | **Nova's overview** | A ring with the percent used, the tokens used and the compaction point |
 | **Next to the model picker in Nova's full chat** | A small ring and the percent. Hover it for the tokens, a bar with the compaction point, and when the chat was last compacted |
+| **The message box in HumaChat** | One small ring for each huma that has answered in the open chat. In a group, each ring is named. Hover it for the same details |
 
 The meter is grey below 60%, amber from 60%, and red from the compaction point. It shows "Compacting"
 while a compaction runs, and a dash before the chat's first run or right after a compaction, until
-the next run measures the smaller chat. It follows the model picker: pick another model and it shows
-that model's limit. The same numbers come from
+the next run measures the smaller chat. For a model that is not on the platform model list, it shows
+the tokens used instead of a percent, because the model's limit is not known. In Nova it follows the
+model picker: pick another model and it shows that model's limit. The same numbers come from
 [Get how full a chat is](/docs/api-reference/nova/running-nova/getNovaChatContext).
+
+When the last reply ran on your machine, the hover card names all three parts, for example
+"qwen/qwen3.8-27b · Tether Runtime · Claude Code 2.1.330": the model the agent really called, the
+way it ran, and the agent with its version.
 
 ## Where this applies
 
@@ -171,8 +177,35 @@ that model's limit. The same numbers come from
 | --- | --- |
 | **Nova**, and **a huma on managed agents** | Everything on this page |
 | **A huma thinking with Tether Model** (a model on your machine) | The whole conversation is sent with every call, and it is compacted after a run, by the same model on your machine. Most local models are not in the model catalog, so the older rule above applies. There is no check before a call or between tool rounds |
-| **A huma thinking with Tether Runtime** | Not compacted by Humanik. Only the newest message is sent, and the agent on your machine keeps and compacts its own session. See [Only the newest message is sent](/docs/devices/limits#only-the-newest-message-is-sent) |
+| **Nova or a huma thinking with Tether Runtime** | Humanik writes no checkpoint. Only the newest message is sent, and Claude Code on your machine keeps and compacts its own session. Humanik measures the chat from what Claude Code reports, gives Claude Code the model's real limit, and asks it to compact when the chat passes the compaction point. See [Claude Code on your machine](#claude-code-on-your-machine) |
 | **A huma in an office** | The office's agent, OpenClaw, compacts its own session, using the **Compaction** setting on the Config page |
+
+## Claude Code on your machine
+
+Claude Code knows the limits of Claude models. For any other model, for example a model on
+OpenRouter or Chutes reached through
+[a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers), it does not ask
+the provider. It guesses, and recent versions guess 1M tokens. A model with a 262K limit then fills
+up before Claude Code compacts it, and the next call fails because the prompt is too long.
+
+Humanik closes that gap in three steps:
+
+1. **It measures.** After each reply, Humanik reads how large the last request was and which model
+   answered, from what Claude Code reports. This is what the meter shows.
+2. **It tells Claude Code the real limit.** Humanik looks the model up on the platform model list
+   and starts Claude Code with that model's limit (`CLAUDE_CODE_MAX_CONTEXT_TOKENS`) and its
+   largest answer (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`, at most 32,000). Claude Code then compacts in
+   time by itself. A value you set yourself in the setup's environment is kept.
+3. **It asks for a compaction when one is due.** When the chat passes the compaction point,
+   Humanik asks your machine to run Claude Code's own `/compact` on the chat's session. Your next
+   message waits for it, as for any compaction.
+
+| Needs | For |
+| --- | --- |
+| humanikd 0.1.53 or later | steps 2 and 3. Older versions still get the meter |
+| Claude Code 2.1.324 or later | step 2. Older versions get step 3 only, and the meter's card asks you to update |
+
+Claude models are left to Claude Code, which knows their limits, including the 1M option.
 
 ## What is not guaranteed
 
@@ -182,7 +215,14 @@ that model's limit. The same numbers come from
   take the next call past it.
 - **Compaction cannot shrink the instructions and the tools.** When they and the newest messages
   alone come near the input limit, compaction cannot help. Start a new chat.
-- **A huma's chat has no meter yet.** The meter is in Nova's views only.
+- **The first reply of a new Claude Code chat runs on Claude Code's own guess.** Humanik learns which
+  model answers from that first reply, and gives the limit from the second one on.
+- **A provider can cap a model lower than its own limit.** Humanik uses the limit the model list
+  gives. If your provider stops earlier, the compaction in step 3 is the backup, or set
+  `CLAUDE_CODE_MAX_CONTEXT_TOKENS` yourself in the setup's environment.
+- **Running `/compact` with nobody at the keyboard is not a documented Claude Code feature.** If a
+  Claude Code update changes it, the compaction is reported as failed and Claude Code's own
+  compaction still applies.
 
 ## Next steps
 

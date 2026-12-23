@@ -80,8 +80,10 @@ machine. If the huma seems to have missed something said earlier, repeat it in a
 new message.
 
 Tether Model is not affected. It sends the whole conversation with every call, and Humanik
-compacts it when it grows large. Humanik does not compact a Tether Runtime session: Claude Code
-compacts its own. See [Context and compaction](/docs/managed-agents/context-and-compaction#where-this-applies).
+compacts it when it grows large. Humanik writes no checkpoint for a Tether Runtime session: Claude
+Code compacts its own. Humanik measures it, gives Claude Code the model's real limit, and asks for a
+compaction when one is due. See
+[Claude Code on your machine](/docs/managed-agents/context-and-compaction#claude-code-on-your-machine).
 
 ## Errors and fixes
 

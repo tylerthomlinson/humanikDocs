@@ -2633,6 +2633,101 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /group-chats/{groupChatId}/threads/{threadId}/context:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+      - $ref: '#/components/parameters/ThreadId'
+    get:
+      tags: [Chats]
+      summary: Get how full each huma's chat is
+      operationId: getThreadContext
+      description: |
+        How much of its model's input limit each huma used on its last reply
+        in this chat, and where it will be compacted. The meter in the HumaChat
+        message box reads this. One entry for each huma that has answered in
+        the chat; none before the first answer.
+
+        Each entry has the same fields as
+        [Get how full a chat is](/docs/api-reference/nova/running-nova/getNovaChatContext),
+        for the model the huma's last reply used, plus `humaId`. How
+        compaction works is on
+        [Context and compaction](/docs/managed-agents/context-and-compaction).
+
+        **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
+        you must be in the conversation.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: One entry per huma.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  humas:
+                    type: array
+                    items:
+                      type: object
+                      required: [humaId, usedTokens, budget, status, waiting]
+                      properties:
+                        humaId: { type: string }
+                        chatId: { type: string, description: "The huma's own session for this chat." }
+                        modelId: { type: string }
+                        resolvedSlug: { type: string }
+                        unknown: { type: boolean }
+                        usedTokens: { type: [integer, 'null'] }
+                        measuredAt: { type: string, format: date-time }
+                        budget:
+                          type: [object, 'null']
+                          properties:
+                            window: { type: integer }
+                            maxCompletion: { type: integer }
+                            inputLimit: { type: integer }
+                            trigger: { type: integer }
+                        usedShare: { type: [number, 'null'] }
+                        triggerShare: { type: [number, 'null'] }
+                        status: { type: string, enum: [idle, compacting, done, failed] }
+                        waiting: { type: boolean }
+                        lastCompactAt: { type: string, format: date-time }
+                        runtime:
+                          type: object
+                          properties:
+                            runtime: { type: string, const: tether }
+                            framework: { type: string }
+                            frameworkVersion: { type: string }
+                            model: { type: string }
+                        lastSelfCompactAt: { type: string, format: date-time }
+              example:
+                success: true
+                humas:
+                  - humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                    chatId: sess_8b2c
+                    modelId: anthropic/claude-sonnet-4.6
+                    resolvedSlug: anthropic/claude-sonnet-4.6
+                    usedTokens: 48210
+                    measuredAt: '2026-12-10T14:31:40.000Z'
+                    budget: { window: 1000000, maxCompletion: 4096, inputLimit: 995904, trigger: 746928 }
+                    usedShare: 0.048
+                    triggerShare: 0.75
+                    status: idle
+                    waiting: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAMember'
+        '404':
+          description: No such chat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /group-chats/{groupChatId}/threads/{threadId}:
     parameters:
       - $ref: '#/components/parameters/GroupChatId'

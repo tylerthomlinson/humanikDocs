@@ -34,10 +34,12 @@ info:
     and list its vault's secret names without a grant. It never gets
     `huma:use` or `huma:manage` that way.
 
-    A huma's voice and phone calls are under **Voice** and **Phone calls**:
-    picking its phone number also needs `phone:manage`, and placing a call
-    with it also needs `phone:call`, both on the workspace. Guides:
-    [Voice](/docs/humi/voice) and [A huma's phone calls](/docs/phone/huma-calls).
+    A huma's voice and phone calls are under **Voice** and **Phone calls**,
+    and the number it answers texts on is under **Texting**. Picking either
+    number also needs `phone:manage`, and placing a call with it also needs
+    `phone:call`, both on the workspace. Guides:
+    [Voice](/docs/humi/voice), [Give a huma a phone number](/docs/phone/huma-number)
+    and [A huma's phone calls](/docs/phone/huma-calls).
     **Tool sessions** give an agent that runs its own loop the huma's tools
     over MCP: [Tool sessions](/docs/managed-agents/tool-sessions).
 
@@ -70,11 +72,13 @@ tags:
   - name: Change notices
     description: Changes to a huma that take effect at its next run, and applying them.
   - name: Allocations
-    description: Things in the workspace given to a huma, such as phone numbers or databases.
+    description: Things in the workspace given to a huma, such as databases, calendars and the numbers it answers calls and texts on.
   - name: Workplaces
     description: Every place a huma can run in a workspace, and the models and machines it can think with.
   - name: Voice
-    description: A huma's voice, its phone number, the tools a caller can reach, and the speaking models it can use.
+    description: A huma's voice, the number it answers calls on, the tools a caller can reach, and the speaking models it can use.
+  - name: Texting
+    description: The number a huma answers texts on.
   - name: Phone calls
     description: Have a huma phone someone, follow the call, and hang up.
   - name: Tool sessions
@@ -204,7 +208,7 @@ components:
             | 400 | `invalid_input`, `invalid_model` |
             | 403 | `forbidden`, `not_assigned_to_workspace` |
             | 404 | `huma_not_found`, `not_found`, `office_not_found`, `session_not_found` |
-            | 409 | `huma_archived`, `huma_not_archived`, `office_has_huma`, `huma_has_runs_on`, `huma_not_placed`, `huma_needs_unassign`, `runs_on_changed`, `needs_office_until_cutover`, `no_vault_yet`, `tenant_secret_managed_elsewhere`, `office_has_no_huma`, `huma_has_no_identity`, `run_in_progress`, `definition_too_large`, `huma_not_managed`, `voice_needs_number`, `number_not_in_workspace`, `number_voice_taken` |
+            | 409 | `huma_archived`, `huma_not_archived`, `office_has_huma`, `huma_has_runs_on`, `huma_not_placed`, `huma_needs_unassign`, `runs_on_changed`, `needs_office_until_cutover`, `no_vault_yet`, `tenant_secret_managed_elsewhere`, `office_has_no_huma`, `huma_has_no_identity`, `run_in_progress`, `definition_too_large`, `huma_not_managed`, `voice_needs_number`, `number_not_in_workspace`, `number_voice_taken`, `number_texting_taken`, `number_assigned_to_nova` |
             | 422 | `call_destination_refused` |
             | 429 | `huma_busy`, `call_limit_reached` |
             | 500 | `internal_error`, `office_copy_failed` |
@@ -893,9 +897,20 @@ components:
           enum: [direct]
           description: |
             `direct`: given to the huma itself rather than copied from an office.
-            Today only the phone number picked on the huma's Voice page, which
-            also carries `settings.e164` and `settings.voice: true`. Missing
-            means copied from the office the huma runs on, or ran on.
+            Today only phone numbers: the one it answers calls on (picked on its
+            Voice page, `settings.voice: true`) and the one it answers texts on
+            (`settings.sms: true`). Each also carries `settings.e164` and `use`.
+            Missing means copied from the office the huma runs on, or ran on.
+        use:
+          type: string
+          enum: [calling, texting]
+          description: |
+            Phone numbers the huma holds itself: what it holds the number for.
+            The same number appears twice when the huma answers both its calls
+            and its texts, once per `use`, so key items by `id` and `use`
+            together. Missing on a `source: direct` number picked before `use`
+            existed: that is a calling number. Missing on a number copied from
+            an office: the office holds it, not the huma.
         allocatedAt: { type: string, format: date-time }
         allocatedBy: { type: string }
 
@@ -1328,7 +1343,51 @@ components:
           description: The office whose huma it reaches when no huma holds it for calls.
         routeTo:
           type: [string, 'null']
-          description: Where texts to the number go. Texting does not change when a huma picks the number.
+          description: |
+            `nova` when the number is assigned to Nova, which answers its texts
+            instead of a huma. Nova cannot answer phone calls yet, so a Nova
+            number can still be picked for calling. Otherwise `office` or `null`.
+        textHumaId:
+          type: [string, 'null']
+          description: |
+            The huma that answers texts on it, or `null`. It can be a different
+            huma from the one that answers calls. See
+            [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber).
+
+    HumaTexting:
+      type: object
+      properties:
+        e164:
+          type: [string, 'null']
+          description: The number the huma answers texts on, or `null` when it has none.
+          examples: ['+16135550142']
+      required: [e164]
+
+    HumaTextingNumberChoice:
+      type: object
+      description: One of the workspace's numbers that can carry texts, and who answers it.
+      properties:
+        e164: { type: string, examples: ['+16135550142'] }
+        sid: { type: string, description: "The number's id." }
+        label: { type: [string, 'null'], description: "The number's name in the workspace." }
+        textHumaId:
+          type: [string, 'null']
+          description: The huma that answers texts on it, or `null`.
+        heldByThisHuma:
+          type: boolean
+          description: '`true` when the huma in the path answers texts on it.'
+        voiceHumaId:
+          type: [string, 'null']
+          description: The huma that answers calls on it, or `null`. It can be a different huma.
+        officeId:
+          type: [string, 'null']
+          description: The office that holds the number. It gets the texts only while no huma answers them.
+        assignedToNova:
+          type: boolean
+          description: |
+            `true` when the number is assigned to Nova, which answers its texts.
+            Such a number is listed but cannot be picked for texting: the pick
+            answers `409` `number_assigned_to_nova`.
 
     PhoneToolChoice:
       type: object
@@ -2051,12 +2110,13 @@ paths:
         Sets the huma's `status` to `archived`. Everything it has is kept,
         its vault included, and it keeps its place.
 
-        **Its phone number is taken from it.** The number it answered calls
-        on is no longer its own, its phone calls are switched off, and its
-        voice agent at the voice provider, ElevenLabs, is deleted. The number
-        stays in the workspace. Restoring the huma does not give the number
-        back: pick it again with
-        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
+        **Its phone numbers are taken from it.** The numbers it answered calls
+        and texts on are no longer its own, its phone calls are switched off,
+        and its voice agent at the voice provider, ElevenLabs, is deleted. The
+        numbers stay in the workspace. Restoring the huma does not give them
+        back: pick them again with
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
+        and [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber).
 
         An archived huma does not run: a run answers `409` `huma_archived`, and
         an office that holds it does not start. It cannot be placed on another
@@ -2108,7 +2168,7 @@ paths:
         | --- | --- |
         | Its place | Kept as it was. An office it runs on is not started: start it yourself |
         | Its scheduled runs | The ones the archive switched off are switched on again. A one-time run whose time passed while it was off is not switched on (`crons.expired`). A huma with no place keeps them off until it is placed (`crons.waitingForPlace`) |
-        | Its phone number | Not given back. Pick it again with [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) |
+        | Its phone numbers | Not given back. Pick them again with [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) and [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber) |
 
         Find the archived humi with
         [List archived humi](/docs/api-reference/humi/humi/listArchivedHumas).
@@ -4470,7 +4530,7 @@ paths:
 
         | Kind | What it holds |
         | --- | --- |
-        | `channels` | Chat channels and phone numbers that reach the huma. The number it answers calls on is here with `source: direct` and `settings.voice: true`; see [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) |
+        | `channels` | Chat channels and phone numbers that reach the huma. The number it answers calls on has `source: direct` and `use: calling`; the number it answers texts on has `source: direct` and `use: texting`. One number can be here twice, once per `use`. See [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) and [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber) |
         | `voice` | An older copy of its office's phone voice. A huma's own voice is [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice) |
         | `apps` | Connected app accounts |
         | `websites` | Websites |
@@ -4513,7 +4573,16 @@ paths:
                       label: '+16135550142'
                       settings: { e164: '+16135550142', voice: true }
                       source: direct
+                      use: calling
                       allocatedAt: '2026-12-20T15:00:00.000Z'
+                      allocatedBy: uid_k29fj3
+                    - id: PN0123456789abcdef0123456789abcdef
+                      type: phoneNumber
+                      label: '+16135550142'
+                      settings: { e164: '+16135550142', sms: true }
+                      source: direct
+                      use: texting
+                      allocatedAt: '2026-12-22T15:00:00.000Z'
                       allocatedBy: uid_k29fj3
                   voice: []
                   apps: []
@@ -4540,8 +4609,11 @@ paths:
       description: |
         Two kinds can be given here. The others (`channels`, `voice`,
         `apps`, `websites`) are given on the office's own pages in the console
-        and answer `400` here. A phone number for calls is given with
-        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
+        and answer `400` here. A phone number is given with
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
+        (calls) or
+        [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
+        (texts).
 
         | `kind` | `id` is | `label` | Where the huma must run |
         | --- | --- | --- | --- |
@@ -4875,8 +4947,15 @@ paths:
 
         The number is added to the huma's
         [allocations](/docs/api-reference/humi/allocations/listHumaAllocations)
-        under `channels`. Texts to the number do not change: they follow the
-        number's own routing, and several humi may text from one number.
+        under `channels`, with `use: calling`. Texts to the number do not
+        change: the huma that answers them is picked separately, with
+        [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber),
+        and it can be a different huma. A take-over moves calls only.
+
+        A number assigned to Nova can be picked: Nova answers its texts, but
+        Nova cannot answer phone calls yet, so its calls follow the number's
+        answer mode first (your people, if it rings them), then go to the huma
+        picked here, otherwise to voicemail.
 
         See [Give a huma a phone number](/docs/phone/huma-number).
 
@@ -4977,7 +5056,214 @@ paths:
               example:
                 success: true
                 numbers:
-                  - { e164: '+16135550142', sid: PN0123456789abcdef0123456789abcdef, label: Front desk, voiceHumaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90, heldByThisHuma: true, officeId: null, routeTo: null }
+                  - { e164: '+16135550142', sid: PN0123456789abcdef0123456789abcdef, label: Front desk, voiceHumaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90, heldByThisHuma: true, officeId: null, routeTo: null, textHumaId: null }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/texting:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Texting]
+      summary: Get the huma's texting number
+      operationId: getHumaTexting
+      description: |
+        The number this huma answers texts on, or `null`. It is set with
+        [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber).
+        The number it answers calls on is separate: see
+        [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice).
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  texting: { $ref: '#/components/schemas/HumaTexting' }
+              example:
+                success: true
+                texting: { e164: '+16135550142' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/texting/phone-number:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    put:
+      tags: [Texting]
+      summary: Set the huma's texting number
+      operationId: setHumaTextingNumber
+      description: |
+        Picks the number the huma answers texts on, or clears it with `null`.
+        The number must already be one of the workspace's numbers and able to
+        carry texts: get the choices from
+        [List the workspace's texting numbers](/docs/api-reference/humi/texting/listHumaTextingNumbers).
+
+        **A huma picked for texting answers before the office.** An inbound
+        text to the number goes to this huma. The office that holds the number
+        stops getting its texts, keeps the number, and gets the texts back when
+        the huma lets the number go. The huma's replies in the conversation
+        leave from this number. Calls on the number do not change: they are
+        picked with
+        [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber),
+        and can go to a different huma. See
+        [Who answers a call or a text](/docs/phone/who-answers-in-order).
+
+        **One huma per number, and one number per huma.** A number another
+        huma answers texts on is refused with `409` `number_texting_taken` and
+        that huma's id in `holderHumaId`. Send `takeOver: true` to move it:
+        the other huma stops answering texts on it, and its calls are not
+        touched. Picking a new number lets go of the huma's old one in the same
+        step. Sending the number it already has keeps it.
+
+        **A number assigned to Nova cannot be picked.** Its texts go to Nova,
+        and a number's texting is held by Nova or by one huma, never both. The
+        pick is refused with `409` `number_assigned_to_nova`. Move the number
+        off Nova first: a tenant admin unassigns it in the console, or someone
+        with `office:manage` allocates it to an office, which takes it from
+        Nova. See [Nova numbers](/docs/phone/who-answers-in-order#nova-numbers).
+
+        **The body must have the `e164` key.** Send `null` to clear the number.
+        A body without `e164` is refused with `400` `invalid_input`, so a body
+        sent by mistake never clears a number.
+
+        The number's own messaging settings do not change. With messaging off,
+        or automatic replies off, texts are stored and the huma is not woken.
+        See [Text messaging](/docs/phone/texting).
+
+        The number is added to the huma's
+        [allocations](/docs/api-reference/humi/allocations/listHumaAllocations)
+        under `channels`, with `use: texting`. See
+        [Give a huma a phone number](/docs/phone/huma-number).
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/texting/numbers" \
+          -H "Authorization: Bearer $HOS_KEY"
+
+        curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/texting/phone-number" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "e164": "+16135550142" }'
+        ```
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`,
+        and `phone:manage` @ `workspace/{workspaceId}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [e164]
+              properties:
+                e164:
+                  type: [string, 'null']
+                  description: |
+                    The number, written as `+` and digits, or `null` to clear it.
+                    From [List the workspace's texting numbers](/docs/api-reference/humi/texting/listHumaTextingNumbers).
+                  examples: ['+16135550142']
+                takeOver:
+                  type: boolean
+                  description: Move the number's texts from the huma that answers them now.
+            examples:
+              pick: { summary: Pick a number, value: { e164: '+16135550142' } }
+              takeOver: { summary: Take it from another huma, value: { e164: '+16135550142', takeOver: true } }
+              clear: { summary: Clear it, value: { e164: null } }
+      responses:
+        '200':
+          description: Saved. The texting number as it is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  texting: { $ref: '#/components/schemas/HumaTexting' }
+              example:
+                success: true
+                texting: { e164: '+16135550142' }
+        '400':
+          description: |
+            `error: invalid_input`. `e164` is missing, is not a number like
+            `+15551234567`, or the number cannot carry texts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: invalid_input
+                message: 'Send e164: a phone number like +15551234567, or null to clear it.'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: |
+            `error: number_not_in_workspace` (allocate it to the workspace
+            first), `error: number_texting_taken` (another huma answers its
+            texts; the body adds `holderHumaId`), `error: number_assigned_to_nova`
+            (Nova answers its texts; move it off Nova first, see
+            [Nova numbers](/docs/phone/who-answers-in-order#nova-numbers)), or
+            `error: huma_archived`.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    properties:
+                      holderHumaId: { type: string, description: 'With `number_texting_taken`: the huma that answers its texts now.' }
+              example:
+                success: false
+                error: number_texting_taken
+                message: Another huma answers texts on this number. Take over to move it to this huma.
+                holderHumaId: 9b1d4e7a-2c3f-4a5b-8d6e-1f2a3b4c5d6e
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/humas/{humaId}/texting/numbers:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Texting]
+      summary: List the workspace's texting numbers
+      operationId: listHumaTextingNumbers
+      description: |
+        The workspace's numbers that can carry texts, with the huma that
+        answers texts on each, the huma that answers its calls, the office that
+        holds it, and whether it is assigned to Nova. These are the numbers
+        [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
+        accepts, except a number with `assignedToNova: true`: it is listed so
+        you can see it, and picking it is refused. A number the organization
+        owns but has not given to this workspace is not listed: see
+        [Give a huma a phone number](/docs/phone/huma-number). The same list
+        with every holder's name is
+        [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers).
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK. An empty array means the workspace has no number that can carry texts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  numbers: { type: array, items: { $ref: '#/components/schemas/HumaTextingNumberChoice' } }
+              example:
+                success: true
+                numbers:
+                  - { e164: '+16135550142', sid: PN0123456789abcdef0123456789abcdef, label: Front desk, textHumaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90, heldByThisHuma: true, voiceHumaId: 9b1d4e7a-2c3f-4a5b-8d6e-1f2a3b4c5d6e, officeId: null, assignedToNova: false }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/HumaNotFound' }

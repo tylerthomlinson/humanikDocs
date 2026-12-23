@@ -69,7 +69,7 @@ comes first.
 | **Speaking model** | Writes what the huma says out loud. Faster models answer sooner. A model being retired shows **Retiring** | `gpt-6-luna` | `llm.model` |
 | **Greeting** | What it says first, on a call and when a talk starts. At most 500 characters. Empty: it waits for the other person to speak | None | `firstMessage` |
 | **Talk in the app** | Lets people with `huma:use` talk with it out loud in the app | On | `web.enabled` |
-| **Phone number** | The number it answers calls on and calls from | None | Set with its own operation |
+| **Phone number** | The number it answers calls on and calls from. Texts on a number are a separate pick: see [Give a huma a phone number](/docs/phone/huma-number#texting-one-huma-answers-a-numbers-texts) | None | Set with its own operation |
 | **Answer calls** | Switches its phone calls on. Needs a number | Off | `phone.enabled` |
 | **Phone instructions** | Instructions for phone calls only, put first. At most 4,000 characters | None | `phone.instructions` |
 | **Phone tools** | The tools a caller can reach | None | `phone.allowedTools` |
@@ -158,9 +158,10 @@ tools. It acts as you, with the permissions in the next section, and tells you
 what will change before it saves. Nova checks a new voice with ElevenLabs and a
 speaking model against the models ElevenLabs offers now before saving. It turns
 phone tools on or off by name and leaves the rest of the list as it is, and it
-cannot turn on a tool that needs approval. Nova cannot pick or clear the phone
-number, so **Answer calls** cannot be switched on through Nova until a number
-is picked on this page. See
+cannot turn on a tool that needs approval. Nova can also pick or clear the
+number the huma answers calls on, from the workspace's numbers; it picks the
+number first, then switches **Answer calls** on when you ask. See
+[Giving a huma a phone number](/docs/nova/managing-humi#giving-a-huma-a-phone-number) and
 [Managing humi with Nova](/docs/nova/managing-humi#setting-up-a-humas-voice-phone-tools-and-skills).
 
 ## Who may see and change it
@@ -169,7 +170,7 @@ is picked on this page. See
 | --- | --- |
 | `huma:inspect` on the huma | See the Voice page and its settings |
 | `huma:manage` on the huma | Change any setting |
-| `huma:manage` on the huma and `phone:manage` on the workspace | Pick or clear its phone number |
+| `huma:manage` on the huma and `phone:manage` on the workspace | Pick or clear the number it answers calls on (the number it answers texts on, on its **Asset allocations**, needs the same) |
 | `huma:use` on the huma | Talk with it in the app |
 | `huma:use` on the huma and `phone:call` on the workspace | Have it call someone |
 
@@ -187,7 +188,9 @@ means is on [Actions](/docs/access-control/actions).
 | Moved to an office | Kept | Calls do not reach it while it runs on the office | Kept |
 | Moved back to managed agents | Kept | Calls reach it again if **Answer calls** is on | Kept |
 
-See [Archive, restore and delete](/docs/humi/archive-and-delete) and
+Its texting number follows the same rows for archive, restore, delete and workspace delete. See
+[Archive, restore and delete](/docs/humi/archive-and-delete),
+[Take a number back from a huma](/docs/phone/releasing-a-huma) and
 [Moving a huma](/docs/workplaces/moving-a-huma).
 
 ## What is not guaranteed

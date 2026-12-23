@@ -1,15 +1,22 @@
 {
   "title": "Phone",
   "pages": [
+    "---Start here---",
     "index",
+    "---Humi and numbers---",
     "huma-number",
+    "who-answers-in-order",
+    "releasing-a-huma",
     "huma-calls",
+    "---Calls---",
     "how-a-call-works",
     "answering",
     "voicemail",
-    "texting",
     "recording-and-transcripts",
     "staff-calling",
+    "---Texts---",
+    "texting",
+    "---Settings---",
     "config"
   ]
 }

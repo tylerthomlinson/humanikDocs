@@ -208,8 +208,8 @@ export function CallPath() {
 export function AllocationChain() {
   return (
     <Figure
-      label="How a number reaches an employee"
-      caption="Inbound follows a single pointer. Outbound fans out: any employee holding the number can call and text from it."
+      label="How a number reaches a huma"
+      caption="Calls and texts each go to one answerer at a time. The calling huma calls out from the number, the texting huma replies from it, and offices holding it can call and text out from it."
     >
       <div className="flex flex-col">
         <Node
@@ -225,35 +225,42 @@ export function AllocationChain() {
           title="The number belongs to one workspace"
           body="Not two. Moving it somewhere else means taking it back first."
         />
-        <Wire label="allocate to as many employees as you like" />
+        <Wire label="pick who answers its calls and who answers its texts" />
 
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="rounded-lg border-2 border-fd-foreground/40 bg-fd-card p-3">
-            <Actor ours>Employee</Actor>
+            <Actor ours>Huma picked for calling</Actor>
+            <p className="mt-1.5 text-sm font-medium text-fd-foreground">Answers its calls</p>
+            <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">
+              Picked on the huma&apos;s Voice page. It can also call out from the number.
+            </p>
+          </div>
+          <div className="rounded-lg border-2 border-fd-foreground/40 bg-fd-card p-3">
+            <Actor ours>Huma picked for texting, or Nova</Actor>
+            <p className="mt-1.5 text-sm font-medium text-fd-foreground">Answers its texts</p>
+            <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">
+              One huma, or Nova when the number is assigned to Nova. Never both.
+            </p>
+          </div>
+          <div className="rounded-lg border border-fd-border bg-fd-card p-3">
+            <Actor ours>Office</Actor>
             <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm font-medium text-fd-foreground">
-              Answers the phone
+              Answers what no huma is picked for
               <span className="rounded border border-fd-foreground/30 px-1 py-px font-mono text-[9px] font-semibold uppercase tracking-wide text-fd-muted-foreground">
                 primary
               </span>
             </p>
             <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">
-              And calls and texts out from it.
+              Other offices holding the number call and text out from it, and never receive on it.
             </p>
           </div>
-          {[0, 1].map((i) => (
-            <div key={i} className="rounded-lg border border-fd-border bg-fd-card p-3">
-              <Actor ours>Employee</Actor>
-              <p className="mt-1.5 text-sm font-medium text-fd-foreground">Calls and texts out</p>
-              <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">
-                Never receives on it.
-              </p>
-            </div>
-          ))}
         </div>
 
         <div className="mt-2 rounded-lg border border-dashed border-fd-border px-3.5 py-2.5 text-xs leading-relaxed text-fd-muted-foreground">
-          An incoming call goes to the primary employee and only the primary employee. Exactly one
-          holds that flag, and promoting a different one moves it rather than adding a second.
+          A huma picked for a use comes before the office. Picking a different huma, or promoting a
+          different office to primary, moves that use rather than adding a second answerer. Nova
+          cannot answer phone calls yet: on a Nova number, calls follow the number&apos;s answer mode,
+          then go to the huma picked for calling, otherwise to voicemail.
         </div>
       </div>
     </Figure>
@@ -321,30 +328,35 @@ export function VoicePipeline() {
 const ANSWER_MODES: { mode: string; label: string; steps: string[] }[] = [
   {
     mode: 'ai',
-    label: 'The employee answers',
-    steps: ['Your employee picks up', 'Voicemail, if it cannot'],
+    label: 'AI receptionist (the default)',
+    steps: ['The huma picked for calling picks up, or else the huma of the office that holds the number', 'Voicemail, if neither can'],
   },
   {
     mode: 'staff-first',
-    label: 'Your people first',
+    label: 'Forward to staff, Hand to AI on',
     steps: [
       'Ring the first person on the list',
       'Then the next, in the order you set',
-      'Then your employee',
+      'Then the huma',
       'Then voicemail',
     ],
   },
   {
     mode: 'staff-only',
-    label: 'Only your people',
-    steps: ['Ring each person in order', 'Then voicemail. The employee never picks up'],
+    label: 'Forward to staff, Hand to AI off',
+    steps: ['Ring each person in order', 'Then voicemail. No huma picks up'],
+  },
+  {
+    mode: 'voicemail-only',
+    label: 'Off',
+    steps: ['Voicemail. No huma picks up and no phone rings'],
   },
 ];
 
 export function AnswerModes() {
   return (
     <Figure
-      label="The three answer modes"
+      label="The answer modes"
       caption="Set per number, so one line can go to a person and another to an employee."
     >
       <div className="grid gap-2 sm:grid-cols-3">

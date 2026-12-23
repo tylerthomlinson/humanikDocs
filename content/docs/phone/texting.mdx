@@ -4,24 +4,42 @@ description: Inbound texts, automatic replies, and the keywords you are obliged 
 ---
 
 A number that can carry text messages does so from the moment it is allocated. An
-inbound text reaches the [huma](/docs/humi) on the office holding the number, and the huma replies.
+inbound text reaches the [huma](/docs/humi) picked to answer the number's texts or, when no huma
+is picked, the huma on the office that holds the number. That huma replies.
 
 Everything lands in the same conversation as that person's calls and email. There
 is no separate messaging inbox.
 
 <Callout>
-  **This page describes a number held by an office.** A number assigned to Nova
-  works differently: there is no contact record, no conversation, and no
-  automatic reply setting, because it is answering a colleague rather than a
-  customer. See [Texting Nova](/docs/nova/texting). The keyword rules below apply
-  to both.
+  **This page describes a number that answers your customers**, through a huma
+  picked for texting or an office. A number assigned to Nova works differently:
+  there is no contact record, no conversation, and no automatic reply setting,
+  because it is answering a colleague rather than a customer. Its texts go to Nova
+  and never to a huma, and Nova cannot answer phone calls yet. See
+  [Texting Nova](/docs/nova/texting). The keyword rules below apply to both.
 </Callout>
 
 ## Inbound
 
 A text arrives, the sender is matched to a contact or a new one is created, and
-the message is added to their conversation. If the number is held by an office
-and automatic replies are on, the huma is woken and answers.
+the message is added to their conversation. Then, if automatic replies are on, one
+huma is woken to answer:
+
+| The number has | Who answers |
+| --- | --- |
+| A huma picked for texting | That huma. It joins the person's conversation the first time |
+| No texting huma, and an office that holds it | The huma on that office |
+| Neither | Nobody. The text is stored, and a person can reply from the CRM |
+
+A huma picked for texting comes before the office, which keeps the number and gets
+the texts back when the huma lets it go. It is picked on the huma's **Asset
+allocations**, under **Texting**, and it can be a different huma from the one that
+answers the number's calls. See [Give a huma a phone number](/docs/phone/huma-number#texting-one-huma-answers-a-numbers-texts)
+and [Who answers a call or a text](/docs/phone/who-answers-in-order#texts).
+
+**The huma's reply leaves from the number that was texted.** It goes out from the
+number the huma answers texts on, so the person keeps seeing one number. A huma
+with no texting number replies from its office's number.
 
 Picture and file attachments are stored with the message. Only the first
 attachment on a message is kept today, so a person sending four photos in one
@@ -120,7 +138,9 @@ the same permission check a person would:
 [Send an SMS to a contact](/docs/api-reference/crm/messaging/sendContactMessage),
 which needs `phone:send` at the workspace.
 
-Which number it leaves from is resolved for you, in this order:
+A reply to an inbound text in the person's conversation is covered under
+[Inbound](#inbound). For a text the huma starts, the number it leaves from is
+resolved for you, in this order:
 
 <Steps>
 
@@ -167,6 +187,11 @@ setting. These control what we do with a number that can.
     title="Contacts and conversations"
     href="/docs/crm"
     description="Where messages land, and how a person is matched to a record."
+  />
+  <Card
+    title="Give a huma a phone number"
+    href="/docs/phone/huma-number"
+    description="Pick the number a huma answers calls on, and the one it answers texts on."
   />
   <Card
     title="Phone numbers"

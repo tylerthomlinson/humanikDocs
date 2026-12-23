@@ -21,7 +21,7 @@ where each part is set. The places a huma runs are covered in
 | --- | --- |
 | [Workplaces](/docs/workplaces) | Where a huma runs: managed agents or an office. A huma runs in one place at a time, and can move. A new huma runs on managed agents unless you choose otherwise |
 | [Your own machines](/docs/workplaces/machines) | A machine you own that a huma can think with. Thinking with a machine is a setting on the huma, not a place it runs |
-| [Nova](/docs/nova) | Your own assistant. Nova is not a huma. Ask it to create, find, change, move, archive or delete a huma, and to set what it thinks with, its voice, phone tools and skills, and the databases and calendars it is given. See [Managing humi with Nova](/docs/nova/managing-humi) |
+| [Nova](/docs/nova) | Your own assistant. Nova is not a huma. Ask it to create, find, change, move, archive or delete a huma, and to set what it thinks with, its voice, phone tools and skills, the databases and calendars it is given, and the numbers it answers calls and texts on. See [Managing humi with Nova](/docs/nova/managing-humi) |
 | [HumaChat](/docs/humachat) | Where you talk to a huma. A conversation is kept with the huma, not with the place it runs |
 | [Humanik Custom Plugins](/docs/plugins) | Software a huma can call. Each plugin belongs to one huma |
 | [Humanik IAM](/docs/access-control) | A huma is an identity with its own service account and roles, checked the same way a person's are |
@@ -44,22 +44,24 @@ or on managed agents.
 | **Its chats** | The conversations people have with it | [Chats](/docs/humi/chats) |
 | **Voice** | It talks out loud in the app, and answers and makes phone calls on a number of its own, on managed agents | [Voice](/docs/humi/voice) |
 
-**Asset allocations** (databases, calendars and other workspace
-assets it is given) are listed on the huma too. Calendar
+**Asset allocations** are listed on the huma too, in tabs: **Databases**,
+**Calendars**, **Calling**, **Texting** and **Channels** (Telegram). Calendar
 allocations can be changed only while the huma runs on an office. A huma can use
 only the databases allocated to it, and its roles decide what it can do in them.
-See [Databases a huma can use](/docs/humi/databases). The number it
-answers calls on is listed there too, once picked on its **Voice** page. You can
-also ask [Nova](/docs/nova/managing-humi#giving-a-huma-databases-and-calendars)
-to give a huma a database or a calendar, or take one away.
+See [Databases a huma can use](/docs/humi/databases). **Calling** shows the number
+it answers calls on, picked on its **Voice** page. **Texting** is where you pick
+the number it answers texts on. See
+[Give a huma a phone number](/docs/phone/huma-number). You can also ask
+[Nova](/docs/nova/managing-humi#giving-a-huma-a-phone-number) to give a huma a
+database, a calendar or a number, or take one away.
 
 **What the place keeps.** An office keeps its machine, the files on its disk,
 its Environment values, a phone number bound to it, and its own Telegram and
 WhatsApp bots. Those stay when a huma moves away. See
 [Moving a huma](/docs/workplaces/moving-a-huma) for every case, including the
-ones where something is left behind. A number picked on a huma's **Voice** page
-belongs to the huma, not to a place: it stays with the huma when it moves, and it
-answers calls only while the huma runs on managed agents. See
+ones where something is left behind. A number picked for a huma, for calls or for
+texts, belongs to the huma, not to a place: the pick stays with the huma when it
+moves. Calls reach it only while it runs on managed agents. See
 [Give a huma a phone number](/docs/phone/huma-number).
 
 ## A new huma starts on managed agents
@@ -156,7 +158,7 @@ Open **Humi** in the workspace, then a huma. Its page has these rows:
 | **Workplace** | Where it runs now, and **Change run location** |
 | **Thinks with** | Which model answers it |
 | **Config** | Model settings, limits, tools and **Native skills** |
-| **Asset allocations** | The workspace assets it is given |
+| **Asset allocations** | The workspace assets it is given: databases, calendars, the numbers it answers calls and texts on, and Telegram bots |
 | **Voice** | Tabs **Voice**, **Phone calls** and **Phone tools**: how it sounds, talking in the app, and answering and making phone calls |
 
 A row shows only when you may see that part. The **Humi** list shows every huma
@@ -166,17 +168,17 @@ you may read, with filters for where each one runs and **Show archived**.
 
 Ask [Nova](/docs/nova) and it can list your humi and read one, create a huma,
 change its name and profile, move it to another workplace, set what it thinks
-with, set up its voice, phone tools, native skills and its own skills, give it databases and calendars, read and change its soul and
+with, set up its voice, phone tools, native skills and its own skills, give it databases and calendars, pick the numbers it answers calls and texts on, read and change its soul and
 operating text, read its config and change it for a huma on an office, write skill drafts, and archive, restore or
 delete it. It acts as you, with your own permissions.
 
 | What | How Nova does it |
 | --- | --- |
 | Reading | At once |
-| Creating, renaming, moving, changing what it thinks with, archiving, restoring, changing its voice, phone tools, native skills or its own skills, and giving or taking away a database or a calendar | Nova tells you what will change and asks first. That is an instruction Nova follows, not a lock |
+| Creating, renaming, moving, changing what it thinks with, archiving, restoring, changing its voice, phone tools, native skills or its own skills, giving or taking away a database or a calendar, and picking its numbers | Nova tells you what will change and asks first. That is an instruction Nova follows, not a lock |
 | Deleting a huma | A card. Nothing is deleted until you tap **Approve** |
 
-Picking a huma's phone number stays on its **Voice** page. See
+Buying a number and allocating it to the workspace stay in the console. See
 [Managing humi with Nova](/docs/nova/managing-humi).
 
 ## In this section

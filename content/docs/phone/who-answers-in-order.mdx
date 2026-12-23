@@ -1,0 +1,144 @@
+---
+title: Who answers a call or a text
+description: The order a number's calls and texts are tried in. A huma picked for a use comes before the office, a Nova number's texts go to Nova, and Nova cannot answer phone calls yet.
+---
+
+Every incoming call and every incoming text on one of your numbers is tried against a short
+list, in a fixed order, and the first one that can answer does. A huma picked for calling or
+texting comes before the office that holds the number, and the office answers only the use no
+huma is picked for.
+
+This page covers the order for calls, the order for texts, how a number assigned to Nova
+changes the texts but not the calls, where the console shows the order, and what is not
+guaranteed. Picking a huma for a number is on
+[Give a huma a phone number](/docs/phone/huma-number), and a number's own answer mode (AI, your
+people, or messages only) is on [Who answers](/docs/phone/answering).
+
+## Two answerers per number
+
+A number has two separate answerers, picked separately:
+
+| Use | Who can hold it | Picked on |
+| --- | --- | --- |
+| **Calling** | One huma | The huma's **Voice** page, **Phone calls** tab |
+| **Texting** | One huma, or Nova | For a huma: its **Asset allocations**, **Texting**. For Nova: the number's **Assignment** tab, by a tenant admin |
+
+The two can be the same huma or two different humi. Each use has one holder at a time:
+picking another huma for a use moves it, it never adds a second. When no huma holds a use, the
+office that holds the number as primary answers it, the way it always has. See
+[Phone numbers](/docs/phone#who-can-hold-a-number) for offices and primary.
+
+## Calls
+
+A call is tried in this order:
+
+| Order | Who | When it answers |
+| --- | --- | --- |
+| 1 | The number's [answer mode](/docs/phone/answering) | `voicemail-only`: the caller goes straight to voicemail. `staff-first` or `staff-only`: your people's phones ring in their set order first. With `staff-only` and at least one person in the order, a call nobody takes goes to voicemail, and no huma is tried. With `ai`, the call goes straight to step 2 |
+| 2 | The huma picked for calling | Its **Answer calls** is on and it runs on [managed agents](/docs/managed-agents) |
+| 3 | The huma on the office that holds the number | No huma is picked for calling, or the picked huma cannot take the call, and the office's huma runs on an office (that one, or the office it moved to) |
+| 4 | Voicemail | Nothing above answered |
+
+**A call the huma took and then failed goes to voicemail**, not to the office. With voicemail
+turned off on the number, the caller instead hears a short message and the call ends. The office is tried only when the picked huma cannot take the call at all, for
+example its **Answer calls** is off, it is not on managed agents, or its voice is not set up.
+
+**A calling huma that runs on an office does not get the number's calls.** The pick is kept,
+and calls reach it again when it is back on managed agents. Until then they go to step 3. How
+the call itself is carried is on [The path of a call](/docs/phone/how-a-call-works).
+
+## Texts
+
+A text is tried in this order:
+
+| Order | Who | When it answers |
+| --- | --- | --- |
+| 1 | Nova | The number is assigned to Nova. Each person who texts it reaches their own Nova, and nobody below is tried. See [Nova numbers](#nova-numbers) |
+| 2 | The huma picked for texting | A huma is picked for texting on the number, in the number's own workspace |
+| 3 | The huma on the office that holds the number | No huma is picked for texting |
+| 4 | Nobody | The text is stored in the person's conversation with no reply, for a person to answer from the [CRM](/docs/crm) |
+
+Before any of that, `STOP`, `START` and `HELP` are handled, and with text messaging off the
+text is discarded. With automatic replies off (**Let AI answer (auto-reply)** on the number's
+**Messaging** tab), steps 2 and 3 do not run: the text is stored and no huma is woken. That
+switch works with a texting huma and no office at all. See [Text messaging](/docs/phone/texting).
+
+**The huma's reply leaves from the number it answers texts on.** A person who texts the front
+desk number gets the reply from the front desk number, not from another number of the office.
+
+## Nova numbers
+
+A number can be assigned to [Nova](/docs/nova/texting) instead of to an office. Then each person
+in the workspace who has added and confirmed their own mobile number reaches their own Nova by
+texting it.
+
+**A number's texting is held by Nova or by one huma, never both.** Assigning a number to Nova
+takes texting from the huma that held it, and the console names that huma before you confirm.
+Assigning to Nova also takes the number off every office that held it. While a number is
+Nova's, a huma cannot be picked for its texts: the console greys it out with "Nova answers its
+texts", and the API refuses with `409` `number_assigned_to_nova`. A number comes off Nova in one of two ways: a tenant admin unassigns it on the number's
+**Assignment** tab, or someone with `office:manage` on an office allocates it to that office,
+which takes it from Nova.
+
+**Nova cannot answer phone calls yet.** Calls to a Nova number follow the call order above: the
+huma picked for calling answers them, otherwise they go to voicemail. A huma can still be picked
+for calling on a Nova number, and that pick is not touched when the number is assigned to Nova.
+
+## Where the console shows the order
+
+| Where | What it shows |
+| --- | --- |
+| The number's **Overview** and **Routing** tabs, in the console | **Who answers, in order**: "A call is tried in this order" and "A text is tried in this order", with names. A step that is skipped is dimmed, with the reason |
+| The workspace's **Assets**, the number's page | **Who holds it**: the calling huma, the texting huma (or Nova) and the office, with **Release** next to a huma for someone with `phone:manage` |
+| The huma's **Asset allocations** | **Calling** ("Answers calls on") and **Texting** ("Answers texts on") |
+
+## What a request sees
+
+| You read | It tells you |
+| --- | --- |
+| [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers) | Each number's `callingHuma`, `textingHuma`, `textingNova` and `inboundOffice` |
+| [List the workspace's texting numbers](/docs/api-reference/humi/texting/listHumaTextingNumbers) | Each number's `textHumaId`, `voiceHumaId`, `officeId` and `assignedToNova` |
+| [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers) | Each number's `voiceHumaId`, `textHumaId`, `officeId` and `routeTo` (`nova` for a Nova number) |
+
+## What you should do
+
+**Pick the huma for each use on purpose.** Picking a huma for texting takes the texts from the
+office at once. Tell the people who read that office's conversations, or pick the office's own
+huma.
+
+**Check the order after a change.** Open the number's **Routing** tab and read **Who answers,
+in order**. It reads the same records an incoming call and text use.
+
+**Decide who takes a Nova number's calls.** Nova cannot answer phone calls yet, so a Nova
+number's calls go to the huma picked for calling, to your people if its answer mode rings them,
+or to voicemail. Pick a huma for calling if callers should reach one.
+
+## What is not guaranteed
+
+- **No ringing of two humi, and no queue.** Each use has one answerer at a time. Two humi that
+  should each answer their own calls or texts need a number each.
+- **A huma that is archived or deleted loses its picks.** Its calls and texts go back to the
+  office, if any. Restoring the huma does not give the picks back. See
+  [Take a number back from a huma](/docs/phone/releasing-a-huma).
+- **Taking a number off an office does not change the picked humi.** The calling and texting
+  humi keep their uses.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Give a huma a phone number"
+    href="/docs/phone/huma-number"
+    description="Allocate a number to the workspace, then pick it for calling, texting, or both."
+  />
+  <Card
+    title="Take a number back from a huma"
+    href="/docs/phone/releasing-a-huma"
+    description="Release a huma from a number, from the number's page or the huma's."
+  />
+  <Card
+    title="Texting Nova"
+    href="/docs/nova/texting"
+    description="Assign a number to Nova, and reach your own assistant from your handset."
+  />
+</Cards>

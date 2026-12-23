@@ -309,7 +309,7 @@ granted at the workspace above it to cover every office in it.
 - [List humi](/docs/api-reference/humi/humi/listHumas)
 - [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
 </Accordion>
-<Accordion title="Endpoints that need `huma:inspect` (27)">
+<Accordion title="Endpoints that need `huma:inspect` (29)">
 - [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
@@ -323,6 +323,7 @@ granted at the workspace above it to cover every office in it.
 - [Get a plugin](/docs/api-reference/humi/plugins/getHumaPlugin)
 - [Get a protocol](/docs/api-reference/humi/protocols/getHumaProtocol)
 - [Get a skill](/docs/api-reference/humi/skills-and-drafts/getHumaSkill)
+- [Get the huma's texting number](/docs/api-reference/humi/texting/getHumaTexting)
 - [Get voice settings](/docs/api-reference/humi/voice/getHumaVoice)
 - [List a huma's allocations](/docs/api-reference/humi/allocations/listHumaAllocations)
 - [List change notices](/docs/api-reference/humi/change-notices/listHumaChanges)
@@ -336,6 +337,7 @@ granted at the workspace above it to cover every office in it.
 - [List a huma's protocols](/docs/api-reference/humi/protocols/listHumaProtocols)
 - [List a huma's skills](/docs/api-reference/humi/skills-and-drafts/listHumaSkills)
 - [List speaking models](/docs/api-reference/humi/voice/listHumaSpeakingModels)
+- [List the workspace's texting numbers](/docs/api-reference/humi/texting/listHumaTextingNumbers)
 - [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers)
 </Accordion>
 <Accordion title="Endpoints that need `huma:use` (13)">
@@ -353,7 +355,7 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
 </Accordion>
-<Accordion title="Endpoints that need `huma:manage` (33)">
+<Accordion title="Endpoints that need `huma:manage` (34)">
 - [Link a secret to a plugin](/docs/api-reference/humi/plugins/addHumaPluginSecretRef)
 - [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges)
 - [Archive a huma](/docs/api-reference/humi/humi/archiveHuma)
@@ -379,6 +381,7 @@ granted at the workspace above it to cover every office in it.
 - [Save a memory file](/docs/api-reference/humi/documents-and-memory/saveHumaMemoryFile)
 - [Turn a native skill on or off](/docs/api-reference/humi/settings/setHumaNativeSkill)
 - [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn)
+- [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
 - [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
 - [Refresh a plugin from the library](/docs/api-reference/humi/plugins/syncHumaPluginFromLibrary)
 - [Take a database or calendar away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation)
@@ -428,7 +431,8 @@ granted at the workspace above it to cover every office in it.
 | `groupchat:read:all` | Read any conversation in the workspace, including ones you are not in. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `groupchat:read` (7)">
+<Accordion title="Endpoints that need `groupchat:read` (8)">
+- [Download a file](/docs/api-reference/humachat/messages/downloadAttachment)
 - [Download files as a zip](/docs/api-reference/humachat/messages/downloadAttachmentsZip)
 - [Read a file as text](/docs/api-reference/humachat/messages/getAttachmentText)
 - [Get a conversation](/docs/api-reference/humachat/conversations/getConversation)
@@ -463,7 +467,7 @@ granted at the workspace above it to cover every office in it.
 | `phone:read` | See the phone numbers a workspace holds. | `workspace` |
 | `phone:send` | Send a text message from a workspace number. | `workspace` |
 | `phone:call` | Place a call from the browser, or have a huma call someone. | `workspace` |
-| `phone:manage` | Allocate and deallocate the numbers a workspace holds, and pick the number a huma answers calls on. Claiming a number no workspace holds yet also needs `tenant:manage`. | `workspace` |
+| `phone:manage` | Allocate and deallocate the numbers a workspace holds, pick the number a huma answers calls on and the one it answers texts on, and release either holder. Claiming a number no workspace holds yet also needs `tenant:manage`. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `phone:read` (1)">
@@ -482,8 +486,10 @@ granted at the workspace above it to cover every office in it.
 - [List humi that can call now](/docs/api-reference/humi/phone-calls/listHumaCallers)
 - [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall)
 </Accordion>
-<Accordion title="Endpoints that need `phone:manage` (2)">
+<Accordion title="Endpoints that need `phone:manage` (4)">
 - [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
+- [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder)
+- [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
 - [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
 </Accordion>
 </Accordions>
@@ -748,7 +754,7 @@ granted at the workspace above it to cover every office in it.
 - [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow)
 - [View a text file](/docs/api-reference/buckets/editing/viewTextObject)
 </Accordion>
-<Accordion title="Endpoints that need `datasource:write` (21)">
+<Accordion title="Endpoints that need `datasource:write` (22)">
 - [Complete a direct upload](/docs/api-reference/buckets/files/completeDirectUpload)
 - [Create a folder](/docs/api-reference/buckets/folders/createFolder)
 - [Create a table](/docs/api-reference/namespaces/tables/createTable)
@@ -763,6 +769,7 @@ granted at the workspace above it to cover every office in it.
 - [Replace a file's contents](/docs/api-reference/buckets/editing/replaceObjectContent)
 - [Remove duplicate rows](/docs/api-reference/namespaces/duplicates/resolveDuplicates)
 - [Restore an earlier version](/docs/api-reference/buckets/editing/restoreObjectVersion)
+- [Retry a failed file](/docs/api-reference/buckets/files/retryObject)
 - [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql)
 - [Start a direct upload](/docs/api-reference/buckets/files/startDirectUpload)
 - [Update a row](/docs/api-reference/namespaces/rows/updateRow)

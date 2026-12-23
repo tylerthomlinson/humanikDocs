@@ -1,7 +1,7 @@
 ---
 icon: pebble-phone
 title: Phone numbers
-description: Buying a number, giving it to an office, and what changes the moment you do.
+description: Buying a number, giving it to a workspace, an office or a huma, and what changes the moment you do.
 ---
 
 A phone number is something your organization owns, in the same sense as a
@@ -15,11 +15,12 @@ an answer right now. Almost everything on these pages follows from that one
 difference.
 
 <Callout>
-  **A number reaches a huma one of two ways.** Give it to an office, and the
-  [huma](/docs/humi) on that office answers it; if the huma moves to another office, calls and
-  texts follow it there. Or pick it on a huma's **Voice** page, and that huma answers it and calls
-  from it while it runs on [managed agents](/docs/managed-agents). See
-  [Give a huma a phone number](/docs/phone/huma-number) and
+  **A number reaches a huma one of two ways.** Pick it for a [huma](/docs/humi), for calling
+  (on its **Voice** page), for texting (on its **Asset allocations**, **Texting**), or both: that
+  huma answers that use before any office. Or give it to an office, and the huma on that office
+  answers whatever no huma is picked for; if that huma moves to another office, calls and texts
+  follow it there. See [Give a huma a phone number](/docs/phone/huma-number),
+  [Who answers a call or a text](/docs/phone/who-answers-in-order) and
   [Moving a huma](/docs/workplaces/moving-a-huma).
 </Callout>
 
@@ -49,8 +50,8 @@ rather than with an individual team.
 be shared between two. Pointing it somewhere else means taking it back from the
 first workspace before giving it to the second.
 
-Putting a number that no workspace holds yet into a workspace is also an
-account administrator's decision (`tenant:manage`). Someone with `phone:manage`
+Putting a number that no workspace holds yet into a workspace is also a
+tenant admin's decision (`tenant:manage`). Someone with `phone:manage`
 on a workspace moves only the numbers that workspace already holds.
 
 Who sees which numbers follows the same levels. The organization's whole
@@ -60,22 +61,23 @@ workspace's **Assets** page or with
 [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers).
 The paths and permissions are in [Phone numbers and email](/docs/api-reference/phone-and-email).
 
-**Any number of offices can use it, and exactly one answers it.** The huma on the office
-holding the number as **primary** is the one that receives incoming calls and
-texts. The others can call and text out from it, which is what lets a team of
-humi present one business line.
-
-**Or one huma answers it.** A huma on managed agents answers calls on the one
-number picked on its **Voice** page, and no other huma answers calls on that
-number. The number must already be in the workspace: the Voice page offers only
-the workspace's numbers. Under the workspace, a number goes to an office, or a
-huma on managed agents picks it for calls. See
+**One huma answers its calls, and one answers its texts.** Each is picked on the
+huma, separately, and they can be the same huma or two different humi. A huma
+picked for a use answers it before any office. The number must already be in the
+workspace: the pickers offer only the workspace's numbers. See
 [Give a huma a phone number](/docs/phone/huma-number).
+
+**Any number of offices can use it, and the primary answers what no huma is
+picked for.** The huma on the office holding the number as **primary** receives
+the incoming calls and texts that no huma is picked for. The others can call and
+text out from it, which is what lets a team of humi present one business line.
+The order is on [Who answers a call or a text](/docs/phone/who-answers-in-order).
 
 <Callout type="warn">
   **Promoting a different office to primary moves inbound, it does not add a
   second recipient.** There is no ringing of two humi, and no queue. If two
-  humi should each answer their own calls, they need a number each.
+  humi should each answer their own calls, they need a number each. A huma
+  picked for calling or texting keeps that use whichever office is primary.
 </Callout>
 
 ### Or give it to Nova instead of an office
@@ -95,8 +97,10 @@ mobile number, and it answers each of them as themselves.
   you confirm.
 </Callout>
 
-Nova numbers carry text messages only. They do not answer calls. Everything about
-setting one up is on [Texting Nova](/docs/nova/texting).
+A number's texting is held by Nova or by one huma, never both: assigning a
+number to Nova takes texting from the huma picked for it. **Nova cannot answer
+phone calls yet.** Calls to a Nova number follow the number's [call order](/docs/phone/who-answers-in-order#calls): its answer mode first (your people, if it rings them), then the huma picked for calling, otherwise voicemail. See [Nova numbers](/docs/phone/who-answers-in-order#nova-numbers).
+Everything about setting one up is on [Texting Nova](/docs/nova/texting).
 
 ### Giving a number to an office also gives it to the workspace
 
@@ -106,7 +110,7 @@ administrator who only ever uses the office picker still ends up with correct
 records underneath.
 
 This works for a number the workspace already holds. For a number no workspace
-holds yet, the person allocating it must also be an account administrator
+holds yet, the person allocating it must also be a tenant admin
 (`tenant:manage`), because it puts the number in the workspace.
 
 ## What happens the moment you allocate
@@ -116,7 +120,7 @@ Three things, none of which you do by hand.
 | | |
 | --- | --- |
 | **Incoming calls reach Humanik** | The number is wired to Humanik when it is allocated, not when someone remembers to configure it. Doing it again is harmless. Calls go to voicemail until you choose how the number answers. Switching **Answer calls** on for a huma moves a number that only takes messages to answer with AI. See [Who answers](/docs/phone/answering). |
-| **Text messaging turns on** | Inbound texts reach the huma on the primary office, and it replies. Auto reply is on by default, per number, and you can turn it off. See [Text messaging](/docs/phone/texting). |
+| **Text messaging turns on** | Inbound texts reach the huma picked for texting, else the huma on the primary office, and it replies. Auto reply is on by default, per number, and you can turn it off. See [Text messaging](/docs/phone/texting). |
 | **Voicemail turns on** | Anything the huma cannot take becomes a message rather than a dead line. See [Voicemail](/docs/phone/voicemail). |
 
 If you want a number that does not text, or does not take messages, turn those
@@ -135,8 +139,10 @@ every time.
 billed, and it returns to the public pool where it may be given to someone else.
 
 Taking a number out of the workspace, or releasing it, also takes it from the
-huma that answered calls on it, and switches that huma's phone calls off. Taking
-it off an office does not.
+humi that answered its calls and its texts, and switches the calling huma's phone
+calls off. Taking it off an office does not. To let go of one huma without
+touching the number, use **Release** on the number's page in the workspace's
+**Assets**: see [Take a number back from a huma](/docs/phone/releasing-a-huma).
 
 <Callout type="warn">
   **Releasing cannot be undone, and nothing checks what the number was doing
@@ -153,7 +159,8 @@ huma is the reliable control, not removing the number.
 
 | | On an office | On managed agents |
 | --- | --- | --- |
-| Answer an incoming call | Running on the office that holds the number as primary | The number picked on its **Voice** page, with **Answer calls** on |
+| Answer an incoming call | Running on the office that holds the number as primary, when no huma is picked for calling | The number picked on its **Voice** page, with **Answer calls** on |
+| Answer an incoming text | The number picked for it under **Texting**, wherever it runs. Without a pick, a huma on an office answers texts on that office's primary number, while no other huma is picked for texting there | The number picked for it under **Texting** on its **Asset allocations** |
 | Speak on that call, look things up, and act during it | Its ordinary permissions | Only the tools on its phone list |
 | Place a call | A number assigned to its office | Its own number, with phone calls on. `phone:call` in its roles only for the calls it places itself. Canada and the US, 20 calls a day, 2 at once. See [A huma's phone calls](/docs/phone/huma-calls) |
 | Send a text | [`phone:send`](/docs/access-control/actions) at the workspace | The same |
@@ -207,7 +214,22 @@ queues, and no overflow groups.
   <Card
     title="Give a huma a phone number"
     href="/docs/phone/huma-number"
-    description="A number for a huma on managed agents: answering calls and calling people."
+    description="A number for a huma: answering calls and texts, and calling people."
+  />
+  <Card
+    title="Who answers a call or a text"
+    href="/docs/phone/who-answers-in-order"
+    description="The order a number's calls and texts are tried in, and Nova numbers."
+  />
+  <Card
+    title="Take a number back from a huma"
+    href="/docs/phone/releasing-a-huma"
+    description="Release a huma from a number's calls or texts."
+  />
+  <Card
+    title="Text messaging"
+    href="/docs/phone/texting"
+    description="Inbound texts, automatic replies, and the keywords you must honour."
   />
   <Card
     title="The path of a call"

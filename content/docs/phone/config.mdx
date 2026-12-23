@@ -17,11 +17,11 @@ settings are grouped into tabs that match the groups below.
 
 | Tab | Holds |
 | --- | --- |
-| **Overview** | The number itself, its label, and releasing it |
-| **Routing** | Who answers a call, and the opening line |
+| **Overview** | The number itself, its label, releasing it, and **Who answers, in order** for its calls and texts |
+| **Routing** | Who answers a call, the opening line, and **Who answers, in order** for its calls and texts |
 | **Messaging** | Opt out instructions, and text messaging |
 | **Voicemail** | The greeting, message length, and call recording |
-| **Assignment** | Which offices hold the number, which one receives inbound, and giving the number to a workspace. Which huma answers calls on a number for a huma on managed agents is set on that huma's **Voice** page instead |
+| **Assignment** | Which offices hold the number, which one receives inbound, giving the number to a workspace, and assigning it to Nova. Which huma answers its calls is picked on that huma's **Voice** page, and which answers its texts on the huma's **Asset allocations**, **Texting**. A huma picked for a use comes before the office: see [Who answers a call or a text](/docs/phone/who-answers-in-order) |
 
 ## Who can change them
 
@@ -41,9 +41,12 @@ what does that.
 Paths and permissions are listed in
 [Phone numbers and email](/docs/api-reference/phone-and-email).
 
-Picking the number a huma answers calls on is the exception: it is on the Humi
-API and accepts a key. See
-[Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
+Picking the numbers a huma answers calls and texts on is the exception: it is on
+the Humi API and accepts a key. See
+[Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) and
+[Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber).
+Releasing a huma from a number is on the Workspaces API and accepts a key too: see
+[Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder).
 
 ---
 
@@ -54,7 +57,7 @@ What each mode does, and what happens when nobody picks up, is in
 
 | | |
 | --- | --- |
-| `answerMode` | `voicemail-only`, `ai`, `staff-first`, or `staff-only`. Default `voicemail-only` |
+| `answerMode` | `voicemail-only`, `ai`, `staff-first`, or `staff-only`. Default `ai` (AI receptionist) |
 | `greeting` | The huma's opening line when it answers. Empty means answer silently |
 | `ringTargets` | The ordered list of people to ring. Sending a new list replaces the old one, because the order is the point |
 | `ringTimeoutSec` | Seconds each person rings before the call moves on. Default 15 |
@@ -97,7 +100,7 @@ Covered in [Text messaging](/docs/phone/texting).
 | | |
 | --- | --- |
 | `enabled` | **Text messaging** in the console. Whether this number carries texts at all, in **both directions**. Default on |
-| `autoReply` | **Let a huma answer** in the console. Whether the huma that receives this number replies on its own. Default on |
+| `autoReply` | **Let AI answer (auto-reply)** in the console. Whether the huma that answers this number's texts (the one picked for texting, or else the office's huma) replies on its own. Default on |
 | `optOutKeywords` | Default `STOP`, `STOPALL`, `UNSUBSCRIBE`, `QUIT`, `CANCEL`, `END`, `REVOKE`, `OPTOUT` |
 | `optInKeywords` | Default `START`, `UNSTOP` |
 | `helpText` | The reply to `HELP`. Defaults to a line naming STOP and standard rates |
@@ -122,12 +125,13 @@ them to work.
   reply, since the number cannot send.
 </Callout>
 
-**Letting a huma answer needs a huma.** The setting does nothing until
-one receives the number, and while that is the case the console disables it and
-points you at the number's **Assignment** tab. Which huma receives a number, and
-how several can hold one while only one gets the incoming messages, is in
-[Phone numbers](/docs/phone). For a huma on managed agents, pick the number on
-the huma's **Voice** page: see [Give a huma a phone number](/docs/phone/huma-number).
+**Letting AI answer needs a huma.** The setting does nothing until a huma is
+picked for the number's texts or an office holds the number, and while that is the
+case the console disables it and says so. A huma picked for texting is enough: no
+office is needed. Pick one on the huma's **Asset allocations**, **Texting** (see
+[Give a huma a phone number](/docs/phone/huma-number#texting-one-huma-answers-a-numbers-texts)),
+or give the number to an office on its **Assignment** tab. On a number assigned to
+Nova, Nova answers the texts and this setting does not apply.
 
 ---
 

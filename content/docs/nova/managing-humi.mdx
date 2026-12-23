@@ -1,6 +1,6 @@
 ---
 title: Managing humi with Nova
-description: Ask Nova to create, find, change, move, archive, restore and delete humi, set what each one thinks with, including a Tether machine, set up its voice, phone tools, native skills and its own skills, and give it databases and calendars. What Nova asks first, what needs a card, and which permission each needs.
+description: Ask Nova to create, find, change, move, archive, restore and delete humi, set what each one thinks with, including a Tether machine, set up its voice, phone tools, native skills and its own skills, give it databases and calendars, and pick the numbers it answers calls and texts on. What Nova asks first, what needs a card, and which permission each needs.
 ---
 
 You can manage your [humi](/docs/humi) by asking [Nova](/docs/nova) in plain words: "make a
@@ -9,7 +9,7 @@ huma for the front desk", "which of my humi are on Tether?", "switch Sam to Clau
 console pages, acting as you, so it can only do what you could do on those pages yourself.
 
 This page covers what you can ask for, how Nova picks a model or a machine, how it sets up a
-huma's voice, phone tools and skills, how it gives a huma databases and calendars, what it asks before acting and what waits for a card, and what
+huma's voice, phone tools and skills, how it gives a huma databases and calendars and the numbers it answers calls and texts on, what it asks before acting and what waits for a card, and what
 stays in the console. It ends with Nova's tools by name. How Nova hands work to a huma, and how
 a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova/employees).
 
@@ -30,15 +30,16 @@ a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova
 | Its Soul or Operating text, skill drafts or plugins | Reads and changes them. See [Memory and files](/docs/humi/memory-and-files), [Skills](/docs/humi/skills) and [Plugins](/docs/humi/plugins) | `huma:inspect` to read, `huma:manage` to change |
 | The schedules of a huma on an office | Reads and changes them | `office:read` on that office to read, `office:manage` to change |
 | Give it a database or a calendar, or take one away | Gives or removes it, the same as the huma's **Asset allocations** page, and tells you what the huma can do in each database (see [Giving a huma databases and calendars](#giving-a-huma-databases-and-calendars)) | `huma:inspect` to see what it has, `huma:manage` to change it |
+| Give it a number for calls or texts, or take one away | Lists the workspace's numbers with who answers the calls and the texts on each, then picks one for calling or for texting (see [Giving a huma a phone number](#giving-a-huma-a-phone-number)) | `huma:inspect` to list. `huma:manage` on the huma and `phone:manage` on the workspace to pick |
 | Its other Config settings, such as limits and timezone | Reads them, and changes them for a huma on an office | `huma:inspect` to read. A change needs `office:manage` on the office it runs on. For a huma on managed agents, use its **Config** page |
 
 Using Nova at all needs `nova:manage` on the workspace. The permission each action needs is
 checked as you, every time. See [When Nova acts for you](/docs/access-control/acting-for-you).
 
 **What happens after an archive or a restore** is the same as in the console. Archiving
-switches off the huma's scheduled runs and takes its phone number from it. Restoring makes it
+switches off the huma's scheduled runs and takes its phone numbers from it. Restoring makes it
 active again where it ran, switches those scheduled runs back on, and does not start an office
-or give the number back. The full list is on
+or give the numbers back. The full list is on
 [Archive, restore and delete](/docs/humi/archive-and-delete#restoring-a-huma).
 
 ## Choosing what a huma thinks with
@@ -123,7 +124,7 @@ the huma, and every change needs `huma:manage`.
 | A warmer voice, a British voice | Lists the voices that match, by name, accent or style, then saves the one you choose. It checks the voice with the voice provider, ElevenLabs, before saving |
 | A faster speaking model | Lists the speaking models, with the ones being retired marked, and saves the one you choose |
 | A greeting, a language, stability, similarity, speed, temperature | Saves only what you name, within the ranges on [Voice](/docs/humi/voice#the-settings) |
-| Turn talking in the app on or off; phone calls on or off; phone instructions | Saves it. Phone calls need a number first (below) |
+| Turn talking in the app on or off; phone calls on or off; phone instructions | Saves it. Phone calls need a number for calls first (below) |
 | Let callers look up a contact | Lists every tool the huma could have on calls, then turns on or off only the ones you name. The rest of the list stays as it is |
 | Turn off its CRM skill | Lists its [native skills](/docs/humi/skills#native-skills) and turns one on or off. Required ones stay on |
 | Which of its own skills are on; turn one off | Lists the huma's own skills, the ones made from its [plugins](/docs/humi/plugins) and [protocols](/docs/humi/protocols), each with its summary, where it came from and whether it is on, then turns the one you name on or off |
@@ -141,9 +142,9 @@ cannot be turned on for calls: a call cannot show a card, so Nova refuses it and
 nothing. The list can be set while phone calls are off, and applies once they are on. See
 [What the huma can do on a call](/docs/phone/huma-calls#what-the-huma-can-do-on-a-call).
 
-**The phone number is picked in the console.** Nova cannot pick or clear a huma's number, and
-switching phone calls on for a huma with no number is refused. Pick the number on the huma's
-**Voice** page, **Phone calls** tab. See [Give a huma a phone number](/docs/phone/huma-number).
+**Phone calls need a number for calls first.** Switching phone calls on for a huma with no
+number for calls is refused. Ask Nova to pick one first (see
+[Giving a huma a phone number](#giving-a-huma-a-phone-number)), then to switch calls on.
 
 **The speaking model is not the model it thinks with.** A huma speaks with one model and thinks
 with another. Nova keeps the two apart.
@@ -156,7 +157,7 @@ as the huma's **Asset allocations** page. You do not need to open the huma's pag
 
 | You ask | Nova |
 | --- | --- |
-| What does it have | Lists what the huma is given, by kind: databases, calendars, channels, phone lines, apps and websites. Each database shows what the huma can do there now (below). Use it to check that a database you gave is really there |
+| What does it have | Lists what the huma is given, by kind: databases, calendars, channels, the numbers it answers calls and texts on (each marked for calling or texting), apps and websites. Each database shows what the huma can do there now (below). Use it to check that a database you gave is really there |
 | Give it a database | Finds the database in your database list and gives it to the huma |
 | Give it a calendar | Finds the calendar in your calendar list and gives it to the huma. The huma must run on an [office](/docs/workplaces/offices) |
 | Take one away | Takes the database or calendar away from the huma. The database or calendar itself is kept |
@@ -189,16 +190,64 @@ Nova is told not to say a database is read and write just because it gave it.
 taking it away removes that connection. See
 [A huma on an office](/docs/humi/databases#a-huma-on-an-office).
 
-**Nova gives only databases and calendars.** Channels such as Telegram or SMS, apps and websites
-are set up on the office's own pages, and a phone number on the huma's **Voice** page. Nova
-lists them, and sends you to the right page to change them. An archived huma cannot be given
-anything.
+**Nova gives databases, calendars and phone numbers.** Telegram bots, apps and websites are set
+up on the office's own pages. Nova lists them, and sends you to the right page to change them.
+Phone numbers are picked with their own tools, in the next section. An archived huma cannot be
+given anything.
+
+## Giving a huma a phone number
+
+A huma answers calls on one number and texts on one number, picked from the numbers allocated to
+your workspace. Ask Nova "give the front desk our main number for texts", "which numbers can Sam
+answer calls on?" or "take Sam off the support line", and Nova does it with the same rules as
+the console. See [Give a huma a phone number](/docs/phone/huma-number).
+
+**First Nova lists the workspace's numbers.** For each number it shows:
+
+| It shows | What it means |
+| --- | --- |
+| The number and its name | As it is listed under the workspace's **Assets**, **Phone numbers** |
+| Can call, can text | What the number can carry |
+| The calling huma | The huma that answers its calls, if any |
+| The texting huma | The huma that answers its texts, if any. It can be a different huma |
+| Assigned to Nova | The number's texts go to Nova. It cannot be picked for texting, and Nova cannot answer phone calls yet, so it can still be picked for calling |
+| The office | The office that holds it. It answers a use only while no huma holds that use |
+
+It also says which number the huma you asked about has for calls and for texts now.
+
+**Then Nova picks one from that list.** It never types a number from memory: a number that is
+not one of the workspace's numbers is refused. For calls, it picks the number the huma answers
+calls on; for texts, the number it answers texts on. They are separate picks, so one number can
+answer calls with one huma and texts with another.
+
+**Nova tells you who loses what.** A huma picked for a use answers before the office that holds
+the number, so Nova tells you the office stops getting those calls or texts, and gets them back
+if the huma lets the number go. If another huma already holds that use, Nova names it and asks
+before it takes the number over. A take-over of calls switches the other huma's phone calls off;
+a take-over of texts leaves its calls alone.
+
+**A number assigned to Nova cannot be picked for texting.** A number's texting is held by Nova or
+by one huma, never both, so the pick is refused. A number comes off Nova in one of two ways: a tenant admin unassigns it on the number's
+**Assignment** tab, or someone with `office:manage` on an office allocates it to that office,
+which takes it from Nova. See
+[Nova numbers](/docs/phone/who-answers-in-order#nova-numbers).
+
+**Picking a number for calls does not switch phone calls on.** Nova does that as a second step,
+when you ask. Taking the number for calls away switches phone calls off.
+
+**Nova cannot allocate a number to the workspace.** If the workspace has no numbers, Nova says
+so: a tenant admin allocates one in the console under **Assets**, **Phone numbers**. Buying a
+number is also a console step.
+
+Listing needs `huma:inspect` on the huma. Picking or clearing a number needs `huma:manage` on the
+huma and `phone:manage` on the workspace, checked as you, the same as the console.
 
 ## What Nova asks first, and what needs a card
 
 **Nova is told to say what it will change and ask before it changes a huma.** That covers
 creating, renaming, moving, changing what it thinks with, archiving, restoring, every voice,
-phone tool, native skill or own skill change, and giving or taking away a database or a calendar. It is an instruction Nova follows, not a lock: if your message
+phone tool, native skill or own skill change, giving or taking away a database or a calendar,
+and picking or clearing the number it answers calls or texts on. It is an instruction Nova follows, not a lock: if your message
 already names the change, Nova may go ahead. To stop someone from changing a huma, leave
 `huma:manage` out of their roles.
 
@@ -217,15 +266,16 @@ Deleting cannot be undone; archiving can. See [Archive, restore and delete](/doc
 | --- | --- | --- |
 | A chat | Done as you | A card. Tap **Approve** |
 | [By text](/docs/nova/texting) or from a [scheduled task](/docs/nova/scheduled-tasks) | Done as you | The card waits in the app |
-| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills, own skills, databases and calendars take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
+| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills, own skills, databases, calendars and phone numbers take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
 | A program, with an [API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key) | Done as the key's service account | Done at once, within the key's roles |
 | [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova) | Each change is a card for you | Refused |
 
 ## What stays in the console
 
-- **Picking or clearing a huma's phone number**, on its **Voice** page.
+- **Buying a number, and allocating it to the workspace.** A tenant admin does both under **Assets**, **Phone numbers**.
+- **Assigning a number to Nova, or moving it off Nova.** A tenant admin assigns or unassigns it on the number's **Assignment** tab. Allocating a Nova number to an office, which needs `office:manage` on that office, also takes it off Nova.
 - **Giving a model key or a machine to a workspace.**
-- **Giving a huma channels, apps or websites**, on the office's own pages.
+- **Giving a huma Telegram bots, apps or websites**, on the office's own pages.
 
 Nova hands work only to a huma on an office. Talk to the others in [HumaChat](/docs/humachat).
 See [Nova hands work to a huma](/docs/nova/employees).
@@ -253,7 +303,7 @@ in the last column, as you.
 | `readHumaVoice` | Reads its voice and phone settings | `huma:inspect` |
 | `listVoices` | Lists and searches the voices | `huma:inspect` |
 | `listSpeakingModels` | Lists the speaking models | `huma:inspect` |
-| `updateHumaVoice` | Changes its voice and phone settings, not the number | `huma:manage` |
+| `updateHumaVoice` | Changes its voice and phone settings, not the number (that is `setHumaCallingNumber`) | `huma:manage` |
 | `listHumaPhoneTools` | Lists every tool it could have on calls | `huma:inspect` |
 | `setHumaPhoneTools` | Turns tools on or off for calls, by name | `huma:manage` |
 | `listHumaNativeSkills` | Lists its native skills | `huma:inspect` |
@@ -264,9 +314,12 @@ in the last column, as you.
 | `listHumaAllocations` | Lists what it is given, by kind, with what its roles let it do in each database | `huma:inspect` |
 | `allocateToHuma` | Gives it a database or a calendar | `huma:manage` |
 | `removeHumaAllocation` | Takes a database or a calendar away from it | `huma:manage` |
+| `listHumaPhoneNumbers` | Lists the workspace's numbers, with what each can carry, the huma that answers its calls, the huma that answers its texts, whether it is assigned to Nova, and the office that holds it | `huma:inspect` |
+| `setHumaCallingNumber` | Picks or clears the number it answers calls on. Does not switch phone calls on | `huma:manage`, and `phone:manage` on the workspace |
+| `setHumaTextingNumber` | Picks or clears the number it answers texts on. Refuses a number assigned to Nova | `huma:manage`, and `phone:manage` on the workspace |
 
 Every permission without a scope is on the huma. In a talk, the voice, phone tool, native skill,
-own skill, database and calendar tools are reached with `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
+own skill, database, calendar and phone number tools are reached with `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
 
 ## Next steps
 

@@ -74,18 +74,20 @@ several budgets combine.
 
 ## What a workspace was given
 
-The **Assets** operations read what the organization gave this workspace, each
+The **Assets** operations show what the organization gave this workspace, each
 on its own permission at the workspace:
 
 | Operation | Permission |
 | --- | --- |
-| [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers), with the huma and office that hold each | `phone:read` |
+| [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers), with the humi that answer each number's calls and texts, whether Nova answers its texts, and the office that holds it | `phone:read` |
+| [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder), for calling or for texting | `phone:manage` |
 | [List a workspace's email addresses](/docs/api-reference/workspaces/assets/listWorkspaceEmailAddresses), with who can send from each | `email:read` |
 | [List the secrets shared with a workspace](/docs/api-reference/workspaces/assets/listWorkspaceSharedSecrets), names only | `secrets:list` |
 | [List who can give the workspace more](/docs/api-reference/workspaces/assets/listTenantAdmins), the account owner and administrators | `workspace:read` |
 
-They are read only. Numbers and addresses are bought and allocated at console
-scope; see [Phone numbers and email](/docs/api-reference/phone-and-email).
+They only read, except one: releasing the huma that answers a number's calls or texts (see
+[Take a number back from a huma](/docs/phone/releasing-a-huma)). Numbers and addresses are
+bought and allocated at console scope; see [Phone numbers and email](/docs/api-reference/phone-and-email).
 
 ## What is not here
 

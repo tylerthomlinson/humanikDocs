@@ -1,88 +1,135 @@
 ---
 title: Give a huma a phone number
-description: Buy a number, give it to a workspace, and pick it on a huma's Voice page so the huma answers calls on it and calls people from it. The rules for who holds a number, and how to take it back.
+description: Allocate a number to the workspace, then pick it for a huma to answer its calls, its texts, or both. One huma per number for each use, how a take-over works, and the same steps with Nova and over the API.
 ---
 
-A [huma](/docs/humi) on [managed agents](/docs/managed-agents) answers calls on
-one number of its own and phones people from it. Getting a number there takes
-three steps, each on a different page and often done by a different person.
+A [huma](/docs/humi) answers calls on one number and texts on one number. It can be the same
+number or two different ones, and one number can have its calls answered by one huma and its
+texts by another. Getting a number to a huma takes two steps: the number is allocated to the
+workspace, then it is picked for the huma, for calling and for texting separately.
 
-This page covers the three steps, the rule of one number per huma and one huma
-per number, how to take a number back, and the same steps over the API. A huma
-on an office answers the number its office holds instead: see
-[Phone numbers](/docs/phone). What the huma does on its calls is on
-[A huma's phone calls](/docs/phone/huma-calls).
+This page covers the steps, the rule of one huma per number for each use, a take-over, asking
+[Nova](/docs/nova/managing-humi#giving-a-huma-a-phone-number) to do it, and the same steps over
+the API. The order in which a number's calls and texts are tried, and where the office comes in,
+is on [Who answers a call or a text](/docs/phone/who-answers-in-order). Taking a number away
+from a huma is on [Take a number back from a huma](/docs/phone/releasing-a-huma).
 
-## Three steps
+## Allocate, then pick
 
 | Step | Where in the console | Who can do it | What it does |
 | --- | --- | --- | --- |
 | **1. Buy it** | **Assets**, **Phone numbers** | A signed-in person with `tenant:manage` on the console. A key cannot | Your organization owns the number and pays for it every month |
-| **2. Give it to a workspace** | The number's page, **Assignment** tab, allocate it to a workspace | A signed-in person with `phone:manage` on the workspace | The number joins the workspace. Your people can text and call from it in the [CRM](/docs/crm) |
-| **3. Pick it for the huma** | The huma's **Voice** page, **Phone calls** tab, **Phone number**, then switch **Answer calls** on | `huma:manage` on the huma and `phone:manage` on the workspace. Also over the API, with a key | The huma answers calls on it and can call people from it |
+| **2. Allocate it to the workspace** | The number's page, **Assignment** tab, allocate it to a workspace | A signed-in person with `phone:manage` on the workspace. A number no workspace holds yet also needs `tenant:manage`, a tenant admin. A key cannot | The number joins the workspace. Your people can text and call from it in the [CRM](/docs/crm) |
+| **3a. Pick it for calling** | The huma's **Voice** page, **Phone calls** tab, **Phone number**, then switch **Answer calls** on | `huma:manage` on the huma and `phone:manage` on the workspace. Also over the API with a key, or ask Nova | The huma answers calls on it and can call people from it |
+| **3b. Pick it for texting** | The huma's **Asset allocations**, **Texting**, then choose the number | `huma:manage` on the huma and `phone:manage` on the workspace. Also over the API with a key, or ask Nova | The huma answers texts to it, and its replies leave from it |
 
-**Picking it is giving it to the huma.** There is no separate step under
-**Assets**. [Nova](/docs/nova/managing-humi) cannot pick or clear a huma's
-number: pick it here, or over the API. Once picked, the number also shows in the huma's **Asset
-allocations**.
+**Picking it is giving it to the huma.** There is no separate step under **Assets**. Once
+picked, the number shows on the huma's **Asset allocations**: under **Calling** ("Answers calls
+on", with a link to its Voice page) and under **Texting** ("Answers texts on"). The workspace's
+**Assets** page also shows it, under **Who holds it** on the number's page, and its
+**Give it to a huma** panel lets someone with `phone:manage` and `huma:manage` pick a huma, then
+**For calling** opens its Voice page and **For texting** its **Texting** tab.
 
-**Only the workspace's numbers are offered.** A number that has not been given to
-the workspace (step 2) is not in the picker. Over the API it is refused with
-`409` `number_not_in_workspace`.
+**Only the workspace's numbers are offered.** Both pickers list only numbers already in the
+workspace (step 2): the calling picker those that take calls, the texting picker those that
+carry texts. If the workspace has none, the texting picker says "This workspace has no numbers
+that take texts yet. A tenant admin gives one to the workspace first." Over the API a number
+outside the workspace is refused with `409` `number_not_in_workspace`.
 
-**Switching Answer calls on sets the number to answer.** A number set to take
-messages only (`voicemail-only`, the default for a new number) is moved to
-answer with AI. A number that rings your people first (`staff-first`) keeps
-doing that, and the huma answers when nobody takes the call. A number set to
-ring only your people (`staff-only`) never reaches the huma. See
-[Who answers](/docs/phone/answering).
+## Calling: one huma answers a number's calls
 
-## One number per huma, one huma per number
+A huma answers calls on one number. A number's calls are answered by one huma.
 
-A huma answers calls on one number. A number is answered by one huma.
+**Switching Answer calls on sets the number to answer.** New numbers already answer with AI
+(`ai`, the default). A number set to take messages only (`voicemail-only`) is moved to answer
+with AI. A number that
+rings your people first (`staff-first`) keeps doing that, and the huma answers when nobody
+takes the call. A number set to ring only your people (`staff-only`) reaches the huma only when nobody is in its ring order.
+See [Who answers](/docs/phone/answering).
 
-**Picking a number another huma answers asks you to take it over.** The console
-says "\{name\} answers calls on this number now. Taking over moves the number to
-this huma and switches phone calls off for the other one." Over the API, the
-answer is `409` `number_voice_taken` with the other huma's id, and sending
-`takeOver: true` moves the number.
+**Calls reach the huma while it runs on [managed agents](/docs/managed-agents).** On an
+office, calls on the number go to the huma of the office that holds the number, when that huma
+runs on an office, else to voicemail. See [Who answers a call or a text](/docs/phone/who-answers-in-order#calls).
 
-**Picking a different number keeps phone calls as they were.** If **Answer
-calls** is on, it stays on, and the huma answers on the new number from that
-moment. A new number that took messages only is set to answer with AI, as
-switching **Answer calls** on would do. The old number is taken from the huma
-and stays in the workspace.
+**Picking a number another huma answers calls on asks you to take it over.** The console says
+"\{name\} answers calls on this number now. Taking over moves the number to this huma and
+switches phone calls off for the other one." Over the API, the answer is `409`
+`number_voice_taken` with the other huma's id, and sending `takeOver: true` moves the number.
+A take-over moves calls only: the other huma keeps answering the number's texts if it did.
 
-**Several humi can still text from one number.** Picking a number decides who
-answers its calls. Texts follow the number's own routing, not the pick. See
-[Text messaging](/docs/phone/texting). A huma can also have other numbers for
-texting, given to it from its office; only the one picked here answers calls.
+**Picking a different number keeps phone calls as they were.** If **Answer calls** is on, it
+stays on, and the huma answers on the new number from that moment. A new number that took
+messages only is set to answer with AI, as switching **Answer calls** on would do. The old
+number is taken from the huma and stays in the workspace.
 
-## Taking it back
+**A number assigned to Nova can still be picked for calling.** Nova cannot answer phone calls
+yet, so calls on a Nova number follow the number's [call order](/docs/phone/who-answers-in-order#calls): its answer mode first (your people, if it rings them), then the huma picked for calling, otherwise voicemail. See
+[Nova numbers](/docs/phone/who-answers-in-order#nova-numbers).
 
-| You | What happens |
-| --- | --- |
-| Pick **No number** on the huma's Voice page | The number is taken from the huma, its phone calls are switched off, and the number stays in the workspace |
-| Archive or delete the huma | The same, and its voice agent is deleted. Restoring an archived huma does not give the number back: pick it again |
-| Take the number out of the workspace | The number is taken from the huma, and its phone calls are switched off |
-| Release the number | The same, and the number is no longer your organization's. See [Taking a number back](/docs/phone#taking-a-number-back) |
-| Move the huma to an office | The pick is kept, but calls do not reach the huma while it runs there. They go to the office's huma if that office holds the number, else to voicemail. Calls reach it again when it is back on managed agents |
+## Texting: one huma answers a number's texts
 
-Taking a number off an office does not change which huma answers it for calls.
+A huma answers texts on one number. A number's texts are answered by one huma, which can be a
+different huma from the one that answers its calls.
+
+**The huma picked for texting answers before the office.** A number allocated to an office
+stays with that office. Once a huma is picked for texting, an inbound text to the number goes
+to that huma instead, and the office stops getting the texts. The office keeps the number,
+can still send from it, and gets the texts back when the huma lets the number go.
+
+**Its replies leave from that number.** When the huma answers in a person's conversation, the
+reply goes out from the number it answers texts on, so the person keeps seeing one number.
+
+**The number's messaging settings still apply.** With text messaging off, nothing is received
+or sent. With automatic replies off (**Let AI answer** on the number's **Messaging** tab),
+texts are stored in the conversation and the huma is not woken, so a person can reply from the
+CRM. See [Text messaging](/docs/phone/texting).
+
+**Picking a number another huma texts on asks you to take it over.** The console says
+"\{name\} answers texts on this number now. Taking over moves its texts to this huma. Calls on
+the number do not change." Over the API the answer is `409` `number_texting_taken` with the
+other huma's id in `holderHumaId`, and `takeOver: true` moves it. The other huma keeps
+answering the number's calls if it did.
+
+**Picking a different number lets go of the old one.** A huma texts on one number at a time.
+The old number stays in the workspace, and its texts go back to the office that holds it, if
+any.
+
+**A number assigned to Nova cannot be picked for texting.** Nova answers that number's texts,
+and a number's texting is held by Nova or by one huma, never both. The texting picker shows such
+a number greyed out, marked "Nova answers its texts". Over the API the pick is refused with
+`409` `number_assigned_to_nova`. A number comes off Nova in one of two ways: a tenant admin unassigns it on the number's
+**Assignment** tab, or someone with `office:manage` on an office allocates it to that office,
+which takes it from Nova. See
+[Nova numbers](/docs/phone/who-answers-in-order#nova-numbers).
+
+## With Nova
+
+Ask [Nova](/docs/nova/managing-humi#giving-a-huma-a-phone-number) "give the front desk our main
+number for texts" or "which numbers can Sam answer calls on?". Nova lists the workspace's numbers
+with who answers the calls and the texts on each, and which are assigned to Nova, then picks one
+from that list. It never types a number from memory. It cannot allocate a number to the
+workspace (step 2): that stays a tenant admin's step in the console.
 
 ## Over the API
 
-Steps 1 and 2 are console only: see [Phone numbers API](/docs/api-reference/phone-and-email).
-Step 3 takes a service account key.
+Steps 1 and 2 are console only: see [Phone numbers and email](/docs/api-reference/phone-and-email).
+Steps 3a and 3b take a service account key.
 
 | Method | Path | Permission |
 | --- | --- | --- |
 | `GET` | [`/w/{workspaceId}/humas/{humaId}/voice/numbers`](/docs/api-reference/humi/voice/listHumaVoiceNumbers) | `huma:inspect` @ the huma |
 | `PUT` | [`/w/{workspaceId}/humas/{humaId}/voice/phone-number`](/docs/api-reference/humi/voice/setHumaVoiceNumber) | `huma:manage` @ the huma, and `phone:manage` @ the workspace |
 | `PUT` | [`/w/{workspaceId}/humas/{humaId}/voice`](/docs/api-reference/humi/voice/updateHumaVoice) | `huma:manage` @ the huma |
+| `GET` | [`/w/{workspaceId}/humas/{humaId}/texting/numbers`](/docs/api-reference/humi/texting/listHumaTextingNumbers) | `huma:inspect` @ the huma |
+| `GET` | [`/w/{workspaceId}/humas/{humaId}/texting`](/docs/api-reference/humi/texting/getHumaTexting) | `huma:inspect` @ the huma |
+| `PUT` | [`/w/{workspaceId}/humas/{humaId}/texting/phone-number`](/docs/api-reference/humi/texting/setHumaTextingNumber) | `huma:manage` @ the huma, and `phone:manage` @ the workspace |
 
-First list the workspace's numbers that take calls, then pick one, then switch
-phone calls on.
+Releasing a huma from a number by the number's side is on
+[Take a number back from a huma](/docs/phone/releasing-a-huma#over-the-api).
+
+### Calling
+
+First list the workspace's numbers that take calls, then pick one, then switch phone calls on.
 
 #### Request
 
@@ -97,7 +144,7 @@ curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voice/numb
 {
   "success": true,
   "numbers": [
-    { "e164": "+16135550142", "sid": "PN0123456789abcdef0123456789abcdef", "label": "Front desk", "voiceHumaId": null, "heldByThisHuma": false, "officeId": null, "routeTo": null }
+    { "e164": "+16135550142", "sid": "PN0123456789abcdef0123456789abcdef", "label": "Front desk", "voiceHumaId": null, "heldByThisHuma": false, "officeId": null, "routeTo": null, "textHumaId": null }
   ]
 }
 ```
@@ -122,22 +169,63 @@ curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/voi
 
 Both `PUT` calls answer `200` with the huma's voice settings as they are now.
 
+### Texting
+
+List the workspace's numbers that carry texts, then pick one. A number with `assignedToNova: true`
+is listed so you can see it, but picking it is refused.
+
+#### Request
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/texting/numbers" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{
+  "success": true,
+  "numbers": [
+    { "e164": "+16135550142", "sid": "PN0123456789abcdef0123456789abcdef", "label": "Front desk", "textHumaId": null, "heldByThisHuma": false, "voiceHumaId": "9b1d4e7a-2c3f-4a5b-8d6e-1f2a3b4c5d6e", "officeId": null, "assignedToNova": false }
+  ]
+}
+```
+
+#### Request
+
+```bash
+curl -X PUT "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/texting/phone-number" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "e164": "+16135550142" }'
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "texting": { "e164": "+16135550142" } }
+```
+
+The body must have the `e164` key. Send `{ "e164": null }` to clear the number; a body without
+`e164` is refused with `400` `invalid_input` and changes nothing.
+
 ## Next steps
 
 <Cards>
   <Card
+    title="Who answers a call or a text"
+    href="/docs/phone/who-answers-in-order"
+    description="The order a number's calls and texts are tried in, Nova numbers, and the office."
+  />
+  <Card
+    title="Take a number back from a huma"
+    href="/docs/phone/releasing-a-huma"
+    description="Release a huma from a number, and what changes when a huma is archived or moved."
+  />
+  <Card
     title="A huma's phone calls"
     href="/docs/phone/huma-calls"
     description="How a call reaches the huma, the calls it places, and the limits."
-  />
-  <Card
-    title="Voice"
-    href="/docs/humi/voice"
-    description="The voice, the speaking model, the greeting and who may change them."
-  />
-  <Card
-    title="Who answers"
-    href="/docs/phone/answering"
-    description="A number's own answer mode, and how it combines with a huma."
   />
 </Cards>

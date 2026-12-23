@@ -34,9 +34,10 @@ tags:
     description: Spending limits for one workspace, or for one employee in it.
   - name: Assets
     description: |
-      What the organization gave a workspace, read only: its phone numbers and
-      who holds each, its email addresses, the names of the secrets shared with
-      it, and who to ask for more. Buying and allocating stay at console scope.
+      What the organization gave a workspace: its phone numbers and who holds
+      each, its email addresses, the names of the secrets shared with it, and
+      who to ask for more. One change is here: releasing the huma that answers
+      a number's calls or texts. Buying and allocating stay at console scope.
 
 components:
   securitySchemes:
@@ -58,6 +59,25 @@ components:
       schema:
         type: string
         examples: [ws_a1b2c3]
+    PhoneNumberE164Path:
+      name: e164
+      in: path
+      required: true
+      description: |
+        The number in E.164 form, with the `+` written as `%2B`. Numbers come
+        from [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers),
+        where they are written with a plain `+`.
+      schema:
+        type: string
+        examples: ['%2B16135550142']
+    PhoneHolderUsePath:
+      name: use
+      in: path
+      required: true
+      description: Which huma to release. `calling` is the huma that answers its calls, `texting` the huma that answers its texts.
+      schema:
+        type: string
+        enum: [calling, texting]
 
   responses:
     BadRequest:
@@ -102,6 +122,7 @@ components:
       properties:
         success: { type: boolean, const: false }
         error: { type: string }
+        message: { type: string, description: A plain sentence for a person. Not every error has one. }
       required: [success, error]
 
     WorkspacePhoneNumber:
@@ -134,8 +155,8 @@ components:
           description: Who gave it to this workspace, as a user ID. Empty when not recorded.
         voiceHuma:
           description: |
-            The huma that answers calls on it, or `null`. Set on the huma's
-            Voice page.
+            The huma that answers calls on it, or `null`. The same huma as
+            `callingHuma`, kept for code written before `callingHuma` existed.
           oneOf:
             - type: 'null'
             - type: object
@@ -143,10 +164,44 @@ components:
                 humaId: { type: string }
                 name: { type: string }
               required: [humaId, name]
+        callingHuma:
+          description: |
+            The huma that answers calls on it, or `null`. Set on the huma's
+            Voice page, or with
+            [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber).
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+              required: [id, name]
+        textingHuma:
+          description: |
+            The huma that answers texts on it, or `null`. It can be a different
+            huma from `callingHuma`. Set on the huma's Asset allocations, or with
+            [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber).
+            Always `null` while `textingNova` is `true`.
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id: { type: string }
+                name: { type: string }
+              required: [id, name]
+        textingNova:
+          type: boolean
+          description: |
+            `true` when the number is assigned to Nova, which answers its texts.
+            A number's texting is held by Nova or by one huma, never both. Nova
+            cannot answer phone calls yet, so `callingHuma` still answers its
+            calls. See [Who answers a call or a text](/docs/phone/who-answers-in-order#nova-numbers).
         inboundOffice:
           description: |
-            The office that receives its inbound, or `null`. `stale` is true
-            when that office no longer exists, and then `name` is `null`.
+            The office that receives its inbound, or `null`. It gets the calls
+            only while no huma answers them, and the texts only while no huma
+            answers them. `stale` is true when that office no longer exists,
+            and then `name` is `null`.
           oneOf:
             - type: 'null'
             - type: object
@@ -159,9 +214,10 @@ components:
           type: string
           enum: [answering, free, needsFix]
           description: |
-            `answering`: a huma or an office holds it. `free`: neither does.
-            `needsFix`: the office that receives its inbound no longer exists.
-      required: [phoneNumber, phoneNumberSid, allocatedAt, allocatedBy, voiceHuma, inboundOffice, status]
+            `answering`: a calling huma, a texting huma, Nova or an office
+            holds it. `free`: none does. `needsFix`: the office that receives
+            its inbound no longer exists.
+      required: [phoneNumber, phoneNumberSid, allocatedAt, allocatedBy, voiceHuma, callingHuma, textingHuma, textingNova, inboundOffice, status]
 
     WorkspaceEmailAddress:
       type: object
@@ -1641,18 +1697,24 @@ paths:
       tags: [Assets]
       description: |
         The phone numbers this workspace holds, and who holds each one inside
-        it: the huma that answers its calls, and the office that receives its
-        inbound.
+        it: the huma that answers its calls, the huma that answers its texts
+        (or Nova, for a number assigned to Nova), and the office that receives
+        its inbound. The two humi can be the same huma or two different ones.
+        A huma picked for a use answers it before the office; the office keeps
+        the number and gets that use back when the huma lets go. See
+        [Who answers a call or a text](/docs/phone/who-answers-in-order).
 
         This is how a member who only works in one workspace sees its numbers.
         The organization's whole inventory, buying and allocating are console
         scope; see [Phone numbers and email](/docs/api-reference/phone-and-email).
         A number appears here once someone has given it to this workspace.
 
-        `status` sums up each row: `answering` when a huma or an office holds
-        it, `free` when neither does, and `needsFix` when the office that
+        `status` sums up each row: `answering` when a huma, Nova or an office
+        holds it, `free` when none does, and `needsFix` when the office that
         receives its inbound no longer exists. A `needsFix` number is fixed in
-        the console by choosing another office.
+        the console by choosing another office. To release a huma from a
+        number, use
+        [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder).
 
         **Permission:** `phone:read` @ `workspace/{workspaceId}`
       responses:
@@ -1670,6 +1732,87 @@ paths:
                     items: { $ref: '#/components/schemas/WorkspacePhoneNumber' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/phone-numbers/{e164}/holders/{use}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/PhoneNumberE164Path'
+      - $ref: '#/components/parameters/PhoneHolderUsePath'
+
+    delete:
+      operationId: releasePhoneNumberHolder
+      summary: Release a number's huma
+      tags: [Assets]
+      description: |
+        Releases the huma that answers this number's calls (`calling`) or its
+        texts (`texting`), from the number's side, without finding the huma
+        first. The number stays in the workspace. Who holds what is in
+        [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers).
+
+        | `use` | What changes |
+        | --- | --- |
+        | `calling` | The huma no longer answers the number's calls, and its phone calls are switched off. Calls then follow the number's answer mode: when AI answers, the huma on the office that holds the number takes them if that huma runs on an office (that one, or the office it moved to), otherwise they go to voicemail |
+        | `texting` | The huma no longer answers the number's texts. Texts go to the huma on the office that holds the number, if there is one, otherwise they are stored with no reply |
+
+        The other use is not touched, and neither is the office. A number with
+        no huma for that use answers `200` with `released: null` and changes
+        nothing, so the call is safe to repeat. Nova's hold on a number's texts
+        is not released here: a number comes off Nova when a tenant admin
+        unassigns it in the console, or when someone with `office:manage`
+        allocates it to an office. See
+        [Take a number back from a huma](/docs/phone/releasing-a-huma).
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/assets/phone-numbers" \
+          -H "Authorization: Bearer $HOS_KEY"
+
+        curl -X DELETE "$HOS_API/w/ws_a1b2c3/assets/phone-numbers/%2B16135550142/holders/texting" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `phone:manage` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: Done. `released` is the huma that was released, or `null` when no huma held that use.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  e164: { type: string, examples: ['+16135550142'] }
+                  use: { type: string, enum: [calling, texting] }
+                  released: { type: [string, 'null'], description: 'The huma''s id, or `null`.' }
+              example:
+                success: true
+                workspaceId: ws_a1b2c3
+                e164: '+16135550142'
+                use: texting
+                released: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+        '400':
+          description: |
+            `error: invalid_input`. The number is not in E.164 form, or `use`
+            is not `calling` or `texting`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: invalid_input
+                message: "use must be 'calling' or 'texting'"
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found`. The number is not one of this workspace''s numbers.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: not_found
+                message: This number is not one of this workspace's numbers.
         '500': { $ref: '#/components/responses/ServerError' }
 
   /w/{workspaceId}/assets/email-addresses:

@@ -7,9 +7,11 @@ Phone numbers and email addresses are **tenant assets**. They are bought or
 verified once at tenant level, allocated down to an office, and then used by
 that office.
 
-A huma on managed agents is given a number on its own Voice page instead,
-through the [Humi API](/docs/api-reference/humi): see
-[Give a huma a phone number](/docs/phone/huma-number).
+A huma is given a number for calls on its own Voice page, and for texts under
+**Texting** on its Asset allocations, through the [Humi API](/docs/api-reference/humi):
+see [Give a huma a phone number](/docs/phone/huma-number). A huma picked for a use
+answers it before the office, as
+[Who answers a call or a text](/docs/phone/who-answers-in-order) describes.
 
 The important thing to understand is that those are **two different planes with
 two different credentials.**
@@ -96,7 +98,7 @@ Search is a `POST` because it carries many filters. It changes nothing.
 
 A number belongs to exactly one workspace, and allocating it to a second is
 refused. An office can hold several numbers, with one marked primary, and only
-the primary receives inbound. Allocating to an office records the workspace
+the primary receives inbound calls and texts that no huma is picked for. Allocating to an office records the workspace
 allocation at the same time.
 
 A number that no workspace holds yet belongs to the organization. Putting it in
@@ -182,7 +184,8 @@ inbound. These report that and fix it when the two disagree.
 
 `routing` reads the whole picture in one call: the workspace, every office
 holding the number, which one receives inbound, and anything inconsistent
-between them. It changes nothing.
+between them. It also names the huma picked to answer the number's calls and the
+huma picked to answer its texts, each tried before the office. It changes nothing.
 
 The two `DELETE` paths clear up after a deleted office. They sit at console scope
 rather than office scope because the office they would otherwise be checked
@@ -227,7 +230,7 @@ because both evaluate `phone:send`.
 | `phone:read` | See numbers |
 | `phone:send` | Send a message from an allocated number |
 | `phone:call` | Mint a browser calling credential; list the humi that can call and have one call someone. On managed agents, also what lets a huma place a call with its own call tool |
-| `phone:manage` | Allocate and deallocate the numbers a workspace holds, and set the number a huma answers on. Buying needs `tenant:manage` |
+| `phone:manage` | Allocate and deallocate the numbers a workspace holds, pick the numbers a huma answers calls and texts on, and release a huma from a number. Buying needs `tenant:manage` |
 
 <Callout>
   The built-in Office Agent role (`office-agent`) holds **`phone:send` and `phone:call`**. A

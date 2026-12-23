@@ -1,20 +1,34 @@
 ---
 title: Who answers
-description: Sending a number to your huma, to your people in order, or to both.
+description: Each number uses one way to answer calls, chosen on its Routing page.
 ---
 
-Every number decides for itself who picks up. One line can go straight to a
-huma while another rings three people first and falls back to the huma
-behind them.
+Each number uses **one** way to answer calls, chosen on its **Routing** page in the console:
+**Off** (voicemail), **AI receptionist**, or **Forward to staff**. Only the one you choose is
+used. The one combination is inside Forward to staff: its **Hand to AI** switch passes a call
+nobody picked up to the huma.
+
+**AI calling needs AI receptionist.** A huma answers calls on a number only while that number is
+on AI receptionist, or on Forward to staff with Hand to AI on.
 
 **The huma** is the one that answers calls on the number, picked on its
 **Voice** page (see [Give a huma a phone number](/docs/phone/huma-number)), or
-else the huma of the office that holds the number.
+else the huma of the office that holds the number. The full order a call is tried in,
+and why Nova never answers calls yet, is on
+[Who answers a call or a text](/docs/phone/who-answers-in-order).
 
 <AnswerModes />
 
-The default is `voicemail-only`. A number you have just allocated takes messages
-until you choose how it answers.
+The default is `ai` (AI receptionist). A number you buy or give to a workspace answers with
+AI as soon as a huma is picked for calling or an office holds it; until then, callers get
+voicemail. Choose **Off** (`voicemail-only`) to only take messages.
+
+| Console choice | `answerMode` |
+| --- | --- |
+| Off | `voicemail-only` |
+| AI receptionist | `ai` |
+| Forward to staff, Hand to AI on | `staff-first` |
+| Forward to staff, Hand to AI off | `staff-only` |
 
 ## Ringing your people
 

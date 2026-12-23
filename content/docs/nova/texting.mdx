@@ -9,20 +9,27 @@ permissions, your budget. The conversation also appears in your normal Nova chat
 so you can pick it up in the app afterwards.
 
 This is the assistant, not a receptionist. If you want a number that answers your
-customers, allocate it to an office instead. See
-[Phone](/docs/phone).
+customers, pick it for a huma's texts or allocate it to an office instead. See
+[Give a huma a phone number](/docs/phone/huma-number) and [Phone](/docs/phone).
+
+**Nova cannot answer phone calls yet.** A Nova number answers texts only. Calls to it
+follow the number's [call order](/docs/phone/who-answers-in-order#calls): its answer mode first (your people, if it rings them), then the huma picked for calling, otherwise voicemail. See
+[Nova numbers](/docs/phone/who-answers-in-order#nova-numbers).
 
 ## Assigning a number
 
-In the console, go to **Assets → Phone Numbers**, open a number, and use the
-**Assignment** tab. The Nova section there shows the workspace that owns the
+A tenant admin does this in the console: go to **Assets → Phone Numbers**, open a
+number, and use the **Assignment** tab. The Nova section there shows the workspace that owns the
 number and a button to switch it.
 
 <Callout type="warn">
   **A number can be given to Nova or an office, not both.** This is the same rule
   that lets a number receive inbound for only one office. Switching removes the
   previous assignment, and the console tells you exactly what it is about to
-  remove before you confirm.
+  remove before you confirm. A number's texting is also held by Nova or by one
+  huma, never both: assigning it to Nova takes texting from the huma picked for
+  it, and while it is Nova's no huma can be picked for its texts. The huma picked
+  for its calls keeps them.
 </Callout>
 
 The number must be able to receive SMS. A voice only number cannot be assigned.

@@ -1,0 +1,120 @@
+---
+title: Take a number back from a huma
+description: Release a huma from a number's calls or texts, from the number's page or from the huma's own pages, and what changes when a huma is archived, deleted or moved, or the number leaves the workspace.
+---
+
+A huma that answers a number's calls or texts can be released from it without touching the
+number itself. The number stays in the workspace, the office that holds it gets that use back,
+and the other use does not change.
+
+This page covers the ways to release a huma from a number, what happens to the calls and texts
+afterwards, the other actions that take a number from a huma, and the same release over the
+API. Picking a huma for a number is on [Give a huma a phone number](/docs/phone/huma-number).
+Taking the number away from the workspace or giving it up entirely is on
+[Phone numbers](/docs/phone#taking-a-number-back).
+
+## Releasing a huma from a number
+
+| You | Where | Who can do it | What happens |
+| --- | --- | --- | --- |
+| Pick **No number** on the huma's **Voice** page | **Phone calls** tab | `huma:manage` on the huma and `phone:manage` on the workspace | The huma no longer answers the number's calls, and its phone calls are switched off. Its texts do not change |
+| Pick **No number** under **Texting** on the huma's **Asset allocations** | The huma's page | `huma:manage` on the huma and `phone:manage` on the workspace | The huma no longer answers the number's texts. Its calls do not change |
+| **Release** under **Who holds it**, on the number's page in the workspace's **Assets** | The workspace | `phone:manage` on the workspace | The same as one of the rows above, for calling or for texting, without opening the huma |
+| Ask Nova "take Sam off the support line" | A chat with [Nova](/docs/nova/managing-humi#giving-a-huma-a-phone-number) | The same as the huma's pages, checked as you | The same as one of the first two rows |
+
+**Release asks first.** The console names the huma and the use: "Release calling on \{number\}?"
+or "Release texting on \{number\}?", and says the number stays in the workspace and the other use
+does not change.
+
+**Releasing works from the number's side.** You do not need `huma:manage` on the huma to
+release it from the **Assets** page, only `phone:manage` on the workspace, because you are
+changing who answers the number, not the huma.
+
+## What happens to the calls and texts afterwards
+
+| Use released | Where it goes next |
+| --- | --- |
+| Calling | Calls follow the number's [answer mode](/docs/phone/answering). When AI answers, the huma on the office that holds the number takes them, if that huma runs on an office (that one, or the office it moved to). Otherwise they go to voicemail |
+| Texting | Texts go to the huma on the office that holds the number, if there is one. Otherwise they are stored in the person's conversation with no reply |
+
+Releasing does not put the answer mode back to what it was before the huma was picked, and it
+does not touch the office's hold on the number. The full order is on
+[Who answers a call or a text](/docs/phone/who-answers-in-order).
+
+## Other actions that take a number from a huma
+
+| You | What happens |
+| --- | --- |
+| Archive or delete the huma | It is released from both uses, its phone calls are switched off, and its voice agent is deleted. Restoring an archived huma does not give either pick back: pick the numbers again. See [Archive, restore and delete](/docs/humi/archive-and-delete) |
+| Take the number out of the workspace | The huma is released from both uses, and its phone calls are switched off |
+| Release the number | The same, and the number is no longer your organization's. See [Taking a number back](/docs/phone#taking-a-number-back) |
+| Assign the number to Nova (a tenant admin, in the console) | The huma picked for texting is released from it, since Nova now holds the texting. The calling huma keeps the number's calls, because Nova cannot answer phone calls yet. See [Nova numbers](/docs/phone/who-answers-in-order#nova-numbers) |
+| Delete the workspace | Every pick on its numbers goes with it |
+| Move the huma to an office | Both picks are kept. Calls do not reach the huma while it runs on an office: they go to the huma of the office that holds the number, when that huma runs on an office, else to voicemail, and reach it again when it is back on managed agents. See [Moving a huma](/docs/workplaces/moving-a-huma) |
+
+Taking a number off an office does not change which huma answers its calls or its texts.
+
+## Over the API
+
+The release takes a service account key with `phone:manage` on the workspace. The number goes
+in the path with its `+` written as `%2B`, and `use` is `calling` or `texting`. Get the numbers
+and who holds each from
+[List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers).
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| `GET` | [`/w/{workspaceId}/assets/phone-numbers`](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers) | `phone:read` @ the workspace |
+| `DELETE` | [`/w/{workspaceId}/assets/phone-numbers/{e164}/holders/{use}`](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder) | `phone:manage` @ the workspace |
+
+#### Request
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/assets/phone-numbers" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Request
+
+```bash
+curl -X DELETE "$HOS_API/w/ws_a1b2c3/assets/phone-numbers/%2B16135550142/holders/texting" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "workspaceId": "ws_a1b2c3", "e164": "+16135550142", "use": "texting", "released": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90" }
+```
+
+`released` is the huma that was let go. When no huma held that use, the answer is still `200`,
+with `released: null`, and nothing changes, so the call is safe to repeat.
+
+| Status | `error` | When |
+| --- | --- | --- |
+| `400` | `invalid_input` | The number is not in E.164 form, or `use` is not `calling` or `texting` |
+| `404` | `not_found` | The number is not one of this workspace's numbers |
+
+From the huma's side, the same release is a pick of `null`:
+[Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber) for calls and
+[Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber) with
+`{ "e164": null }` for texts.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Who answers a call or a text"
+    href="/docs/phone/who-answers-in-order"
+    description="The order a number's calls and texts are tried in, and where the office comes in."
+  />
+  <Card
+    title="Give a huma a phone number"
+    href="/docs/phone/huma-number"
+    description="Allocate a number to the workspace, then pick it for calling, texting, or both."
+  />
+  <Card
+    title="Phone numbers"
+    href="/docs/phone"
+    description="Owning, allocating, deallocating and releasing a number."
+  />
+</Cards>

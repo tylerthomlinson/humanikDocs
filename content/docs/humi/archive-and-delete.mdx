@@ -52,10 +52,12 @@ them.
 **Its scheduled runs are switched off** until it is restored. A scheduled run
 someone had already switched off stays off.
 
-**Its phone number is taken from it.** It stops answering calls on the number
-picked on its [Voice](/docs/humi/voice) page, its phone calls are switched off,
-and its voice agent is deleted. The number stays in the workspace. Restoring the
-huma does not give the number back: pick it again.
+**Its phone numbers are taken from it.** It stops answering calls on the number
+picked on its [Voice](/docs/humi/voice) page and texts on the number picked under
+**Texting**, its phone calls are switched off, and its voice agent is deleted. The
+numbers stay in the workspace, and an office that holds one gets its calls or
+texts back. Restoring the huma does not give the numbers back: pick them again.
+See [Take a number back from a huma](/docs/phone/releasing-a-huma).
 
 **Some changes are still accepted on an archived huma today.** The console says
 an archived huma cannot be changed. These are refused with `409` and
@@ -78,7 +80,7 @@ to someone with `huma:manage` on the workspace.
 | Its status | Active again, in the workplace it had |
 | Its [scheduled runs](/docs/managed-agents/scheduled-runs) | The ones the archive switched off are switched on again. A one-time run whose time passed while it was off is not run. A huma with no workplace keeps them off until it is placed |
 | An office it runs on | Not started. Start the office yourself |
-| Its phone number | Not given back. Pick it again on its [Voice](/docs/humi/voice) page |
+| Its phone numbers | Not given back. Pick them again: for calls on its [Voice](/docs/humi/voice) page, for texts under **Texting** on its **Asset allocations**. See [Give a huma a phone number](/docs/phone/huma-number) |
 
 Restoring a huma that is not archived is refused with `409` and
 `huma_not_archived`. Over the API, restore is
@@ -99,8 +101,8 @@ removes:
 - its change notices;
 - its scheduled runs;
 - its own service account, so nothing can act as it again;
-- its voice agent. The number it answered calls on is taken from it and stays in
-  the workspace.
+- its voice agent. The numbers it answered calls and texts on are taken from it and
+  stay in the workspace.
 
 ### If the huma runs somewhere
 

@@ -43,7 +43,7 @@ curl "$HOS_API/w/ws_a1b2c3/humas" \
 | `vault:list`, `vault:write` | The huma's vault, at `workspace/{workspaceId}/huma/{humaId}/vault` |
 | `office:manage`, `office:use` | Checked on the office as well, when a call places a huma on an office, takes it off one, or runs a huma that is on one |
 | `workspace:read` | List the models and machines a huma can think with |
-| `phone:manage`, `phone:call` | Checked on the workspace as well, when picking a huma's phone number (`phone:manage`) or placing a call (`phone:call`). See [Voice](/docs/humi/voice) |
+| `phone:manage`, `phone:call` | Checked on the workspace as well, when picking the number a huma answers calls or texts on (`phone:manage`) or placing a call (`phone:call`). See [Give a huma a phone number](/docs/phone/huma-number) and [Voice](/docs/humi/voice) |
 
 A huma's own service account may read itself and list its vault's secret names
 without a grant. It cannot run or change itself that way.

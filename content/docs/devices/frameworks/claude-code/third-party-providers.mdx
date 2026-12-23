@@ -102,6 +102,24 @@ Pick the level that fits what you want the model to do. In the example above, `x
 
 A gateway whose model accepts `high`, or that picks the effort itself, needs no row here. It is the one variable in this list that is conditional rather than required.
 
+## The context window
+
+Claude Code knows the context window of Claude models only. For a model it does not know, such as
+`deepseek/deepseek-v4.1-flash`, it does not ask the gateway: it guesses, and recent versions guess
+1M tokens. A smaller model then overflows before Claude Code compacts it.
+
+**You do not need to set anything for this.** With humanikd 0.1.53 or later, Humanik looks up the
+model that answered on the platform model list and starts each run with its window
+(`CLAUDE_CODE_MAX_CONTEXT_TOKENS`) and its largest answer (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`). See
+[Claude Code on your machine](/docs/managed-agents/context-and-compaction#claude-code-on-your-machine).
+
+Set them yourself only when your gateway stops earlier than the model's own window. A value in
+**Environment for this setup's jobs** wins over Humanik's:
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | e.g. `131072` | The window your gateway really allows. Applies to a model id Claude Code does not know (Claude Code 2.1.324 or later) |
+
 ## The one trap that catches everyone
 
 `ANTHROPIC_API_KEY` being merely *unset* is not the same as being *empty*, and

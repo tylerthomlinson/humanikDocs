@@ -1007,6 +1007,24 @@ paths:
                   lastCompactAt:
                     type: string
                     format: date-time
+                  runtime:
+                    type: object
+                    description: |
+                      Present when the last reply ran on your machine (Tether). For
+                      Tether Runtime, `usedTokens` is what the agent reported, and
+                      `model` is the model it really called. See
+                      [Claude Code on your machine](/docs/managed-agents/context-and-compaction#claude-code-on-your-machine).
+                    properties:
+                      runtime: { type: string, const: tether }
+                      framework:
+                        type: string
+                        description: The agent that ran the reply, for example `claude-code`, `openclaw` or `ollama`.
+                      frameworkVersion: { type: string, description: "The agent's version, when it reports one." }
+                      model: { type: string, description: The model the agent called, as the provider named it. }
+                  lastSelfCompactAt:
+                    type: string
+                    format: date-time
+                    description: When the agent on your machine last compacted its own session.
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

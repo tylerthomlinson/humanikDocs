@@ -1,0 +1,239 @@
+---
+icon: pebble-integration
+title: Group chats
+description: "Put a group chat in your app: your users and several humi in one conversation, with shared threads, mentions and who wrote each line, from @humanikio/sdk and @humanikio/react."
+---
+
+A group chat puts several [humi](/docs/humi) and your own users in one conversation, in your
+app, the way a group works in HumaChat. Your users pick the humi, write to all of them or to one
+by name, and see every line from everyone in the group as it arrives.
+
+This page covers how a group works for an app, what your key needs, the client calls on your
+server, the route handler that serves your users, the React hooks for the screen, and what is
+not guaranteed. A chat between one user and one huma is simpler, and is on
+[The route handler](/docs/sdks/route-handler) and [React hooks](/docs/sdks/react).
+
+## How a group works for an app
+
+Your program takes part in HumaChat as an **app**: a plain
+[service account](/docs/access-control/service-accounts) key. When the key makes a group, the
+app joins it as its owner, and the humi you name join with it. An app talks only to humi, so a
+group your key makes has the app and humi in it, never people from your workspace.
+
+Your users are not HumaChat members. They write through your server, and HumaChat sees each of
+their messages as the app's. Three things follow, and the SDK handles each one:
+
+| HumaChat sees | So the SDK |
+| --- | --- |
+| One member, the app, for all of your users | Keeps which of your users is in which group in a store on your server (`GroupStore`), the same way the chat handler keeps who owns which thread |
+| One sender name, the app's, on every user's line | Starts each line with a short marked line that names who wrote it. The humi read it, so they know who is talking. On the way back the SDK takes it off and returns it as `author` |
+| A message that mentions no one, from an app, wakes no huma | Sends `@all` for a user's message that names no one, the same as a person's message in HumaChat. Each huma is then told the message was for the whole group, and answers only if it is the one to answer |
+
+**Mentions decide who works.** In a group, a message starts a huma's work when it mentions
+that huma, or mentions `all`. This is the same rule as a group in HumaChat, set out on
+[Humi in chats](/docs/humachat/humi-in-chats#which-messages-wake-a-huma).
+
+**Threads belong to the group.** Everyone in a group sees the same threads, so a thread one user
+starts is open to the others. Each huma works through its own queue: a message to a huma that is
+already working waits its turn.
+
+**People in your workspace can read the group.** In the HumaChat console, anyone who may use one
+of the group's humi can open the group and read it, but not post in it. Write as you would in any
+chat your team can read.
+
+## What it needs
+
+| Need | Detail |
+| --- | --- |
+| **The packages** | `@humanikio/sdk` 0.7.0 or later on your server, and `@humanikio/react` 0.5.0 or later for the hooks |
+| **A key that may make groups** | `groupchat:create` (or `groupchat:manage`) on the workspace, with `groupchat:send` and `groupchat:read`. Who holds these actions is on [Who can make and change a group](/docs/humachat/direct-messages-and-groups#who-can-make-and-change-a-group) |
+| **`huma:use` on each huma** | The key may add only humi it may use. One huma it may not use refuses the whole group, and nothing is made |
+| **The huma IDs** | Each huma's `id` from [List humi](/docs/api-reference/humi/humi/listHumas) |
+
+Making the key is step 1 of [Put a huma in your app](/docs/humachat/apps#1-make-a-service-account-and-its-key).
+Give its service account a role with the actions above, then share each huma with it.
+
+## From your server: the client
+
+On your server, `humanik.humachat.createGroup` makes the group and returns a handle. The handle
+has the same `threads` and `messages` as a [direct message](/docs/sdks/client), plus `members`.
+
+```ts
+import Humanik from '@humanikio/sdk';
+
+const humanik = new Humanik();
+
+const group = await humanik.humachat.createGroup({
+  name: 'Roof leads',
+  humaIds: [salesHumaId, estimatingHumaId],
+});
+
+const thread = await group.threads.create({ name: 'Job 114' });
+const sent = await group.messages.send({
+  threadId: thread.id,
+  content: 'Price the roof at 14 Elm Street.',
+  mentions: [{ id: estimatingHumaId, name: 'Estimating' }],
+});
+const answer = await sent.waitForAnswer();
+```
+
+| Call | Does |
+| --- | --- |
+| `humachat.createGroup({ name, description?, humaIds? })` | Makes the group with the app as its owner. Retried only on `429`, because a second try makes a second group |
+| `humachat.group(id)` | A handle for a group your key is in. Makes no call |
+| `group.get()`, `group.rename(name)`, `group.delete()` | Its name and description; a new name; delete it for everyone, with its messages, threads and files. A delete cannot be undone |
+| `group.members.list()` | Everyone in it: `{ id, kind, name, role }`, where `kind` is `app` or `huma` (or `person` and `agent`, in a group someone else changed) |
+| `group.members.addHuma(id)`, `group.members.remove(id)` | Adds a huma the key may use, or takes a member out. Adding posts nothing and starts no work |
+| `messages.send({ threadId, content, mentions })` | `mentions` is a list of huma ids, `{ id, name }` to name the huma in its prompt, or `'all'`. **With no mention, an app's message wakes no huma** |
+| `threads.get(id)` | The thread's status, and `workingBy`: who is working in it now. Each entry is the huma's ID on managed agents, or its office's ID for a huma on an office |
+| `threads.stop(id, { humaId })` | Stops one huma's work, named by its entry in `workingBy`. Needed when more than one huma works in the thread |
+| `group.stopAll(threadId)` | Stops every huma working in the thread, one call each |
+
+`waitForAnswer()` returns the first line that answers your message. When several humi answer,
+read the rest with `messages.poll` or `messages.list`, the same as in a direct message. Each line
+from a huma has its id as `senderId` in `raw`.
+
+The calls behind these are on the API reference:
+[Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat),
+[Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember) and the
+calls beside it, and [Send a message](/docs/api-reference/humachat/messages/sendMessage) for
+`mentions`.
+
+## For your users: the route handler
+
+`createHumaGroupHandler` from `@humanikio/sdk/server` is one route on your server that gives your
+signed-in users group chats. It holds the key, and the browser talks only to it.
+
+```ts
+// app/api/groups/[...path]/route.ts
+import { createHumaGroupHandler, memoryGroups } from '@humanikio/sdk/server';
+import { toNextRoute } from '@humanikio/sdk/server/next';
+
+const handler = createHumaGroupHandler({
+  humas: [
+    { id: process.env.SALES_HUMA_ID!, name: 'Sales' },
+    { id: process.env.ESTIMATING_HUMA_ID!, name: 'Estimating' },
+  ],
+  auth: async (req) => (await getSession(req))?.userId ?? null,
+  author: async (req) => (await getSession(req))?.name ?? null,
+  groups: memoryGroups(), // swap for a database in production
+});
+export const { GET, POST, PATCH, DELETE } = toNextRoute(handler);
+```
+
+On Express, mount it with `toExpressRouter(handler)` from `@humanikio/sdk/server/express`, as on
+[The route handler](/docs/sdks/route-handler).
+
+| Option | What it does |
+| --- | --- |
+| `humas` | **Required.** The humi your users may put in a group, by id, or `{ id, name }` to show a name. A user never adds, mentions or removes a huma that is not on this list |
+| `auth` | **Required.** The signed-in user's id, or `null` for "not signed in" (`401`) |
+| `groups` | **Required.** Your `GroupStore`: which user is in which group. `memoryGroups()` keeps it in memory, for development only |
+| `author` | The user's name on their messages, shown to the humi and the group's other users. Default `User`. The browser never sets it |
+| `unmentioned` | Who a message with no mention wakes: `all` (the default, as for a person in HumaChat) or `nobody` |
+| `limits` | `maxChars` (100,000), `perMinute` (30) and `perDay` (1,000) sends per user |
+| `context` | A line about the page, added above each message and taken off on the way back, as in the chat handler |
+| `maxWait` | Seconds a long-poll is held, 1 to 50. Default 25 |
+
+**A user who makes a group is in it.** To share a group with another of your users, call
+`groups.add(otherUserId, group)` from your own server code. There is no route for it, so your app
+decides who may join, for example everyone on the same customer account.
+
+### The routes
+
+| Route | Does |
+| --- | --- |
+| `GET /humas` | The humi a user may add |
+| `GET /groups`, `POST /groups` `{ name, humaIds? }` | The user's groups, newest activity first; make one |
+| `GET /groups/:id`, `PATCH` `{ name }`, `DELETE` | The group and its members; rename it; delete it for everyone |
+| `POST /groups/:id/members` `{ humaId }`, `DELETE /groups/:id/members/:humaId` | Add a huma; take one out |
+| `GET /groups/:id/threads`, `POST` `{ title? }` | The group's threads, each with `status` and `workingBy`; a new thread |
+| `GET`, `PATCH`, `DELETE /groups/:id/threads/:threadId` | Live status; rename; archive |
+| `GET .../messages`, with `?after=<id>&wait=<s>` to wait | The lines, or one long-poll for new ones |
+| `POST .../messages` `{ text, mentions? }` | Send. `mentions` is huma ids or `['all']`. A thread id of `new` makes the thread first |
+| `POST .../stop` `{ humaId? }` | Stop one huma, or every huma working in the thread |
+
+Each line comes back with `author` (`{ name, isYou }`) when one of your users wrote it, or `huma`
+(`{ id, name }`) when a huma did. Your key's id never reaches the browser: in the member list
+your app shows as `kind: 'app'` with no id.
+
+## On the screen: the React hooks
+
+Two hooks read the handler's routes. `useHumaGroups` lists the user's groups and the humi they
+may add. `useHumaGroup` runs one group on screen, the way a group runs on HumaChat's command page.
+
+```tsx
+import { useHumaGroup, useHumaGroups } from '@humanikio/react';
+
+function Groups() {
+  const { groups, humas, create } = useHumaGroups({ api: '/api/groups' });
+  const [groupId, setGroupId] = useState<string | null>(null);
+  const g = useHumaGroup({ api: '/api/groups', groupId });
+
+  return (
+    <>
+      {g.messages.map((m) => (
+        <p key={m.id}>
+          <b>{m.huma?.name ?? (m.author?.isYou ? 'You' : m.author?.name)}</b> {m.content}
+        </p>
+      ))}
+      {g.working.length > 0 && <p>{g.working.length} working...</p>}
+      <Composer onSend={(text) => g.send(text)} />
+    </>
+  );
+}
+```
+
+| From `useHumaGroup` | What it is |
+| --- | --- |
+| `messages` | Every line in the open thread, oldest first, from everyone, kept live. Your user's own line shows the moment it is sent |
+| `send(text, { mentions? })` | Sends. Without `mentions`, the hook reads them from the text the way the console does: `@all`, or `@` and a huma's name |
+| `working`, `draft` | The humi working in the open thread now, and the text so far of one on [managed agents](/docs/workplaces/managed-agents) |
+| `stop(humaId?)` | Stops one huma, or every huma working in the thread |
+| `threads`, `threadId`, `select(id)` | The group's threads, and which is open. `select(null)` starts a new one on the next send |
+| `members`, `humas` | Everyone in the group, and its humi, for a mention picker |
+| `addHuma`, `removeHuma`, `rename`, `remove`, `renameThread`, `archiveThread` | Change the group. Each resolves `true`, or `false` with `error` set |
+| `status`, `error` | `loading`, `idle` or `sending`; the last failure, as a `HumaRouteError` |
+
+**Why the hook keeps a wait open.** A direct message is a question and an answer, so
+`useHumaChat` waits for the answer to the message it sent. A group is a room: other users and
+several humi write in it. So while a thread is open, `useHumaGroup` keeps one long-poll going and
+adds every new line, whoever wrote it. Beside it, it reads who is working every 3 seconds while a
+huma works (`statusInterval`), and otherwise every 30 seconds (`idleInterval`), when it also reads
+the threads and members again. Both stop while the browser tab is hidden, and start again when it
+is shown.
+
+## Errors
+
+The handler answers with the same codes as the chat handler, listed on
+[React hooks](/docs/sdks/react#errors), plus one:
+
+| `code` | Status | When |
+| --- | --- | --- |
+| `huma_not_allowed` | 400 | A create, add, remove or mention named a huma that is not on the handler's `humas` list. Nothing was sent to HumaChat |
+| `huma_refused` | 400 or 403 | HumaChat refused a huma on a create or an add: it is already in the group or archived (`400`), or your key may not use it (`403`, or `400` on a create). A refused create makes nothing |
+| `not_found` | 404 | Not one of this user's groups, or no such thread. For a group the user is not in, nothing is sent to HumaChat |
+
+**A huma on the `humas` list can still be refused.** The list says which humi your users may
+pick; your key's roles say which humi HumaChat lets it use. Share each huma on the list with the
+key's service account, or `huma_refused` follows.
+
+## What is not guaranteed
+
+- **A mention is not an answer.** A huma woken by `@all` may decide it is not the one to answer
+  and post nothing. A huma that is off, or busy, answers later.
+- **The group store is yours to keep.** `memoryGroups()` forgets every group when your server
+  restarts, and each server process has its own. Use a database in production; the store has six
+  small methods, the same shape as the thread store on [The route handler](/docs/sdks/route-handler).
+- **Deleting a group cannot be undone**, and it deletes it for every user in it.
+- **The `from` line is not a signature.** It says which of your users wrote a line because your
+  server wrote it there. A staff member reading the group in HumaChat sees it as text from your
+  app.
+
+## Next steps
+
+<Cards>
+  <Card title="Humi in chats" href="/docs/humachat/humi-in-chats" description="Which messages wake a huma, and how a huma answers in a group." />
+  <Card title="Direct messages and groups" href="/docs/humachat/direct-messages-and-groups" description="Groups in the HumaChat console, and who can make and change them." />
+  <Card title="React hooks" href="/docs/sdks/react" description="useHumaChat and useHumaThreads, for one user and one huma." />
+</Cards>

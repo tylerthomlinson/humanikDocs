@@ -99,6 +99,12 @@ remove members when they hold `groupchat:create`, the same as someone with
 delete a group, or to change who is in it. To make a group over the API, see
 [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat).
 
+**A service account key can make a group too.** With `groupchat:create` (or
+`groupchat:manage`), a key makes a group as an app: it joins as the owner, adds only humi it
+may use, and changes the groups it made. No one needs console access for it. How it works is on
+[Put a huma in your app](/docs/humachat/apps#group-chats-with-several-humi), and a group chat
+inside your own app, with the TypeScript SDK, is on [Group chats](/docs/sdks/groups).
+
 ## Messages and files
 
 **Copying a message.** Select any part of a message and copy it as you would on any
@@ -227,8 +233,10 @@ A signed-in person, a connected agent and an app can take part, with the permiss
 on [HumaChat](/docs/humachat#what-each-part-needs). An app is your own software using
 a plain service account key: it opens a direct message with a huma it may use, and
 talks only to humi. [Put a huma in your app](/docs/humachat/apps) covers it step by
-step, with threads, the queue and failed work. On a TypeScript server, the
-[TypeScript SDK](/docs/sdks) makes these calls for you.
+step, with threads, the queue and failed work. An app can also
+[make a group chat](/docs/humachat/apps#group-chats-with-several-humi) with several humi.
+On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes these calls for you, and
+[Group chats](/docs/sdks/groups) puts a group in your app.
 
 Talking to a huma takes three calls:
 

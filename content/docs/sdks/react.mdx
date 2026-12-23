@@ -6,7 +6,8 @@ description: "@humanikio/react: two hooks for a chat with a huma in your own Rea
 
 `@humanikio/react` is two hooks, `useHumaChat` and `useHumaThreads`, for a chat with a huma
 inside your own React app. They talk only to [the route handler](/docs/sdks/route-handler)
-on your server, so your Humanik key never reaches the browser.
+on your server, so your Humanik key never reaches the browser. For a group chat with your users and
+several humi, `useHumaGroups` and `useHumaGroup` are on [Group chats](/docs/sdks/groups).
 
 This page covers installing the hooks, a chat panel, signing in, what each hook takes and
 returns, how a message travels from the input to the answer, the draft, threads, stopping,
@@ -323,5 +324,6 @@ long-poll open, and while a message waits it also reads `GET /threads/:id` every
 <Cards>
   <Card title="The route handler" href="/docs/sdks/route-handler" description="The routes these hooks call, the limits, and where ownership is kept." />
   <Card title="Data hooks" href="/docs/sdks/data-hooks" description="useQuery and useMutation for your namespace's rows, in the same package." />
+  <Card title="Group chats" href="/docs/sdks/groups" description="useHumaGroups and useHumaGroup: a group with your users and several humi." />
   <Card title="Put a huma in your app" href="/docs/humachat/apps" description="Every rule HumaChat applies to an app, as HTTP requests." />
 </Cards>

@@ -15,7 +15,8 @@ marked by a dashed ring. To do the same with `curl`, see
   [Console Admin](/docs/access-control/roles) and Full Admin hold both, and the
   account owner can do everything. Cloud Operator holds `cloud:manage` only, so
   someone else must connect GitHub. See [Who can do what](/docs/cloud/access).
-- **A GitHub repository** your GitHub account can read, with an app that listens
+- **A GitHub repository** your GitHub account can read, or any public
+  repository by its `https://` address, with an app that listens
   on the port in the `PORT` environment variable. See
   [What your app must do](/docs/cloud/requests-and-the-address#what-your-app-must-do).
 - **Credit on the account.** Machine time is charged from your prepaid credit.
@@ -49,13 +50,15 @@ A project only groups services. It changes nothing about how they run.
 <Step>
 ### Choose a web service
 
-Press **Add new**, then **Service**. In **Service type**, choose **Web Service**.
-In **Project**, choose `quotebot`. Press **Continue**.
+Open the `quotebot` project and press **Add service**, or press **Add new** on
+the Humanik Cloud page. The menu lists the four types you can create:
+**Web service**, **Background worker**, **Cron job** and **Frontend**. Choose
+**Web service**. The **New web service** page opens in that project; you can
+change it in **Project** on the form.
 
 <ConsoleFrame step="new-service" />
 
-A web service must be in a project. If you leave **Project** empty, the first
-project in your list is used.
+The other types are compared on [Service types](/docs/cloud/service-types).
 </Step>
 
 <Step>
@@ -65,11 +68,12 @@ The **New web service** page asks for:
 
 | Section | Fill in |
 | --- | --- |
-| **General** | **Service name**, for example `quotebot-api`. You can change it later |
-| **Code** | **Repository** (picked from the repositories your GitHub connection can read), **Branch** (starts on the repository's default branch) and **Folder** (`.` unless the app is in a subfolder) |
+| **General** | **Service name**, for example `quotebot-api`. You can change it later. **Project**, which starts on the project you came from |
+| **Code** | **Repository** (picked from the repositories your GitHub connection can read, or a public `https://` address), **Branch** (starts on the repository's default branch) and **Folder** (`.` unless the app is in a subfolder) |
 | **Commands** | Filled in for you from the repository. Check them. A command you type yourself is kept, and **Use detected** puts the found one back |
 | **How it runs** | Machine size, network access, which variables it reads, and **When idle** |
 | **Health checks** | A **Health check path** such as `/health`, if your app has one |
+| **Environment variables** | Optional. Paste `KEY=value` lines or a whole `.env` file. They are saved before the first deploy, so the first deploy has them |
 
 <ConsoleFrame step="form" />
 

@@ -9,6 +9,10 @@ those commands come from, what happens in what order when a machine starts, and
 what keeps your code apart from the platform and from everyone else's code. The
 settings themselves are listed on [Web services](/docs/cloud/web-services#build-and-run-settings).
 
+Background workers and cron jobs are built differently: once for each deploy, on
+a separate build machine. See
+[Background workers and cron jobs: built once](#background-workers-and-cron-jobs-built-once).
+
 ## Where the commands come from
 
 Your service's settings decide what runs. Nothing is guessed while a machine
@@ -18,7 +22,7 @@ starts.
 | --- | --- | --- |
 | Install (`installCommand`) | Your command, exactly as written | `npm ci`. A service created through the console or the API is given `npm install` instead |
 | Build (`buildCommand`) | Your command, if it is not empty | No build step |
-| Start (`startCommand`) | Your command | `npm start` if your `package.json` has a `start` script. If not, the service runs as a [worker](/docs/cloud/web-services#a-service-with-no-server) with no server |
+| Start (`startCommand`) | Your command. An empty string runs nothing, and the start fails | `npm start`, which a service created through the console or the API is given. Without a `start` script in your `package.json` (or a `server.js`) it fails. See [A service with no server](/docs/cloud/web-services#a-service-with-no-server) |
 
 Humanik Cloud adds nothing to your commands. It does not add
 `--frozen-lockfile`, a production flag or anything else. What you write is what
@@ -64,18 +68,19 @@ Railpack can do more than we use it for. The boundary:
 
 | | |
 | --- | --- |
-| **What we use** | Its planning step, which reads a repository and decides the runtime and the install, build and start commands. Nothing else |
+| **What we use** | Its planning step, which reads a repository and decides the runtime and the install, build and start commands. For a background worker or a cron job, also its build, as described in [Background workers and cron jobs: built once](#background-workers-and-cron-jobs-built-once) |
 | **How it runs here** | One fixed version (0.43.1 today), recorded with every result, so a changed suggestion can be traced to our upgrade or to your code. It gets an empty environment, runs as a user with no access to our systems, and is stopped after 20 seconds |
-| **What we do not use** | Railpack can also build a container image for your app, with layers cached between builds. We do not use that. Your service is not built by Railpack and there is no build cache: each machine builds from source, with your own commands, as described below |
+| **What we do not use** | Railpack can also build a container image for your app, with layers cached between builds. A web service does not use that: each web service machine builds from source, with your own commands, as described below. A background worker or a cron job is built by Railpack into an image, but with no cache carried from one build to the next |
 
 Two things follow from that boundary:
 
 - **A suggestion is a starting point.** What runs is what your settings say. If
   Railpack would build your app a different way, that difference does not reach
   your service until you accept the suggestion.
-- **Versions Railpack reads are not installed.** It may find a Node.js or Python
-  version in your repository, but every machine has the fixed versions listed
-  below.
+- **On a web service, versions Railpack reads are not installed.** It may find
+  a Node.js or Python version in your repository, but every web service machine
+  has the fixed versions listed below. A background worker's or cron job's build
+  does install the version your repository asks for.
 
 ## What runs when a machine starts
 
@@ -94,8 +99,10 @@ The machine starts receiving requests after step 5 succeeds. A step that fails
 leaves the machine running with its logs, and it receives no requests. See
 [When a machine crashes](/docs/cloud/lifecycle#when-a-machine-crashes).
 
-**Node.js is version 22 on every machine.** `.nvmrc` and the `engines` field are
-not read. Python is 3.14, with `uv`.
+**Node.js is version 22 on every web service machine.** `.nvmrc` and the
+`engines` field are not read. Python is 3.14, with `uv`. This applies to web
+services only: a background worker or a cron job runs the version its build
+installed.
 
 ### Why a lockfile matters
 
@@ -113,6 +120,56 @@ that refuses to change it:
 | Yarn 1 | `yarn install --frozen-lockfile` |
 | Yarn 2 and newer | `yarn install --immutable` |
 
+## Background workers and cron jobs: built once
+
+A [background worker](/docs/cloud/background-workers) or a
+[cron job](/docs/cloud/cron-jobs) is built once for each deploy, on a separate
+build machine, and its machines and runs start from that build. Nothing is
+cloned, installed or built when a machine or a run starts, so every one runs
+exactly the same build.
+
+| Step | What happens | Limit |
+| --- | --- | --- |
+| 1. Clone | The exact commit you deployed, one commit deep | |
+| 2. Build | Railpack's full build, with your install, build and start commands, into a container image. No cache is carried from earlier builds | 20 minutes for the whole build |
+| 3. Keep | The image is stored for this service. Only the one in use is kept | |
+| 4. Start | A background worker's machines start from the image. A cron job starts no machines: each run starts from the image | |
+
+**The build machine is not your service's machine.** It has 4 vCPU and 8 GB,
+whatever size your service is, and it builds for 64-bit ARM, which is what your
+machines run. A dependency that builds only for x86 fails at the build step.
+
+**Versions come from your repository.** Railpack installs the Node.js or Python
+version your repository asks for (`.nvmrc`, `engines` in `package.json`,
+`.python-version` and similar files), and its own default when there is none.
+[Detection](/docs/api-reference/cloud/services/detectCloudService) shows the
+version it found.
+
+**Your environment variables reach the build.** Every variable of the service is
+given to the build commands as they run and is not written into the image's
+layers. A value your build writes into its own output, such as a
+`NEXT_PUBLIC_` value in a bundle, is in the image, as it would be anywhere.
+
+**The build's lines are in the service's logs**, in the same feed as everything
+else, on lines with `phase` set to `build`, the deploy's `deployment_id` and no
+`instance_id`. They appear while the build runs. See
+[Deploys and logs](/docs/cloud/deployments-and-logs#reading-logs).
+
+### When a build fails
+
+The deploy fails as soon as the build does, and the version already running
+keeps running. Its `errorMessage` starts with a sentence that says which step
+failed, then the last lines the build printed:
+
+| Starts with | Means | Do |
+| --- | --- | --- |
+| Could not get the code. | The clone failed | Check the repository, the branch and the GitHub connection |
+| The install or build failed. | Your install or build command failed. The lines after it are its output | Read the build lines in the logs, fix the command or the code, and deploy again |
+| Failed on our side, not in your code. | The build machine failed | Deploy again. A fault of the build machine is already tried once more on its own |
+
+A build that runs past 20 minutes is stopped, with "The build ran too long and
+was stopped."
+
 ## What keeps your code apart
 
 Your install scripts, your build and your app run with a narrow view of the
@@ -122,7 +179,7 @@ machine, and nothing about them is shared with other customers.
 | --- | --- |
 | **Its own machine** | Every web service runs on its own machine, with its own disk. No build server or cache is shared between services or between customers |
 | **A fresh disk on every start** | Each start clones again into an empty folder. Nothing written to disk survives a restart, a redeploy or sleep. Keep data in a database or storage service |
-| **An ordinary user, not root** | Install, build, your app and scheduled commands run as an ordinary user. They cannot change the platform's own files. See [Inside a web service](/docs/cloud/inside-a-web-service) |
+| **An ordinary user, not root** | Install, build, your app and [command runs](/docs/cloud/jobs) run as an ordinary user. They cannot change the platform's own files. See [Inside a web service](/docs/cloud/inside-a-web-service) |
 | **Only the environment you set** | Your code's environment is built from nothing: your variables and secrets, your build settings, `PORT`, `NODE_ENV` and the system basics. The full list is on [What your app receives](/docs/cloud/environment-and-secrets#what-your-app-receives). It never receives the platform's own credentials, or the GitHub token used to clone your repository |
 | **One process group** | Your start command and everything it starts are stopped together, so nothing is left running when the machine stops |
 | **Reached only through Humanik Cloud** | Requests reach your app only through its [public address](/docs/cloud/requests-and-the-address#the-public-address), and each one is signed by Humanik Cloud and checked on the machine. Your app's port is not reachable from outside the machine |

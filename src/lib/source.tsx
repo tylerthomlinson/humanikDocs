@@ -8,6 +8,7 @@ import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { openapiPlugin } from 'fumadocs-openapi/server';
 import { apis } from './openapi';
 import { PebbleMark, PEBBLE_GLYPHS, type PebbleName } from '@/components/pebble-mark';
+import { SERVICE_TYPES } from '@/components/service-type';
 import { PRODUCT_MARKS, type ProductMarkName } from '@/components/product-marks';
 
 /**
@@ -143,11 +144,31 @@ export function stripSourceComments(text: string): string {
     .join('');
 }
 
+/**
+ * `<ServiceType type="cronJob" />` (and `plural`) as a markdown link with the console's label,
+ * outside code fences. The processed text keeps JSX as written and the label lives in the
+ * component, so without this the plain-text copies (/llms-full.txt, /llms.mdx) read as bare tags.
+ */
+export function serviceTypeTagsToText(text: string): string {
+  return text
+    .split(/(^```[\s\S]*?^```)/m)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(/<ServiceType\s+type="(\w+)"(\s+plural)?\s*\/>/g, (tag, type: string, plural?: string) => {
+            const entry = SERVICE_TYPES[type as keyof typeof SERVICE_TYPES];
+            if (!entry) return tag;
+            return `[${plural ? entry.plural : entry.label}](${entry.href})`;
+          }),
+    )
+    .join('');
+}
+
 export async function getLLMText(page: (typeof source)['$inferPage']) {
   // Only MDX pages carry `getText`. Generated OpenAPI pages have no markdown
   // source, so they contribute their title and description rather than a body.
   const data = page.data as { getText?: (mode: 'processed') => Promise<string> };
-  const processed = stripSourceComments(data.getText ? await data.getText('processed') : (page.data.description ?? ''));
+  const processed = serviceTypeTagsToText(stripSourceComments(data.getText ? await data.getText('processed') : (page.data.description ?? '')));
 
   return `# ${page.data.title} (${page.url})
 

@@ -1,6 +1,6 @@
 ---
 title: Use cases
-description: What people run as a Humanik Cloud web service, with the settings each one needs, and the worker and cron that often sit beside it.
+description: What people run as a Humanik Cloud web service, with the settings each one needs, and the background worker and cron job that often sit beside it.
 ---
 
 A web service runs any app that answers HTTP on a port. This page lists the
@@ -38,6 +38,10 @@ Pages, files, forms, uploads and server-sent events all pass through the address
 unchanged. WebSocket connections are not supported. See
 [Requests and the address](/docs/cloud/requests-and-the-address).
 
+A site that needs no server of its own, or a Next.js app you want served from a
+global CDN, can be a <ServiceType type="frontend" /> instead. See
+[Frontends](/docs/cloud/frontends).
+
 ## A webhook receiver
 
 An endpoint that Stripe, GitHub or another service calls when something
@@ -46,7 +50,7 @@ happens.
 | Setting | Use |
 | --- | --- |
 | **When idle** | Always on. Many senders give up after about 30 seconds, and a sleeping service takes about a minute to wake |
-| Your code | Answer `200` quickly and do the slow work afterwards, or hand it to a worker |
+| Your code | Answer `200` quickly and do the slow work afterwards, or put it in a queue for a [background worker](/docs/cloud/background-workers) |
 
 Check the sender's signature in your app: the address is public, so anyone can
 send to it.
@@ -79,6 +83,11 @@ An always-on service that keeps failing gets a new machine up to 3 times an hour
 then is held until you deploy it or press **Start**. See
 [Health checks](/docs/cloud/web-service-states#health-checks).
 
+If it takes no requests at all, use a
+[background worker](/docs/cloud/background-workers): it is always on and has no
+address to protect. If the work runs on a timer, use a
+[cron job](/docs/cloud/cron-jobs).
+
 ## Production and Sandbox
 
 A second copy of the same app for testing, with its own address and its own
@@ -95,27 +104,28 @@ The first service keeps reading **Production**. See
 
 ## A worker beside it
 
-A **Background Worker** is a second service type, built and run the same way from
-a repository, that takes no requests and has no address. Use one next to a web
+A <ServiceType type="worker" /> is another service type, made from a
+repository, that takes no requests and has no address. Use one next to a web
 service for work that should not hold a request open:
 
-- **Jobs.** The web service queues a run on the worker with
-  [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun), and
-  the worker runs it, starting a machine if none is running. Each run is kept for
-  30 days in [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns).
-- **A process of its own**, such as a consumer of your own queue, set as its
-  **Process Command**. Nothing wakes a worker that only reaches out, so keep it
-  always on.
+- **A queue consumer.** Your web service puts work in a queue, such as a Redis
+  list, and the worker takes it with its **Start command**, for example
+  `node dist/consumer.js`. The worker reports how much work it has, and Humanik
+  Cloud adds machines when it falls behind. See
+  [How it scales](/docs/cloud/background-workers#how-it-scales).
+- **A one-off command.** Your web service can also start a command on the
+  worker with
+  [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun).
+  Each run gets a container of its own and is kept for 30 days in
+  [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns).
+  See [Running a command](/docs/cloud/jobs).
 
-A web service can also run without a server, as a worker does: see
-[A service with no server](/docs/cloud/web-services#a-service-with-no-server).
+## A cron job beside it
 
-## A cron beside it
-
-A cron sends a request to your web service, or runs a command on it, on a
-schedule: a nightly report, a clean-up, a reminder. A cron wakes a sleeping
-service, so a service used only by its crons can sleep the rest of the day. See
-[Scheduled requests](/docs/cloud/scheduled-requests).
+A <ServiceType type="cronJob" /> runs a command from the same repository on a
+schedule: a nightly report, a clean up, a reminder. Each run is its own
+container, so it does not wake your web service or share its machine. See
+[Cron jobs](/docs/cloud/cron-jobs).
 
 ## Letting Nova run it
 

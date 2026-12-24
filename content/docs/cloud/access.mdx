@@ -24,8 +24,8 @@ roles, policies and assignments work in general is on
 
 | Permission | Lets you |
 | --- | --- |
-| `cloud:read` @ `console` | See projects, services, settings, state, machines, deploys, logs, crons, job runs, and the **names** of environment variables |
-| `cloud:manage` @ `console` | Everything `cloud:read` does, and create, change, deploy, start, stop and delete services and projects, manage crons and run jobs, set, read and delete environment variable **values**, and rotate the account's Humanik Cloud key |
+| `cloud:read` @ `console` | See projects, services, settings, state, machines, deploys, logs, schedules, [command runs](/docs/cloud/jobs), and the **names** of environment variables |
+| `cloud:manage` @ `console` | Everything `cloud:read` does, and create, change, deploy, start, stop and delete services and projects, manage schedules and run commands, set, read and delete environment variable **values**, and rotate the account's Humanik Cloud key |
 
 **One permission covers the whole account.** There is no grant for one project
 or one service: `cloud:manage` reaches every service in your Humanik Cloud
@@ -118,7 +118,7 @@ Nova can do for you. See [When Nova acts for you](/docs/access-control/acting-fo
 | You hold | Nova can |
 | --- | --- |
 | `cloud:read` | Read your services, their state, deploys and logs, and the names of their variables, at once |
-| `cloud:manage` | Also start a service and cancel a deploy at once, and propose a deploy, a stop, a settings change, a variable change or a job run as an approval card |
+| `cloud:manage` | Also start a service and cancel a deploy at once, and propose a deploy, a stop, a settings change, a variable change or a command run as an approval card |
 
 **A change is a card, not a message.** Nothing runs until you approve the card,
 and your permission is checked again at that moment. Nova never reads a variable's

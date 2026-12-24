@@ -24,15 +24,15 @@ on [How a web service is built and isolated](/docs/cloud/builds-and-isolation).
  │        │ starts each step as your app's user,                  │
  │        │ with an environment built from your variables         │
  │        ▼                                                       │
- │  Your code        install, build, your app, scheduled          │
- │                   commands. Its own user, its own folder,      │
+ │  Your code        install, build, your app, command            │
+ │                   runs. Its own user, its own folder,          │
  │                   only the variables you set                   │
  └────────────────────────────────────────────────────────────────┘
 ```
 
 | | Humanik Cloud program | Your code |
 | --- | --- | --- |
-| **What it is** | The program every web service machine starts with. It is the same on every machine | Your install, build and start commands, everything they start, and your [scheduled commands](/docs/cloud/scheduled-requests#two-kinds) |
+| **What it is** | The program every web service machine starts with. It is the same on every machine | Your install, build and start commands, everything they start, and the [commands you run](/docs/cloud/jobs) on the service |
 | **Runs as** | The machine's administrator | Its own ordinary user, made for your app. It has no other permissions |
 | **Holds** | The credentials Humanik Cloud needs to run the machine, and the token that clones your repository | Your variables and secrets, your build settings, and a few system values |
 | **Can write to** | The whole machine | Its own app folder, its own home folder and temporary space |
@@ -78,9 +78,9 @@ each variable is added because it belongs there.
 | Account-wide values you copied to the service | The service's own copy. Account-wide values are not passed on their own |
 | Your build settings, as variables | The service's settings |
 | `PORT` | Humanik Cloud, only while the app runs. Set last, so a variable you set cannot change it |
-| `NODE_ENV` | `production` while the app and scheduled commands run, unless you set it |
+| `NODE_ENV` | `production` while the app and command runs run, unless you set it |
 | `PATH`, `HOME`, `TZ`, `LANG` | Humanik Cloud, so commands run normally. `HOME` is your app's own home folder |
-| `JOB_RUN_ID`, `JOB_CRON_ID` | Humanik Cloud, only while a scheduled command runs |
+| `JOB_RUN_ID` | Humanik Cloud, only while a [command runs](/docs/cloud/jobs) |
 
 | Your code never receives | Why |
 | --- | --- |
@@ -111,7 +111,7 @@ sleep.
 | Build | Your app's user | Yours, without `PORT` |
 | Start | Your app's user | Yours, with `PORT` and `NODE_ENV` |
 | Check that the app answers, and pass requests to it | Humanik Cloud program | Not applicable |
-| Scheduled command | Your app's user | Yours, with `JOB_RUN_ID` and `JOB_CRON_ID` |
+| [Command run](/docs/cloud/jobs) | Your app's user | Yours, with `JOB_RUN_ID` |
 | Stop | Humanik Cloud program stops your start command and everything it started, together | Not applicable |
 
 The token that clones your repository is not written into the copy your code

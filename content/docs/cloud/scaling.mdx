@@ -13,6 +13,9 @@ and how long each stays awake after its last piece of work.
 | --- | --- |
 | Office | At most one. An office is one machine, for the one huma that runs on it |
 | Web service | One, and more when every machine is busy, up to **Most machines** (1 to 5, default 5) |
+| Background worker | Its **Fewest machines** (1 to 10, default 1) at all times, and more when busy, up to **Most machines** (1 to 10, default 10). It scales on the load it reports, or on CPU. See [How it scales](/docs/cloud/background-workers#how-it-scales) |
+| Cron job | None. Each run is its own short-lived container. See [Cron jobs](/docs/cloud/cron-jobs) |
+| Frontend | None. It is served by our CDN provider. See [Frontends](/docs/cloud/frontends) |
 
 There is no second machine waiting to take over, so a crash or restart leaves a
 gap until the next machine is ready. See
@@ -51,8 +54,8 @@ A machine's load is the number of requests it is working on right now.
 
   - give every call your app makes (databases, other APIs) its own timeout,
     well under 300 seconds;
-  - answer slow work with `202` and finish it in the background, or run it as a
-    job on a worker;
+  - answer slow work with `202` and finish it in the background, or put it in a
+    queue for a [background worker](/docs/cloud/background-workers);
   - keep **Most machines** at the number you are willing to pay for.
 </Callout>
 
@@ -71,6 +74,10 @@ When it runs out, the machine stops, and a stopped machine costs nothing.
 | --- | --- | --- |
 | Office | 0, 5, 10, 20, 60 | 20 |
 | Web service | 0, 5, 10, 20, 60 | 0 (always on) |
+
+A background worker has no idle timeout: it never stops on its own and keeps its
+**Fewest machines** running. A cron job has nothing to stop between runs, and a
+frontend has no machines.
 
 A web service is always on by default because the first request after it sleeps
 waits for a whole start, about a minute for a small app. See

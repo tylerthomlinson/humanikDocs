@@ -1,0 +1,260 @@
+---
+title: Background workers
+description: A long-running process from your repository with no inbound traffic, such as a queue consumer. How work reaches it, its settings, how it reports load and scales, restarts, deploys, stops and what it costs.
+---
+
+A <ServiceType type="worker" /> runs one long-running process from your
+repository, for example a consumer of your own queue, on one or more machines
+that are always on. Nothing can connect to it: it only reaches out, to your
+queue, your database and anything else it calls.
+
+This page covers how work reaches a worker, creating one, its settings, how it
+reports its load and scales, restarts, deploys, stopping and starting, and what
+it costs. For work that runs at set times and then stops, use a
+[cron job](/docs/cloud/cron-jobs) instead.
+
+## How work reaches it
+
+**A background worker has no address and takes no inbound connections**,
+public or from your other services. To give it work, put the work in a queue it
+reads. A Redis list is the simplest: your web service adds an item with
+`LPUSH`, and the worker takes the next one with `BRPOP`, or with `BLMOVE` to
+move it to a second list while it works, so an item is not lost if the worker
+stops halfway.
+
+**How it runs.** Each machine runs your start command in a container built from
+your last deploy. Beside it, a small Humanik Cloud process ships your output to
+the service's logs, reports the machine's health, and takes your worker's load
+reports. Your process has no port to open and gets no requests.
+
+## Create one
+
+In the console, press **Add new** on the Humanik Cloud page, or **Add service**
+inside a project, and choose **Background worker**. Fill in the repository,
+**Branch**, **Folder**, the install and build commands, and the
+**Start command**: the process to keep running, such as `node dist/consumer.js`.
+Then press **Create and deploy**.
+
+With the API, `startCommand` is required. You need `cloud:manage` at `console`.
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/create-and-deploy" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serviceName": "orders-consumer",
+    "serviceType": "worker",
+    "projectId": "prj_7f2a91",
+    "userConfig": {
+      "gitRepoUrl": "https://github.com/acme/orders-api",
+      "gitBranch": "main",
+      "startCommand": "node dist/consumer.js",
+      "minInstances": 1,
+      "maxInstances": 4,
+      "maxConcurrency": 5
+    }
+  }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "serviceId": "svc_9d2c4a71",
+  "deploymentId": "dep_51c7e09a"
+}
+```
+
+A create with no start command, or an update that empties it, is refused with
+`400`:
+
+```json
+{
+  "success": false,
+  "error": "Field 'startCommand' is required for a Background Worker"
+}
+```
+
+## Settings
+
+| Setting | Field | Values | Default |
+| --- | --- | --- | --- |
+| **Start command** | `startCommand` | The process to keep running. Required | None |
+| **Fewest machines** | `minInstances` | 1 to 10. Kept running at all times | 1 |
+| **Most machines** | `maxInstances` | 1 to 10 | 10 |
+| **Work per machine** | `maxConcurrency` | 1 to 1000. Items one machine works on before another starts | 1 |
+| **Start timeout (seconds)** | `startTimeoutSeconds` | 10 to 600. How long a machine's process has to be running after the machine starts, at a deploy and at every start that scaling makes | 90 |
+| Size | `cpus`, `memoryMb` | The same sizes as a web service. See [Machine sizes](/docs/cloud/sizes#web-services) | 0.5 vCPU, 2 GB |
+| **Deploys to** | `runtime` | `nodejs` or `python` | `nodejs` |
+| **Install command**, **Build command** | `installCommand`, `buildCommand` | Run once per deploy, on the build machine | `npm install`, `npm run build` |
+| **Variables** | `secretEnvironment` | The Production or Sandbox group. See [Environment variables and secrets](/docs/cloud/environment-and-secrets) | Production |
+
+A background worker has no idle timeout, no health check path and no network
+access setting. A field it does not have is refused with `400`.
+
+**Node.js and Python versions come from your repository.** The build reads the
+version your repository asks for (`.nvmrc`, `engines` in `package.json`,
+`.python-version` and similar files), and uses its own default when there is
+none. This differs from a web service machine, which has fixed versions.
+
+## Reporting load
+
+Nothing your worker works on passes through Humanik Cloud, so Humanik Cloud
+cannot see how busy it is. Your worker tells it, with one small request to the
+Humanik Cloud process beside it:
+
+```
+POST http://127.0.0.1:3100/__load
+Content-Type: application/json
+
+{ "inFlight": 3, "backlog": 120 }
+```
+
+| Field | Means | Required |
+| --- | --- | --- |
+| `inFlight` | Items this machine is working on now | Yes |
+| `backlog` | Items waiting, such as the length of your Redis list | No |
+
+Each is a whole number from 0 to 1,000,000. The answer is `204` when the report
+is taken, `400` with `{ "error": "..." }` saying what is wrong, or `413` when
+the body is over 1024 bytes. Only containers on the same machine can reach the
+address; nothing outside can post to it.
+
+**A report counts for 60 seconds.** Post every 10 to 30 seconds. Without a
+report in the last 60 seconds, Humanik Cloud scales the worker on its CPU use
+instead.
+
+In JavaScript:
+
+```js
+// every 15 seconds, from your worker
+setInterval(async () => {
+  await fetch('http://127.0.0.1:3100/__load', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inFlight: working, backlog: await redis.lLen('orders') }),
+  }).catch(() => {})
+}, 15_000)
+```
+
+In Python:
+
+```python
+import json, urllib.request
+
+def report_load(in_flight, backlog):
+    body = json.dumps({"inFlight": in_flight, "backlog": backlog}).encode()
+    req = urllib.request.Request(
+        "http://127.0.0.1:3100/__load",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        urllib.request.urlopen(req, timeout=2)
+    except OSError:
+        pass  # a missed report only means scaling falls back to CPU
+```
+
+## How it scales
+
+Humanik Cloud checks each worker every 20 seconds and makes at most one change
+at a time.
+
+| Situation | What happens |
+| --- | --- |
+| A machine is starting | Nothing until it is running |
+| Fewer machines than **Fewest machines** | The missing ones start at once |
+| Busy for 60 seconds: every machine at its **Work per machine**, or `backlog` more than machines × work per machine. Without load reports: average CPU 70% or more | One more machine starts, up to **Most machines** |
+| Quiet for 10 minutes: the work in hand and waiting fits on one machine fewer at half its work per machine. Without load reports: CPU under 35% | The least busy machine (the newest on a tie) is stopped, never below **Fewest machines** |
+| Within 2 minutes of the last change | Nothing |
+
+**A worked example.** **Work per machine** 5, two machines running, and your
+worker reports a `backlog` of 30. Two machines take 10 items at once, and 30 is
+more than 10. After 60 seconds of that, a third machine starts. No other change
+happens for 2 minutes. When the queue empties and stays empty for 10 minutes,
+one machine stops, and later another, down to **Fewest machines**.
+
+## Restarts and failing
+
+**If your process exits, it is started again** in place, on the same machine.
+Three restarts within 10 minutes mark the machine as failing. Nothing replaces
+a failing machine on its own: read the logs, fix the cause and deploy again.
+
+## Deploys
+
+A deploy builds first, once, on a separate build machine. See
+[Background workers and cron jobs: built once](/docs/cloud/builds-and-isolation#background-workers-and-cron-jobs-built-once).
+If the build fails, the deploy fails and the machines already running keep
+running.
+
+**Then the old machines stop before the new ones start**, so two versions of
+your consumer never run side by side. There is a short gap with no worker
+running; work waits in your queue. Each old machine gets `SIGTERM` and 120
+seconds to finish the item it holds before it is stopped.
+
+## Stopping and starting
+
+**Stop** stops every machine and keeps the worker stopped: nothing starts it
+until you start it or deploy it. Commands running on it in containers of their
+own are stopped too, and end `failed`.
+
+**Start** clears the stop, and its **Fewest machines** start again within about
+20 seconds. Both are on the **Instances** tab, and in the API as
+[Stop a service](/docs/api-reference/cloud/services/stopCloudService) and
+[Start a service](/docs/api-reference/cloud/services/startCloudService).
+
+## Run a command
+
+A background worker can also run one command once, in a container of its own,
+without touching the machines that run your process. See
+[Running a command](/docs/cloud/jobs).
+
+## What it costs
+
+<Callout type="warn">
+A background worker is always on. Each machine is billed every hour it runs,
+including its **Fewest machines** when there is no work.
+</Callout>
+
+It is billed the same as a [web service](/docs/cloud/pricing#web-services) of
+the same size. At the default size, 0.5 vCPU with 2 GB, and **Fewest machines**
+1: $0.0425 an hour, $31.00 for a month of 730 hours. Extra machines it starts
+when busy are billed for the time they run. Its one-off command runs are billed
+for each run's minutes. See
+[Pricing](/docs/cloud/pricing#background-workers-and-cron-jobs).
+
+## What is not guaranteed
+
+- **A report older than 60 seconds is ignored.** If your worker stops
+  reporting, scaling goes by CPU until it reports again.
+- **A machine that is stopped has 120 seconds.** An item still in hand after
+  that is cut off. Take items in a way that puts them back on failure, such as
+  `BLMOVE` to a working list.
+- **The last lines may not reach the logs.** Lines your worker prints in its
+  last seconds after a stop may be lost.
+- **Nothing replaces a failing machine.** A machine marked failing after three
+  restarts stays until you deploy again or it is scaled down.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Cron jobs"
+    href="/docs/cloud/cron-jobs"
+    description="Run a command on a schedule instead of all the time."
+  />
+  <Card
+    title="Deploys and logs"
+    href="/docs/cloud/deployments-and-logs"
+    description="Follow a deploy and read what the worker prints."
+  />
+  <Card
+    title="Service types"
+    href="/docs/cloud/service-types"
+    description="Compare the worker with the other types you can deploy."
+  />
+</Cards>

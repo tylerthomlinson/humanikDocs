@@ -3,7 +3,7 @@ title: Where work runs
 description: The locations HumanikOS and Humanik Cloud run in, which kinds of work run in each, and what that means for where a request travels.
 ---
 
-HumanikOS runs in two locations, plus any machine of your own that a huma thinks with.
+HumanikOS runs in two locations, plus a global CDN for frontends and any machine of your own that a huma thinks with.
 This page lists them, says which kinds of work run in each, and what that means
 for where a request travels. It is about where work runs, not where data is
 stored. How a single machine starts and stops is on
@@ -13,16 +13,17 @@ stored. How a single machine starts and stops is on
 
 | Location | What runs there |
 | --- | --- |
-| **United States (Ohio)** | The HumanikOS API, Humanik Cloud itself (the system that starts, stops and bills machines), [managed agents](/docs/managed-agents), [offices](/docs/cloud/offices), [web services](/docs/cloud/web-services), and [copies](/docs/workspaces/copying) of a workspace, an office, a huma or a database |
+| **United States (Ohio)** | The HumanikOS API, Humanik Cloud itself (the system that starts, stops and bills machines), [managed agents](/docs/managed-agents), [offices](/docs/cloud/offices), [web services](/docs/cloud/web-services), [background workers](/docs/cloud/background-workers) and [cron jobs](/docs/cloud/cron-jobs) with their builds, and [copies](/docs/workspaces/copying) of a workspace, an office, a huma or a database |
 | **Canada (Toronto)** | The connection your machines hold open for [Tether](/docs/devices), and [workflow](/docs/workflows) runs |
+| **A global CDN** | [Frontends](/docs/cloud/frontends): their pages are served from our CDN provider's locations, close to each visitor |
 | **Your own machine** | The model calls of a huma that thinks with it through [Tether](/docs/devices). The huma itself still runs on managed agents or an office |
 
 A machine of yours is not a [workplace](/docs/workplaces). A huma thinks with it: your machine
 thinks, Humanik acts. The huma's tool calls, secrets and permission checks stay in Humanik
 Cloud.
 
-You cannot choose the location of a service. Every office and every web service
-runs in Ohio, in the AWS region `us-east-2`, so a database you put in or near that
+You cannot choose the location of a service. Every office, web service,
+background worker and cron job runs in Ohio, in the AWS region `us-east-2`, so a database you put in or near that
 region is close to your web service. See
 [Where it runs](/docs/cloud/web-services#where-it-runs).
 

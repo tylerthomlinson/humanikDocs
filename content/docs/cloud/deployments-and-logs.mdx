@@ -10,6 +10,9 @@ a deploy does, which commit runs, rolling back, following and stopping a deploy,
 and reading what your app printed. What each state of the service means is on
 [States and lifecycle](/docs/cloud/web-service-states).
 
+Background workers, cron jobs and frontends deploy the same way, with a build
+first; see [Deploys of other types](#deploys-of-other-types).
+
 Every API call here goes to the HumanikOS API with a service account key, or a
 console login, holding `cloud:read` (to read) or `cloud:manage` (to deploy) at
 `console`. See [Who can do what](/docs/cloud/access).
@@ -157,6 +160,18 @@ still saved (see below). See [Pricing](/docs/cloud/pricing).
    your app.
 4. Waits for the machine to answer. The deploy succeeds once the machine has
    been healthy for a few seconds in a row.
+
+### Deploys of other types
+
+| Type | What a deploy does |
+| --- | --- |
+| <ServiceType type="worker" /> | Builds once on a separate build machine. A failed build fails the deploy and the running machines keep running. Then the old machines stop and the new ones start from the build, so two versions never run side by side |
+| <ServiceType type="cronJob" /> | Builds once on a separate build machine, then ends: no machine starts. The next run starts from the new build |
+| <ServiceType type="frontend" /> | Uploads the source to our CDN provider, which builds and publishes the site. Humanik Cloud follows the build for up to 32 minutes |
+
+The build machine is described on
+[Background workers and cron jobs: built once](/docs/cloud/builds-and-isolation#background-workers-and-cron-jobs-built-once),
+with what each failure message means.
 
 A deploy moves through these statuses:
 
@@ -308,7 +323,7 @@ and logs are kept after a machine stops.
 
 | `source` | What | Has `level` |
 | --- | --- | --- |
-| `application` | Everything your app prints to standard output and standard error, the output of install and build, and the output of [scheduled commands](/docs/cloud/scheduled-requests) | **No** |
+| `application` | Everything your app prints to standard output and standard error, the output of install and build (for a background worker or a cron job, its build on the build machine; for a frontend, the build of the live site), and the output of [command runs](/docs/cloud/jobs) | **No** |
 | `runner` | The platform's own lines: the clone, the commit, start failures | Yes |
 
 **Requests to your app are not logged one by one.** The platform does not write
@@ -326,7 +341,7 @@ deploy, `deployment_id`.
 | Field | Values |
 | --- | --- |
 | `stream` | `stdout` or `stderr`: where your app printed the line. `system` for the platform's notes about your app, such as "app exited" |
-| `phase` | `install`, `build`, `run` or `job`: which step printed the line. `job` is a [scheduled command](/docs/cloud/scheduled-requests) |
+| `phase` | `install`, `build`, `run` or `job`: which step printed the line. `job` is a [command run](/docs/cloud/jobs), one-off or started by a cron job's schedule, and also carries `job_run_id`, and `cron_id` when the schedule started it |
 
 **Each line is one whole line,** even when your app prints a long line in pieces.
 
@@ -337,7 +352,8 @@ deploy, `deployment_id`.
   saying how many were left out is added when the next second starts.
 
 A machine started because the service woke from sleep has no
-`deployment_id`, so filtering by `deploymentId` leaves its lines out.
+`deployment_id`, so filtering by `deploymentId` leaves its lines out. A build's
+lines from the build machine have a `deployment_id` and no `instance_id`.
 
 ### Filters
 

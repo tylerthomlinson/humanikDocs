@@ -9,8 +9,8 @@ prepaid credit balance:
 
 - **Model use**: the words a [huma](/docs/humi) or Nova sends to and
   gets back from a model. Priced per token.
-- **Machine time**: the machines on [Humanik Cloud](/docs/cloud) that offices
-  and web services run on. Priced per hour, by machine size, and
+- **Machine time**: the machines on [Humanik Cloud](/docs/cloud) that offices,
+  web services, background workers and cron job runs use. Priced per hour, by machine size, and
   charged once an hour. See [Humanik Cloud pricing](/docs/cloud/pricing).
 
 Knowing which is which is the difference between a budget that does what
@@ -25,7 +25,7 @@ This section is about the two usage meters that sit on top of it.
 | --- | --- | --- |
 | What it measures | Tokens in and out of a model | Hours a machine runs |
 | Priced | Per token, at what the model costs | Per hour, by machine size. See [Pricing](/docs/cloud/pricing) |
-| Who does it | Nova and humi | Offices and web services |
+| Who does it | Nova and humi | Offices, web services, background workers and cron jobs |
 | Paid from | Your prepaid credit, or your own model account | Your prepaid credit, once an hour |
 | Can be limited by a budget | **Yes** | **No** |
 | When credit runs out | Refused at five cents or less, when automatic top ups are off | Every machine stops if the balance is below zero after an hourly charge |

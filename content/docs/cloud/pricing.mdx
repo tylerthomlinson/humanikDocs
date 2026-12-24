@@ -81,6 +81,24 @@ For the default size, 0.5 vCPU with 2 GB: 0.5 × $0.04857 + 2 × $0.00534 + $0.0
 Any other allowed pairing is priced with the same formula.
 [Machine sizes](/docs/cloud/sizes#web-services) lists every pairing you can pick.
 
+### Background workers and cron jobs
+
+A [background worker](/docs/cloud/background-workers) and a
+[cron job](/docs/cloud/cron-jobs) are priced exactly like a web service of the
+same size, with the same formula and the same table.
+
+- **A background worker is always on.** Each of its machines is billed every
+  hour it runs, including its **Fewest machines** when there is no work. At the
+  default size with one machine: $0.0425 per hour, $31.00 a month.
+- **A cron job is billed only while a run goes.** Each run is billed from the
+  moment its container is requested, so its start is billed, until the command
+  ends or is stopped, at the service's size. Between runs nothing is billed.
+- **A command run** on a background worker or a cron job is billed the same way,
+  for each run's minutes. On a web service it runs on a machine that is billed
+  anyway.
+
+A [frontend](/docs/cloud/frontends) runs no machines, so it has no machine time.
+
 ## Which time is billed
 
 Billing for a machine starts when the machine is started and stops when it is
@@ -94,6 +112,10 @@ work.
 | | You shut it down |
 | | A deploy fails and its new machine is stopped |
 | | The machine stops unexpectedly |
+
+A cron job's run, or a command run in a container of its own, starts billing
+when its container is requested, so the container's start is billed, and stops
+when the command exits, times out, or is stopped.
 
 **Starting up is billed.** A machine is billed from the moment it starts, not
 from the moment it is ready. An office restoring its files, or a web service
@@ -169,6 +191,14 @@ $31.00.
 **The same web service, sleeping.** With an idle timeout of 20 minutes, it gets
 requests between 9:00 and 17:00 on 22 working days and nothing at night. It runs
 about 8 hours and 20 minutes each of those days: about 183 hours, about $7.77.
+
+**A nightly cron job.** A cron job at the default size ($0.0425 per hour) runs a
+command that takes 5 minutes, once a night. Each run costs about $0.0035, about
+$0.11 for a month of 30 nights.
+
+**A background worker that scales.** A worker at the default size keeps one
+machine all month (730 hours, $31.00), and on 20 days a second machine runs for
+3 hours while its queue is long: 60 more hours, $2.55. About $33.55.
 
 **A size change partway through a month.** A web service runs at 1 vCPU, 2 GB for
 the first 15 days, then is resized to 2 vCPU, 4 GB ($0.1260 per hour) and

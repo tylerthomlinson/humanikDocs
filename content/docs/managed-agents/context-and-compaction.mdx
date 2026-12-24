@@ -177,10 +177,21 @@ way it ran, and the agent with its version.
 | --- | --- |
 | **Nova**, and **a huma on managed agents** | Everything on this page |
 | **A huma thinking with Tether Model** (a model on your machine) | The whole conversation is sent with every call, and it is compacted after a run, by the same model on your machine. Most local models are not in the model catalog, so the older rule above applies. There is no check before a call or between tool rounds |
-| **Nova or a huma thinking with Tether Runtime** | Humanik writes no checkpoint. Only the newest message is sent, and Claude Code on your machine keeps and compacts its own session. Humanik measures the chat from what Claude Code reports, gives Claude Code the model's real limit, and asks it to compact when the chat passes the compaction point. See [Claude Code on your machine](#claude-code-on-your-machine) |
+| **Nova or a huma thinking with Tether Runtime** | Humanik writes no checkpoint. Only the newest message is sent, and Claude Code on your machine keeps and compacts its own session. Humanik measures the chat from what Claude Code reports, gives Claude Code the model's real limit, and asks it to compact when the chat passes the compaction point. See [The Claude Code adapter](#the-claude-code-adapter) |
 | **A huma in an office** | The office's agent, OpenClaw, compacts its own session, using the **Compaction** setting on the Config page |
 
-## Claude Code on your machine
+## Humanik Tether Runtime
+
+On [Tether Runtime](/docs/devices/tether-runtime), an agent framework on your machine runs the turn
+and keeps its own session, so Humanik writes no checkpoint. What Humanik can do for that session
+depends on the framework's **adapter**: the part of Humanik that starts the framework and reads what
+it reports.
+
+After each run, the adapter fills in one report: which model answered, and how large the last
+request was. The meter, the saved size and the decision to compact read only that report. So
+everything below works the same way for any framework, as soon as its adapter can report.
+
+### The Claude Code adapter
 
 Claude Code knows the limits of Claude models. For any other model, for example a model on
 OpenRouter or Chutes reached through
@@ -206,6 +217,33 @@ Humanik closes that gap in three steps:
 | Claude Code 2.1.324 or later | step 2. Older versions get step 3 only, and the meter's card asks you to update |
 
 Claude models are left to Claude Code, which knows their limits, including the 1M option.
+
+#### Using the same lookup without Humanik
+
+When you run Claude Code on your own, the **context-fit** plugin brings the lookup to your
+sessions. Get it from the
+[Claude plugin directory](https://claude.ai/customize/plugins/id/86d798a0-bbdc-4607-ba25-500698ab1b1f%40anthropic-plugin-directory?via=directory)
+(source on [GitHub](https://github.com/tylerthomlinson/context-fit)). Ask Claude to fit autocompact
+to the model. It looks the model up on a public model list and gives you one `/autocompact` line to
+paste, which applies at once and is kept for that model. It sets the compaction point only: the
+model's limit and largest answer that Humanik gives at the start of every run, and the compaction
+Humanik asks for, are not part of it.
+
+### Other adapters
+
+Claude Code is the first adapter that reports. Other frameworks, such as
+[OpenClaw](/docs/devices/frameworks/openclaw), compact their own sessions by their own rules, and
+Humanik does not measure them or give them a limit yet.
+
+When another adapter reports, the same three steps apply as far as that framework allows:
+
+| Step | What the framework needs |
+| --- | --- |
+| It measures | Nothing more: the adapter fills in the report |
+| It tells the framework the real limit | A way to be given a context limit when it starts |
+| It asks for a compaction when one is due | A compact command of its own that Humanik can run |
+
+Each adapter is added to this page as it gains them.
 
 ## What is not guaranteed
 

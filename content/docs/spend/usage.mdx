@@ -1,10 +1,13 @@
 ---
 title: Usage records
-description: Every piece of model work, what it cost, who paid for it, and who spent it.
+description: A record for every run, what it cost, who paid for it, and who spent it.
 ---
 
-Every piece of model work leaves a usage record: which model ran, how many
-tokens it used, what it cost, who paid, and who did the work. Records are written
+Every run leaves a usage record: which model ran, how many tokens the run used
+in all its steps together, what it cost, who paid, and who did the work. A run
+usually leaves one record, covering all of its model calls together. A run that
+changed who paid partway through leaves one record for each part, and a
+compaction after the run has its own record. Records are written
 for work on our model account **and** for work on your own model account, so one
 list shows all model use whoever paid for it.
 

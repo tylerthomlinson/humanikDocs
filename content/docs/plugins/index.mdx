@@ -148,14 +148,33 @@ A plugin change is saved at once. When the huma starts using it depends on where
 | Workplace | A change reaches the huma |
 | --- | --- |
 | **Managed agents** | At its next turn. Every turn reads the huma's plugins as they are now. A plugin or secret linked while a turn is running is used from the next message |
-| **An office** | When the office's gateway restarts. Until then the change waits in the **Changes** band as "Applies when the office's gateway restarts". **Apply now** applies every waiting change |
+| **An office** | Within a few seconds, while the office keeps running. The office follows the huma's plugins, protocols, skills and secrets, and loads a change live: a new or changed tool, a new secret, a skill's text. A tool you turn off or remove is refused at once |
 
-The **Changes** band is on the huma's overview, its Plugins page and each plugin's own page.
-**Apply now** needs `huma:manage`.
+**On an office, a new tool is listed in a new conversation.** A conversation already going keeps
+the tool list it read at its first turn, so it does not list a tool added later. It can still
+call the tool at once through `hos_plugin_request`. A changed skill text reaches every
+conversation at its next turn.
+
+**A few changes on an office also need its gateway to restart:**
+
+- a changed value for a plugin with no base URL, whose skill reads the value from the agent's environment
+- a secret you removed, so that it leaves the agent's environment
+- a native skill turned on, so that conversations already going list its tools
+
+The office restarts its gateway for these on its own, once no reply is in progress. The gateway
+is the part of the office that runs the agent; the machine and its files stay. Until then the
+change shows as **Waiting** in the **Changes** band. **Apply now** restarts it at once, which may
+stop a reply in progress.
+
+The **Changes** band is on the huma's overview, its Plugins page and each plugin's own page. On an
+office, a plugin change usually turns **Live** there within a few seconds. **Apply now** needs
+`huma:manage`.
 
 **Rotating a value is different from linking a new secret.** On managed agents the value is read
-for each call, so the next call uses the new value. On an office, plugin calls use a rotated value
-within 5 minutes, while the copy in the agent's environment is updated when the office restarts.
+for each call, so the next call uses the new value. On an office, plugin calls use the new value
+within a few seconds, and at most 5 minutes later. A plugin with no base URL reads the value from
+the agent's environment, so it gets the new value when the office restarts its gateway, which it
+does on its own once idle.
 
 ## Permissions
 

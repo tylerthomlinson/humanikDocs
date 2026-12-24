@@ -22,8 +22,9 @@ run.
 | --- | --- | --- | --- |
 | Soul, Operating, identity, memory | From the next run | At once (applied live) | When it next runs somewhere |
 | Thinks with and Config | From the next run | When the office's gateway restarts | When it next runs somewhere |
-| Skills turned on or off, native skills | From the next run | When the office's gateway restarts | When it next runs somewhere |
-| Protocols and plugins | From the next run | When the office's gateway restarts | When it next runs somewhere |
+| Skills turned on or off | From the next run | Within a few seconds (applied live) | When it next runs somewhere |
+| Native skills | From the next run | Turned off: at once. Turned on: when the office's gateway restarts | When it next runs somewhere |
+| Protocols, plugins and secrets | From the next run | Within a few seconds (applied live). [A few cases](/docs/plugins#when-a-change-reaches-the-huma) also need a gateway restart | When it next runs somewhere |
 
 **A run already going is not changed.** On managed agents each run reads the
 huma once, when it starts, so a change you save during a run applies to the
@@ -31,8 +32,9 @@ next one.
 
 **On an office, the gateway restart is not a machine restart.** The gateway is
 the part of the office that runs the agent. Restarting it reloads the huma's
-setup and keeps the machine, its files and its working folder. The office also
-restarts its gateway on its own when it is idle.
+setup and keeps the machine, its files and its working folder. When a change
+needs a restart, the office restarts its gateway on its own once no reply is in
+progress.
 
 ## The Changes band
 
@@ -46,7 +48,10 @@ Each line says what changed and shows one of three pills:
 | **Failed** | Applying it failed. Try **Apply now** again |
 
 A waiting line says when it will apply: "Applies when the office's gateway
-restarts", or "Applies when this huma next runs".
+restarts", or "Applies when this huma next runs". On an office, a plugin,
+protocol, skill or secret change is applied live, so its line usually turns
+**Live** within a few seconds even though it first reads "Applies when the
+office's gateway restarts".
 
 ## Apply now
 
@@ -57,7 +62,8 @@ needs a restart. When the restart finishes, those notices read **Live**. If the
 restart fails, those notices read **Failed**.
 
 Use it when you want a change on an office in use now, rather than at the
-office's next idle restart.
+office's next idle restart. Plugin, protocol, skill and secret changes rarely
+need it, because the office applies them live.
 
 ## Next steps
 

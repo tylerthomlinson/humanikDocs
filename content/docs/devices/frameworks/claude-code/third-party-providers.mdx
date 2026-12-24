@@ -22,7 +22,10 @@ edges of a turn: see [Harnesses and adapters](/docs/devices/harnesses#the-provid
 
 **Claude in Chrome does not work on a setup routed this way**, because it needs a
 Claude plan sign-in. For a browser on such a setup, use
-[browser-use](/docs/devices/browser-use).
+[browser-use](/docs/devices/browser-use). The model then runs at your provider while
+the job drives the Chrome on this computer, so websites see your own connection and
+browser, not the provider's. See
+[The model and the browser are separate](/docs/devices/browser#the-model-and-the-browser-are-separate).
 
 The worked example below is OpenRouter, because it is the most common one. **The
 underlying concept is the same for any Anthropic-compatible gateway**. Read that

@@ -24,7 +24,9 @@ the same connection Chrome's own developer tools use.
 **Why we use it.** Claude in Chrome needs Claude Code signed in with a Claude plan.
 A machine that signs in with a Console key, or thinks on another provider, had no
 way to use a browser. browser-use needs no Claude account: it needs only Chrome on
-the same computer.
+the same computer. The model can run at any provider Claude Code can use, and websites
+still see your own Chrome on your own connection
+([why that matters](/docs/devices/browser#why-your-own-chrome-matters)).
 
 **What we use.** Its MCP server, started for each job, with two of its tools:
 

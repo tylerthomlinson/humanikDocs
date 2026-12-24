@@ -1,6 +1,6 @@
 ---
 title: Let jobs use your browser
-description: Let jobs drive the Chrome on your computer, signed in as you, with one of two engines. Which to choose, and what either one costs you in containment.
+description: Let jobs drive the Chrome on your computer, signed in as you, with one of two engines. Why websites treat it as your usual browser, which engine to choose, and what either one costs you in containment.
 ---
 
 A machine in **Claude Code run mode** can drive your actual Chrome: open pages,
@@ -9,10 +9,59 @@ existing logins, so there is no OAuth to set up and no API connector to configur
 
 Humanik gives you two engines for this, **Claude in Chrome** and
 **[browser-use](/docs/devices/browser-use)**. Each has its own switch, both are off
-until you turn them on, and both can be on at once. This page compares the two,
-and explains what you agree to with either. Each engine has its own page for
+until you turn them on, and both can be on at once. This page explains why it matters
+that the browser is yours, compares the two engines, and says what you agree to with
+either. Each engine has its own page for
 turning it on: [Claude in Chrome](/docs/devices/claude-in-chrome) and
 [browser-use](/docs/devices/browser-use).
+
+## Why your own Chrome matters
+
+Many websites check more than a password. They also look at where a visit comes from
+and which browser and computer it comes from. When those are new, a site may send a
+warning, ask for another verification step, or refuse the login. A browser running in
+a data center can look like a new device in a new place, even with the right password.
+
+A browser job on your machine uses what the site already knows:
+
+| What a website can look at | A browser job on your machine | A browser on a cloud computer |
+| --- | --- | --- |
+| **IP address** | Your computer's own internet connection. If the computer is at home, that is your home IP address | The address of a data center, or of a proxy |
+| **Browser fingerprint** (version, screen, fonts, graphics and other details a site can read) | Your everyday Chrome on your own computer | A different browser on a different computer |
+| **Session** | The logins already in your Chrome | A new login, or a copied session |
+
+So a job can often work in an account you are already signed in to without a new login.
+That matters most for sites with no API and strict login checks, such as a supplier
+portal or an account you use every day.
+
+**This is not a way around a site's rules.** A site can still notice automated
+behavior, end a session or ask for a check, and some sites do not allow automation at
+all. Read a site's terms before you let a job work there. If the computer uses a VPN,
+sites see the VPN's address, not your home's.
+
+## The model and the browser are separate
+
+Where the model runs does not change where the browser runs. Claude Code on your
+machine sends its model calls to a provider, and the clicks happen in the Chrome on the
+same machine:
+
+```
+  model provider  ◀── model calls ──  Claude Code  ── clicks, typing ──▶  your Chrome  ──▶  the website
+  (Anthropic, or another)             (your machine)                      (your machine)    (sees your connection)
+```
+
+So you can think with a third-party provider, such as OpenRouter, and still drive your
+own Chrome. The website sees your computer's connection and your browser, never the
+provider's servers. Use [browser-use](/docs/devices/browser-use) for this: it needs no
+Claude plan and no Claude extension. Routing a setup to a provider is on
+[Connecting a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers).
+
+**The provider does receive what the agent reads.** Page text and screenshots from a
+job go to the model as part of its conversation, whichever provider you choose.
+
+Both engines are built in, so you choose one and turn it on. This needs a machine in
+Claude Code run mode: an [Ollama machine](/docs/devices/tether-model) only answers model
+calls and cannot drive a browser.
 
 ## Two engines
 

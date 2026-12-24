@@ -139,6 +139,38 @@ On Express, mount it with `toExpressRouter(handler)` from `@humanikio/sdk/server
 `groups.add(otherUserId, group)` from your own server code. There is no route for it, so your app
 decides who may join, for example everyone on the same customer account.
 
+### A group your team already has
+
+A group someone made in the console can be shown in your app too. First a person who may change
+the group puts your app in it (Members, then Add, then your app). Then give the handler a
+`GroupStore` that answers from HumaChat itself: a user is in the group when they are a person in
+it, and `humas` is the group's humi. This works when your users sign in with their HumanikOS
+account, so their user ID is the same in both places. Lines that people write in HumaChat come
+back with their name as `author` (`@humanikio/sdk` 0.7.1 or later).
+
+```ts
+const group = client.humachat.group(TEAM_GROUP_ID);
+const groups: GroupStore = {
+  async isIn(userId, id) {
+    if (id !== TEAM_GROUP_ID) return false;
+    const members = await group.members.list();
+    return members.some((m) => m.kind === 'person' && m.id === userId);
+  },
+  async list(userId) {
+    if (!(await this.isIn(userId, TEAM_GROUP_ID))) return [];
+    const info = await group.get();
+    return [{ id: info.id, name: info.name, createdAt: info.createdAt ?? '' }];
+  },
+  async add() { throw new Error('People join this group in HumaChat.'); },
+  async rename() {},
+  async touch() {},
+  async removeGroup() {},
+};
+```
+
+Your app cannot rename or delete a group it did not make, or change its members: HumaChat refuses
+those calls.
+
 ### The routes
 
 | Route | Does |

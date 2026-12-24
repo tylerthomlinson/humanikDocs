@@ -124,20 +124,21 @@ ended. An office with an idle timeout of `0` is started again on a new machine
 straight after a shut down, so set a non-zero idle timeout first if you want it
 to stay off.
 
-## Configuration is read at startup
+## When a change reaches the office
 
-An office reads most of its settings when it starts. A change to the huma that runs
-on it lands at one of two times:
+An office keeps its agent running. A change to the huma that runs on it lands at one
+of three times:
 
 | Changing the huma's | Applies |
 | --- | --- |
 | Soul, operating text, identity, memory | Straight away, while the office runs |
-| Skills, model (**Thinks with**), secrets, plugins, protocols, other settings | When the office's agent restarts |
+| Skills, protocols, plugins, secrets | Within a few seconds, while the office runs. [A few cases](/docs/plugins#when-a-change-reaches-the-huma) also wait for the agent to restart |
+| Model (**Thinks with**), other settings | When the office's agent restarts, which the office does on its own once no reply is in progress |
 
 You do not have to remember which changes are waiting. When something has been
 changed and not yet applied, the console says so and names the specific changes.
-**Apply now** restarts the office's agent so that they take effect; it does not
-replace the machine.
+**Apply now** restarts the office's agent at once so that they take effect; it does
+not replace the machine.
 
 Changes to the machine itself, such as its size, apply when the machine is replaced.
 

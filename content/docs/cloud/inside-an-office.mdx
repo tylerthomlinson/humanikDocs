@@ -115,11 +115,12 @@ that succeeds does. See [Checking a plugin](/docs/plugins/checking).
 tool, the office adds the credential to the request, so the agent does not have
 to handle it.
 
-**Changes apply when the office's agent restarts.** Adding, editing or removing a plugin,
-a skill or a secret takes effect the next time the agent on the office starts. Changes to
-the huma's soul and memory apply straight away. The console
-lists changes that are waiting. See
-[Configuration is read at startup](/docs/cloud/offices#configuration-is-read-at-startup).
+**Most changes apply while the office runs.** Adding, editing or removing a plugin, a
+skill or a secret reaches the agent within a few seconds, and changes to the huma's soul
+and memory apply straight away. A change to its model or settings waits for the agent to
+restart, which the office does on its own once no reply is in progress. The console lists
+changes that are waiting. See
+[When a change reaches the office](/docs/cloud/offices#when-a-change-reaches-the-office).
 
 ## What keeps the agent apart
 

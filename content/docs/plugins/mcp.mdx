@@ -74,7 +74,8 @@ How each of these paths runs, hop by hop, is on
 managed agents and on [How a tool call travels](/docs/devices/tool-calls) for your own machine.
 
 **A new endpoint reaches the huma with the next list.** On managed agents that is its next turn.
-On an office it is the next gateway restart; until then the change waits in the **Changes** band.
+On an office the office loads it within a few seconds: a new conversation lists it, and a
+conversation already going can call it through `hos_plugin_request`.
 See [When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma).
 
 The tools keep their plain names, such as `crm_list_contacts`, so skills and run records read the

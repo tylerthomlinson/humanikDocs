@@ -84,9 +84,11 @@ curl -X POST "$HOS_API/cloud/services/create-and-deploy" \
 }
 ```
 
-A frontend gets its address during its first deploy. Read it from
-[Get a service](/docs/api-reference/cloud/services/getCloudService) once the
-deploy is `deployed`.
+A frontend gets its address during its first deploy. Once the deploy is
+`deployed`, read `service.address` from
+[Get a service](/docs/api-reference/cloud/services/getCloudService) and use it
+as it is. For the whole sequence of calls, see
+[Deploy a frontend with the API](#deploy-a-frontend-with-the-api).
 
 ## Settings
 
@@ -144,7 +146,21 @@ uploads the source, the provider runs the install and build, and the result
 goes live at your address. Humanik Cloud follows the build for up to 32 minutes.
 A failed deploy's `errorMessage`
 starts with a sentence that says which step failed, then the last lines of the
-build.
+build, as plain text. **While a new version builds, the site keeps serving the
+last good build**, and keeps it if the build fails.
+
+**What the build receives.** Humanik Cloud uploads every file git tracks in the
+repository, at the deployed commit. Nothing else is sent: not ignored files such
+as `.env` or build output, not `node_modules`, and not other repositories. The
+install and build then run inside **Folder**. In a repository that holds more
+than one app, that has two effects:
+
+- Only **Folder**'s own dependencies are installed. Code that imports from a
+  folder next to it (an API folder, for example) gets that folder's files but
+  not its packages, so the build fails. Keep shared code inside **Folder**, or
+  make it a package that **Folder** installs.
+- **A type error fails the build** in frameworks that check types when they
+  build, such as Next.js. Run the same build on your machine first.
 
 **The logs are on the Logs tab and through the same route as any service's**,
 [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs). For a
@@ -186,6 +202,28 @@ If something calls a frontend's route id without `sites.`, Humanik Cloud answers
 | [Delete](/docs/api-reference/cloud/services/deleteCloudService) | The site is removed from the CDN provider and the address stops answering. See [Deleting a service](/docs/cloud/service-types#deleting-a-service) |
 
 A frontend has no **Instances** tab, so Stop and Start are made with the API.
+
+## Deploy a frontend with the API
+
+The whole sequence, with `cloud:manage` at `console`. Each step names the call
+and what to read from its answer.
+
+| Step | Call | Read from the answer |
+| --- | --- | --- |
+| 1. Create | [Create a service](/docs/api-reference/cloud/services/createCloudService) with `serviceType: "frontend"` and the same body as in [Create one](#create-one). Nothing is deployed yet | `serviceId` |
+| 2. Set variables | See [Environment variables and secrets](/docs/cloud/environment-and-secrets). Skip it if the site needs none | |
+| 3. Deploy | [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService) | `deploymentId` |
+| 4. Follow the deploy | [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment) every 10 to 20 seconds | `status`: `deployed`, or `failed` with `errorMessage` |
+| 5. Read the build | [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs) with `phase=build` | the build's lines, oldest first |
+| 6. Read the address | [Get a service](/docs/api-reference/cloud/services/getCloudService) | `service.address` |
+| 7. Deploy again | [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService), or turn on **Auto deploy** | a new `deploymentId`; back to step 4 |
+
+A site that needs no variables can skip steps 1 to 3 with one call to
+[Create and deploy a service](/docs/api-reference/cloud/services/createAndDeployCloudService).
+
+To change settings, send only the fields that change to
+[Update a service](/docs/api-reference/cloud/services/updateCloudService): it
+merges them into the saved settings. They take effect at the next deploy.
 
 ## What is not available
 

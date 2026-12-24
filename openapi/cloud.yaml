@@ -1172,6 +1172,9 @@ paths:
         **Offices appear here as services of type `cloudClaw`.** Filtering to
         that type gives you a tenant wide view of every office machine and the
         service ID behind it, which is what the console's Office VMs page does.
+
+        Each service has `address`, its public URL or `null`, as in
+        [Get a service](/docs/api-reference/cloud/services/getCloudService).
       responses:
         '200':
           description: The tenant's services.
@@ -1556,6 +1559,11 @@ paths:
       description: |
         Requires `cloud:read` at `console`.
 
+        `service.address` is the service's public URL. Use it as it is: a
+        frontend's address has `sites.` in it, and a web service's does not.
+        It is `null` for a background worker and a cron job, which take no
+        requests, and for a service that has not been deployed yet.
+
         For a web service, `service.size` says what one machine runs at: the
         `cpus` and `memoryMb` saved on the service, or the default when none
         are saved (`source` tells which). Offices are sized by `instanceType`
@@ -1597,8 +1605,18 @@ paths:
                         type: boolean
                       activeDeploymentId:
                         type: string
+                      address:
+                        type: [string, 'null']
+                        format: uri
+                        description: |
+                          The public URL: `https://{routeId}.humanikcloud.com`
+                          for a web service, `https://{routeId}.sites.humanikcloud.com`
+                          for a frontend. `null` for a background worker or a
+                          cron job, and before the first deploy.
+                        example: https://q4xef3zpo7uis31e7sxjr.sites.humanikcloud.com
                       publicRouteIds:
                         type: array
+                        description: The route id is the first part of `address`.
                         items:
                           type: string
                       size:
@@ -1656,6 +1674,11 @@ paths:
 
         At least one of `serviceName`, `projectId`, or `userConfig` must be
         present.
+
+        **`userConfig` is merged into the saved settings**, one field at a
+        time. Send only the fields you change; the others keep their saved
+        values. Send a field as `null` to remove it, so the type's default
+        applies again. Saved settings take effect at the next deploy.
       requestBody:
         required: true
         content:
@@ -1672,6 +1695,7 @@ paths:
                     [List projects](/docs/api-reference/cloud/projects/listCloudProjects).
                 userConfig:
                   $ref: '#/components/schemas/UserConfig'
+                  description: Merged into the saved settings. Only the fields you send change; `null` removes a field.
       responses:
         '200':
           description: Updated.
@@ -2334,9 +2358,11 @@ paths:
       summary: Deploy a service
       operationId: deployCloudService
       description: |
-        The first deploy of a service that has never run. Requires `cloud:manage`.
-        For a service that has run before, use
-        [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService).
+        Deploys a service. Requires `cloud:manage`. Use it for a service's first
+        deploy, of any type. It does the same as
+        [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService)
+        without a body: on a service that is already running, it redeploys it.
+        What a deploy does depends on the type; see the table on Redeploy.
 
         Takes the commit at the tip of the service's `gitBranch`, and every
         machine started afterwards runs that commit, including after sleep. The
@@ -2349,8 +2375,9 @@ paths:
         starts. See
         [Which commit runs](/docs/cloud/deployments-and-logs#which-commit-runs).
 
-        **A broken install or build is marked `failed` only after 20 minutes.**
-        Read the [logs](/docs/api-reference/cloud/services/getCloudServiceLogs)
+        **A broken install or build fails the deploy as soon as it fails**, with
+        the reason in the deployment's `errorMessage`. Read the
+        [logs](/docs/api-reference/cloud/services/getCloudServiceLogs)
         while the deploy runs.
 
         Billing starts when the machine starts. See
@@ -2361,26 +2388,11 @@ paths:
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/DeployResult'
-                  - type: object
-                    properties:
-                      instanceIds:
-                        type: array
-                        items:
-                          type: string
-                      instanceCount:
-                        type: integer
+                $ref: '#/components/schemas/DeployResult'
         '400': { $ref: '#/components/responses/ServiceIdInvalid' }
         '404': { $ref: '#/components/responses/ServiceNotFound' }
         '402':
           description: Machine starts are paused for an unpaid balance. Nothing was started.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: The service already has machines. Use [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService).
           content:
             application/json:
               schema:
@@ -2399,14 +2411,21 @@ paths:
       summary: Redeploy a service
       operationId: redeployCloudService
       description: |
-        Replaces the service's machines with new ones. Requires `cloud:manage`.
+        Deploys the service again, from its repository. Requires `cloud:manage`.
+        The call answers at once with the `deploymentId`; follow it with
+        [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment).
+        What a deploy does depends on the type:
 
-        **The service is down while this runs.** The running machines are
-        stopped first, then new ones start. A deploy that does not become ready
-        within 20 minutes fails and its machines are stopped. A broken install
-        or build is also marked `failed` only when the 20 minutes are up, so
-        read the [logs](/docs/api-reference/cloud/services/getCloudServiceLogs)
-        while it runs.
+        | Type | While it deploys | Gives up after |
+        | --- | --- | --- |
+        | [Web service](/docs/cloud/web-services), [Background worker](/docs/cloud/background-workers) | The running machines are stopped first, then new ones start. **The service is down until they are ready.** | 20 minutes; its new machines are stopped |
+        | [Cron job](/docs/cloud/cron-jobs) | Builds the new version and stores it. No machine starts. Each run after that uses the new version. | 20 minutes |
+        | [Frontend](/docs/cloud/frontends) | Builds and publishes a new version. **The site keeps serving the last good build** until the new one is live, and keeps it if the build fails. | 32 minutes |
+
+        A broken install or build fails the deploy as soon as it fails; the
+        time limit is for a deploy that never becomes ready. Read the
+        [logs](/docs/api-reference/cloud/services/getCloudServiceLogs) while
+        it runs. For a frontend the logs are its build.
 
         **Which commit.** Without `gitSha`, the commit at the tip of `gitBranch`.
         With `gitSha`, that exact commit, which is how you roll back to a known
@@ -2574,7 +2593,7 @@ paths:
 
         A broken install or build fails the deploy as soon as it fails, with
         the reason in `errorMessage`: a sentence that says which step failed,
-        then the last lines of the build. A deploy that is not ready after 20
+        then the last lines of the build, as plain text. A deploy that is not ready after 20
         minutes fails. A deployment that is still `pending` or `deploying` can
         be stopped with
         [Cancel a deployment](/docs/api-reference/cloud/deployments/cancelCloudDeployment),

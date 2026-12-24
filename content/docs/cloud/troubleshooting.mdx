@@ -30,9 +30,10 @@ the logs show the step that failed.
 | `BOOT FAILED at build`, or `command not found` during the build | A build error, or a build tool listed only in `devDependencies` while a field named `NODE_ENV` is `production` | Fix the build. Do not set `NODE_ENV` to `production` as a variable if the build needs `devDependencies`. See [What your app receives](/docs/cloud/environment-and-secrets#what-your-app-receives) |
 | The start fails after the build | Your app did not answer on `PORT` within the start timeout (90 seconds unless you change it) | Make the app read `PORT` from the environment and listen on it. Raise **Start timeout** if it needs longer to start |
 | Refused with `402` | Machine starts are paused: the credit balance is below zero | Add credit. See [Pricing](/docs/cloud/pricing) |
-| Refused with `409` on [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService) | The service already has machines | Use [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService) |
 | Failed after 20 minutes | No new machine became healthy in time | Read the logs of that deploy for the step that was still running |
 | `No start command: none is set in the service settings and package.json has no start script` | A web service must run a server, and there is none to run | Set a start command. For work with no server, use a [background worker](/docs/cloud/background-workers) or a [cron job](/docs/cloud/cron-jobs) |
+| A frontend: `Cannot find module` or `Module not found` for code in a folder next to **Folder** | The build gets the whole repository, but installs only **Folder**'s dependencies | Keep shared code inside **Folder**, or make it a package that **Folder** installs. See [What the build receives](/docs/cloud/frontends#deploys-and-logs) |
+| A frontend: the build fails on a type error | Frameworks such as Next.js check types when they build | Fix the type error. Run the same build on your own machine first |
 | A background worker or cron job: `errorMessage` starts with *The install or build failed.* | Your install or build command failed on the build machine | Read the build lines in the logs (step **Build**). See [When a build fails](/docs/cloud/builds-and-isolation#when-a-build-fails) |
 
 A failed redeploy is not undone: the service keeps the new commit and settings,

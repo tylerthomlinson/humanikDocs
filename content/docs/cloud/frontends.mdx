@@ -113,6 +113,21 @@ Before every build, Humanik Cloud copies the service's variables to the CDN
 provider. A variable you removed is removed there at the next deploy. **A
 change takes effect only at the next deploy.**
 
+**Names are sent exactly as you saved them. Humanik Cloud adds no prefix.** Your
+framework decides which variables reach code that runs in the browser, by
+name, so to use a value there, give it your framework's prefix yourself when you
+save it:
+
+| Framework | Prefix for browser code | Example |
+| --- | --- | --- |
+| Next.js | `NEXT_PUBLIC_` | `NEXT_PUBLIC_API_URL` |
+| Vite | `VITE_` | `VITE_API_URL` |
+| Astro | `PUBLIC_` | `PUBLIC_API_URL` |
+
+A variable saved as `API_URL` stays `API_URL`: your server-side code and the
+build can read it, and browser code cannot. Saving it again with the prefix is
+a second variable, not a rename.
+
 <Callout type="warn">
 Variables whose names start with `NEXT_PUBLIC_`, `VITE_` or `PUBLIC_` are
 public. The build puts their values into the files sent to every visitor's

@@ -26,8 +26,13 @@ state under the service's name.
 | `deploying` | | A deploy is waiting or running | The deploy ending |
 | `running` | Running | At least one machine is answering requests, including one failing its health check | A stop, a deploy, or the idle timeout |
 | `starting` | | Machines exist, all still starting | The first one passing its start check |
-| `asleep` | Asleep | Deployed, no machine, and an idle timeout is set. The next request starts one | A request, a cron, **Start**, a deploy |
+| `asleep` | Asleep | Deployed, no machine, and an idle timeout is set. The next request starts one | A request, **Start**, a deploy |
 | `down` | Asleep | Always on, deployed, but no machine right now. A new one should already be starting | A machine starting. If it stays, see [Troubleshooting](/docs/cloud/troubleshooting) |
+
+The same call answers for the other types. A deployed
+[cron job](/docs/cloud/cron-jobs) or [frontend](/docs/cloud/frontends) has no
+machines, so it reads `asleep` between runs, or all the time for a frontend; that
+is normal and nothing needs to wake it. A stopped one reads `stopped`.
 
 ### What a request, a push and Start do
 
@@ -136,7 +141,7 @@ every machine of the service now and ends their billing. The API call is
 [Stop a service](/docs/api-reference/cloud/services/stopCloudService). Your app
 gets `SIGTERM` and 25 seconds to finish its work.
 
-The service keeps its settings, address, variables and crons. It stays stopped,
+The service keeps its settings, address and variables. It stays stopped,
 as described above, until someone presses **Start** or starts a deploy. A stop
 that fails answers `502`; try again.
 
@@ -144,10 +149,11 @@ that fails answers `502`; try again.
 
 Deleting a service, on the **Settings** tab under **Danger zone** or with
 [Delete a service](/docs/api-reference/cloud/services/deleteCloudService), stops
-its machines at once, removes its address so it stops answering, and then
-deletes the service with its settings and crons. If the machines cannot be
-stopped, nothing is deleted and the call answers `502`. A deleted service cannot
-be brought back.
+its machines at once, removes its address so it stops answering, and deletes its
+environment variables, settings and deploy history. If its machines, its address
+or its variables cannot be removed, the service is not deleted and the call
+answers `502`; try again. A deleted service cannot be brought back. What goes and
+what stays is on [Deleting a service](/docs/cloud/service-types#deleting-a-service).
 
 Deleting a project can delete its services the same way, or keep them outside
 any project. See [Delete a project](/docs/api-reference/cloud/projects/deleteCloudProject).

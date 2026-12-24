@@ -1,10 +1,13 @@
 ---
 title: Humanik Cloud
-description: The platform offices and web services run on.
+description: The platform offices and the services you deploy run on.
 ---
 
-Humanik Cloud runs your services: offices and
-[web services](/docs/cloud/web-services). **An office is one of them.**
+Humanik Cloud runs your services: offices and the services you deploy, which are
+[web services](/docs/cloud/web-services),
+[background workers](/docs/cloud/background-workers),
+[cron jobs](/docs/cloud/cron-jobs) and [frontends](/docs/cloud/frontends). See
+[Service types](/docs/cloud/service-types). **An office is one of them.**
 
 <ApiSetup />
 
@@ -87,14 +90,15 @@ consequences:
 
 ## Crons and secrets
 
-**Crons** run work on a service on a schedule: an HTTP request, or a command on a
-web service. Start at
+**Crons** are schedules: a cron job's one schedule, which runs a command from its
+deployed code, or a schedule the product makes for you, such as an office's. Web
+services and background workers take no schedule. Start at
 [List crons](/docs/api-reference/cloud/crons/listCloudCrons).
 
 **Secrets** are encrypted values a service reads when its machine starts, for
 one service or for the whole account. Start at
 [List secrets](/docs/api-reference/cloud/secrets/listCloudSecrets). The guides are
-[Scheduled requests](/docs/cloud/scheduled-requests) and
+[Cron jobs](/docs/cloud/cron-jobs), [Running a command](/docs/cloud/jobs) and
 [Environment variables and secrets](/docs/cloud/environment-and-secrets).
 
 | To | You need |

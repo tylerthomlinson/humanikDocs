@@ -15,7 +15,7 @@ the step.
 
 | Part | What it is | Lives for |
 | --- | --- | --- |
-| **Repository and branch** | Your code on GitHub, read with your account's GitHub connection | As long as you keep it |
+| **Repository and branch** | Your code on GitHub, read with your account's GitHub connection, or a public repository read by its address | As long as you keep it |
 | **Project** | A named group of services, for your own order | Until you delete it |
 | **Service** | The settings: repository, branch, commands, size, scaling, health check, variables | Until you delete it |
 | **Deploy** | One record of a commit being shipped, with its status and who asked | Kept in the service's history |
@@ -102,17 +102,22 @@ the new machine starts, so deploy when a minute without answers is acceptable.
 never changed under your app. A saved change waits for the next machine, and the
 console shows a **Waiting for a redeploy** banner until one starts.
 
-## Workers and crons beside it
+## Services beside it
 
-A web service often has two neighbours:
+A web service often has neighbours, each its own service, often from the same
+repository:
 
-- **A worker** (the **Background Worker** service type) runs the same way from
-  the same kind of repository, but takes no requests. It runs jobs, such as a
-  queue consumer or a long import. See
-  [Use cases](/docs/cloud/web-service-use-cases#a-worker-beside-it).
-- **A cron** sends a request to your service, or runs a command on it, on a
-  schedule. A cron wakes a sleeping service. See
-  [Scheduled requests](/docs/cloud/scheduled-requests).
+- **A <ServiceType type="worker" />** takes no requests and has no address. It
+  keeps a process running, such as a consumer of a queue your web service fills,
+  and is built once for each deploy. See
+  [Background workers](/docs/cloud/background-workers).
+- **A <ServiceType type="cronJob" />** runs a command on a schedule, each run in
+  its own short-lived container, so it never wakes or slows your web service.
+  See [Cron jobs](/docs/cloud/cron-jobs).
+- **A <ServiceType type="frontend" />** serves your site from a global CDN and
+  calls this web service as its API. See [Frontends](/docs/cloud/frontends).
+
+[Service types](/docs/cloud/service-types) compares all four.
 
 ## Next steps
 

@@ -32,6 +32,8 @@ the logs show the step that failed.
 | Refused with `402` | Machine starts are paused: the credit balance is below zero | Add credit. See [Pricing](/docs/cloud/pricing) |
 | Refused with `409` on [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService) | The service already has machines | Use [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService) |
 | Failed after 20 minutes | No new machine became healthy in time | Read the logs of that deploy for the step that was still running |
+| `No start command: none is set in the service settings and package.json has no start script` | A web service must run a server, and there is none to run | Set a start command. For work with no server, use a [background worker](/docs/cloud/background-workers) or a [cron job](/docs/cloud/cron-jobs) |
+| A background worker or cron job: `errorMessage` starts with *The install or build failed.* | Your install or build command failed on the build machine | Read the build lines in the logs (step **Build**). See [When a build fails](/docs/cloud/builds-and-isolation#when-a-build-fails) |
 
 A failed redeploy is not undone: the service keeps the new commit and settings,
 and the next machine to start runs them. To go back, deploy the commit you want.
@@ -108,6 +110,23 @@ If a variable still does not arrive after a deploy:
 
 See [Environment variables and secrets](/docs/cloud/environment-and-secrets).
 
+## A command or cron job does not run
+
+| What you see | Usual cause | What to do |
+| --- | --- | --- |
+| `409` "Deploy this service first: jobs run the deployed code." | The service has never been deployed | Deploy it, then run the command again |
+| `409` "This service is stopped. Start it to run jobs again." | The service was stopped | [Start](/docs/api-reference/cloud/services/startCloudService) it. A cron job's scheduled runs are skipped while it is stopped |
+| `429` "queue full" | 50 runs of the service are already waiting | Wait for some to start. See [Running a command](/docs/cloud/jobs#limits) |
+| A cron job's schedule shows `skipped` | The previous run was still going, the queue was full, or the service was stopped | See [When a run fails](/docs/cloud/cron-jobs#when-a-run-fails) |
+| A cron job's schedule turned itself off | 10 failed runs in a row. `disabledReason` says why | Fix the command, then turn the schedule on again |
+
+## A background worker does not keep up
+
+A background worker adds machines on the load it reports. If it never reports,
+it scales on CPU alone, which may stay low while work piles up in your queue.
+Post its load every 10 to 30 seconds and check **Most machines**. See
+[Reporting load](/docs/cloud/background-workers#reporting-load).
+
 ## The app is slow, or costs more than expected
 
 - **Hung requests start machines.** A request your app never answers counts as
@@ -116,7 +135,7 @@ See [Environment variables and secrets](/docs/cloud/environment-and-secrets).
   [How load is counted](/docs/cloud/scaling#how-load-is-counted).
 - **Always on is billed every hour.** Set an idle timeout if nobody needs an
   answer straight away. See [Scaling and sleep](/docs/cloud/scaling).
-- **The build runs on every start.** A large install on a small size makes every
+- **On a web service, the build runs on every start.** A large install on a small size makes every
   wake slow. Use a larger size, or keep it always on.
 
 ## Next steps

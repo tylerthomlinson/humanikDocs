@@ -1,0 +1,355 @@
+---
+title: Cron jobs
+description: Run a command from your repository on a schedule. The Cron job service type, its one schedule, what each run does, what pauses it, its limits, and what it costs.
+---
+
+A <ServiceType type="cronJob" /> runs one command from your repository on a
+schedule. Each run starts a new container from your last deploy, runs the
+command, and stops when the command exits, so nothing runs, and nothing is
+billed, between runs. Use it for nightly reports, imports, clean ups and
+anything else that should happen at set times.
+
+This page covers how a cron job works, creating one, its schedule, what a run
+does, pausing it, failures, limits and cost. To run a command once, on any
+service type that runs commands, see [Running a command](/docs/cloud/jobs).
+
+## How it works
+
+A cron job has no machines and no address. It has a build and a schedule.
+
+1. **You deploy it.** Humanik Cloud builds your repository once, on a separate
+   build machine, into a container image. See
+   [Background workers and cron jobs: built once](/docs/cloud/builds-and-isolation#background-workers-and-cron-jobs-built-once).
+   No machine starts: the deploy ends once the build is stored.
+2. **The schedule fires.** Humanik Cloud checks schedules about every 15
+   seconds. When yours is due, it queues a run.
+3. **A container runs the command.** The run starts a new container from the
+   last deploy's image, at the service's size, with the service's
+   [environment variables](/docs/cloud/environment-and-secrets). It runs your
+   command with `/bin/sh -c` and takes no inbound connections. It can connect
+   out to anything on the internet. Before your command starts, a log
+   collector starts next to it and waits until it can take lines, so every
+   line the command prints reaches the service's logs, even when the command
+   ends in under a second. This adds a few seconds to the start of each run.
+4. **The command exits, and the run ends.** Exit code `0` is a success; any
+   other code is a failure. The log collector sends the last lines first,
+   then the container is removed, and billing for the run stops.
+
+Each run also gets two variables of its own: `JOB_RUN_ID`, the run's id, and
+`JOB_CRON_ID`, the schedule's id when the schedule started it (not set on a
+one-off run). Use them to tag
+your own records or log lines.
+
+## Create one
+
+### In the console
+
+1. On the Humanik Cloud page press **Add new**, or **Add service** inside a
+   project, and choose **Cron job**.
+2. Fill in **Service name**, **Project**, the repository, **Branch** and
+   **Folder**, and the install and build commands. A public `https://`
+   repository works without a GitHub connection.
+3. Pick the size each run gets.
+4. In **Schedule**, set the command each run starts, its timeout in minutes,
+   and when it runs.
+5. Optionally paste environment variables in **Environment variables**. They
+   are saved before the first deploy.
+6. Press **Create and deploy**.
+
+The schedule is saved after the service is created. If saving it fails, the
+service stays and the console tells you to set the schedule on the
+**Schedule** tab.
+
+### With the API
+
+A cron job takes two calls: create and deploy the service, then give it its
+schedule. You need `cloud:manage` at `console`.
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/create-and-deploy" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serviceName": "nightly-import",
+    "serviceType": "cronJob",
+    "projectId": "prj_7f2a91",
+    "userConfig": {
+      "gitRepoUrl": "https://github.com/acme/orders-api",
+      "gitBranch": "main",
+      "cpus": 0.5,
+      "memoryMb": 1024
+    }
+  }'
+```
+
+Then create its schedule with `kind: "command"` and the new service's id:
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/crons" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serviceId": "svc_3b8e1d47",
+    "name": "Schedule",
+    "kind": "command",
+    "schedule": { "kind": "cron", "expr": "0 2 * * *", "tz": "America/Toronto" },
+    "command": { "run": "node scripts/import-orders.js", "timeoutMinutes": 30 }
+  }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "cronJob": {
+    "cronId": "Xk3pQ8vLm2RtY7wZ",
+    "serviceId": "svc_3b8e1d47",
+    "name": "Schedule",
+    "enabled": true,
+    "kind": "command",
+    "schedule": { "kind": "cron", "expr": "0 2 * * *", "tz": "America/Toronto" },
+    "command": { "run": "node scripts/import-orders.js", "timeoutMinutes": 30 },
+    "nextRunAtMs": null,
+    "lastStatus": null,
+    "lastError": null
+  },
+  "timestamp": "2026-12-23T14:10:00.000Z",
+  "status": 201
+}
+```
+
+A cron job with no schedule runs nothing on its own, but you can still
+[run a command](/docs/cloud/jobs) on it.
+
+## One schedule per cron job
+
+**A cron job has exactly one schedule.** A second is refused with `400`:
+
+```json
+{
+  "success": false,
+  "error": "This Cron Job already has its schedule. Edit that one, or create another Cron Job for a second schedule."
+}
+```
+
+For a second timetable, create a second cron job from the same repository.
+Change the schedule or its command with
+[Update a cron](/docs/api-reference/cloud/crons/updateCloudCron), or on the
+**Schedule** tab.
+
+**A schedule runs a command, and only on a cron job.** A command schedule on a
+<ServiceType type="webservice" /> or a <ServiceType type="worker" /> is refused
+with `400`. On a web service the message reads: "A scheduled command runs on a
+Cron Job service, not on a Web Service. Create a Cron Job from the same repository for the schedule; one-off
+runs stay available on this service." On a background worker it names a
+Background Worker instead. A schedule that sends an HTTP request
+(`kind: "http"`) is refused on a web service, a background worker and a cron
+job. On a <ServiceType type="frontend" /> both kinds are refused with `400`: a
+command schedule with "Commands run only on web services, background workers
+and cron jobs (this service is 'frontend')", and an HTTP one with "A Frontend
+takes no crons: it has no server for a request to reach". HTTP schedules are kept for the
+schedules the product makes for you, such as an office's.
+
+## When it fires
+
+| `schedule.kind` | Fields | Fires |
+| --- | --- | --- |
+| `at` | `at`, an ISO 8601 time | Once |
+| `every` | `everyMs`, and optionally `anchorMs` | Repeatedly, every `everyMs` milliseconds |
+| `cron` | `expr`, and optionally `tz` | On a cron expression |
+
+**A cron expression has 5 fields** (minute, hour, day of month, month, day of
+week), or 6 with seconds first. Names such as `MON` and `JAN`, and shortcuts such
+as `@daily` and `@hourly`, are accepted. The expression is checked when you save
+it, and one that cannot be read is refused with `400`.
+
+**Always set `tz`** on a `cron` schedule, to an IANA time zone such as
+`America/Toronto`. Do not rely on the default. A `tz` that is not a known time
+zone is refused with `400` and the error `Invalid time zone: ` followed by the
+value you sent.
+
+**`every` counts from 1 January 1970 UTC, not from when you saved it.** An
+`everyMs` of one hour fires on the hour. Send `anchorMs` to start the count from
+your own time.
+
+Schedules are checked about every 15 seconds, so a run can be queued up to about
+15 seconds after its time. Nothing fires more often than that.
+
+On a `cron` schedule, `nextRunAtMs` is `null` for up to about a minute and a half after
+saving, until the schedule is first read. So is an `every` schedule saved
+without `anchorMs`. An `at` schedule, and an `every` schedule with `anchorMs`,
+show their first run time straight away.
+
+## What a run does
+
+| Status | Means |
+| --- | --- |
+| `queued` | Waiting to start |
+| `dispatched` | Its container is being started |
+| `running` | Its container has been requested; the command runs once the container is up. Billing has started |
+| `succeeded` | The command exited with `0` |
+| `failed` | The command exited with another code, could not start, or was ended because the service was stopped or deleted. `error` says which |
+| `timed_out` | The command ran past `timeoutMinutes` and was stopped |
+| `lost` | Humanik Cloud could not learn how the run ended. It is not started again |
+
+**The command** is at most 4000 characters and must not contain a NUL
+character. **`timeoutMinutes`** is a whole number from 1 to 720, default 60.
+
+**Each run's output is in the service's logs**, on lines with `phase` set to
+`job`, the run's `job_run_id`, and `cron_id` when the schedule started it.
+Every line is kept, from the first to the last, because the command starts
+only once its log collector is ready and the collector stops after it. See
+[Deploys and logs](/docs/cloud/deployments-and-logs#reading-logs).
+
+**Runs are kept for 30 days.** List them with
+[List a cron's runs](/docs/api-reference/cloud/crons/listCloudCronJobRuns) or
+[List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns),
+or on the **Schedule** tab.
+
+**The schedule records the command's result.** When a run ends, the schedule's
+`lastStatus` becomes `ok` if the command exited with `0` and `error` otherwise,
+with the reason in `lastError`, for example `exit code 1`.
+
+## Run it now
+
+There are three ways, and all need `cloud:manage` at `console`:
+
+| Way | What happens |
+| --- | --- |
+| **Run now** above the list on the **Schedule** tab | Opens the schedule's command, which you can change first, and starts it once as a one-off run. The command runs once its container is up, which can take a minute or more. It does not change the schedule's last status |
+| **Run now** on the schedule's own row, or on its page | The schedule itself fires at the next check, the same as Run a cron now below |
+| [Run a cron now](/docs/api-reference/cloud/crons/triggerCloudCron) | The schedule itself fires at the next check, about 15 seconds later, and the run is recorded under the schedule. A schedule that is turned off is refused with `400` |
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/crons/Xk3pQ8vLm2RtY7wZ/trigger" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+## Pausing a cron job
+
+There are two ways to pause a cron job, and they pause different things.
+
+| You | Scheduled runs | One-off runs (Run now above the list, [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun)) | A run already going |
+| --- | --- | --- | --- |
+| Turn the schedule off (**Schedule** tab, or [Turn a cron on or off](/docs/api-reference/cloud/crons/setCloudCronEnabled)) | Stop until you turn it on | Still work | Finishes |
+| [Stop the service](/docs/api-reference/cloud/services/stopCloudService) with the API | Skipped, recorded as `skipped` | Refused with `409` | Stopped, and it ends `failed` |
+
+The schedule's own **Run now** (on its row) and
+[Run a cron now](/docs/api-reference/cloud/crons/triggerCloudCron) fire the schedule, so
+they follow the schedule column: with the schedule turned off the button is
+disabled and the API answers `400`; with the service stopped, or its queue full,
+the fire is recorded as `skipped`.
+
+**Stopping a cron job pauses all of it.** While it is stopped, a one-off run is
+refused with `409`:
+
+```json
+{
+  "success": false,
+  "error": "This service is stopped. Start it to run jobs again."
+}
+```
+
+[Start](/docs/api-reference/cloud/services/startCloudService), or a deploy,
+resumes it. The schedule fires again from its next time; runs it skipped are
+not made up.
+
+The console has no Stop or Start button for a cron job, because it has no
+**Instances** tab. In the console, pause it by turning its schedule off on the
+**Schedule** tab. Use the API for Stop and Start.
+
+## When a run fails
+
+- **A failed run is not retried.** The next run happens at the next scheduled
+  time.
+- **After 10 failed runs in a row, a repeating schedule is turned off.** A run
+  that exits with another code than `0`, times out or cannot start counts as a
+  failure. The schedule's `disabledReason` says why. Turning it back on resets
+  the count, and it starts from its next scheduled time rather than firing at
+  once.
+- **A one-time `at` schedule is turned off after it runs**, whether it succeeded
+  or not.
+- **Missed runs are not made up.** If runs could not happen for a while, for
+  example while Humanik Cloud restarts, the schedule carries on from the next
+  time after it resumes. See [Reliability and recovery](/docs/cloud/reliability).
+- **One run at a time.** If the previous run of the schedule is still waiting
+  or running when the next is due, the new one is recorded as `skipped` and does
+  not count as a failure.
+
+## Write commands that can run twice
+
+**A run may, very rarely, happen twice.** Write the command so that running it a
+second time does no harm: check whether today's report already exists before you
+send it, or record each run with its `JOB_RUN_ID` and skip one you have seen.
+
+## Limits
+
+| Limit | Value | When it is reached |
+| --- | --- | --- |
+| Schedules per cron job | 1 | `400` |
+| Runs of one service started at once | 5 | The rest wait in the queue |
+| Runs of one service waiting to start | 50 | One-off runs get `429`; a scheduled run, or a fire of the schedule's own Run now, is recorded as `skipped` |
+| Command length | 4000 characters | `400` |
+| `timeoutMinutes` | 1 to 720, default 60 | `400` outside the range |
+| A run before the first deploy | Refused | `409` for one-off runs, "Deploy this service first: jobs run the deployed code." A scheduled run is recorded as an error and counts toward the 10 failures that turn the schedule off |
+| Runs kept | 30 days | Older runs are removed. Deleting the service removes all its runs at once |
+
+## What it costs
+
+**A cron job is billed the same as a web service of the same size, for the time
+each run's container runs.** Billing starts when the run's container is
+requested, so the time the container takes to start is billed, and stops when
+the command exits or is stopped. A command that takes a second is still billed
+for its container's start, which can be a minute or more. Between runs nothing is
+billed. A nightly
+run of 5 minutes at the default size, 0.5 vCPU with 2 GB ($0.0425 per hour),
+costs about $0.0035 a night, about $0.11 a month. See
+[Pricing](/docs/cloud/pricing#background-workers-and-cron-jobs).
+
+## Where request schedules went
+
+Earlier, a schedule could send a request to a web service, or run a command on
+one of its machines. Neither is offered now. A schedule that sends an HTTP
+request is refused on your own services, and a command schedule runs only on a
+cron job. Move timed work to a cron job made from the same repository: it runs
+in its own container, so it never wakes or slows your web service. To run a
+command once on a web service, see [Running a command](/docs/cloud/jobs).
+
+## Permissions
+
+| To | You need |
+| --- | --- |
+| List and read schedules and runs | `cloud:read` @ `console` |
+| Create, change, turn on or off, run now, or delete | `cloud:manage` @ `console` |
+| Stop or start the service | `cloud:manage` @ `console` |
+
+Requests go to the HumanikOS API with a service account key, or a console login,
+holding that permission. See [Who can do what](/docs/cloud/access). Every
+schedule operation is in the [Crons reference](/docs/api-reference/cloud/crons/listCloudCrons).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Running a command"
+    href="/docs/cloud/jobs"
+    description="Run one command once, and read its status and output."
+  />
+  <Card
+    title="Deploys and logs"
+    href="/docs/cloud/deployments-and-logs"
+    description="How a deploy builds the image each run starts from, and reading run output."
+  />
+  <Card
+    title="Pricing"
+    href="/docs/cloud/pricing#background-workers-and-cron-jobs"
+    description="What each run costs, by size."
+  />
+</Cards>

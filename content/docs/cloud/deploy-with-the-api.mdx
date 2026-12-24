@@ -17,7 +17,8 @@ once (the key comes from step 1):
 
 ## The deploy in three calls
 
-Once you have a key, a project and a connected GitHub account, a deploy is three
+Once you have a key, a project and a connected GitHub account (or a public
+repository), a deploy is three
 calls. The steps below explain each one, and what to check before and after.
 
 ```bash
@@ -46,10 +47,13 @@ instead of deploy.
 
 ## Before you start
 
-**GitHub must be connected in the console.** A web service is cloned with your
-account's GitHub connection, and only a signed-in person can connect it: open
-**Settings**, **Humanik Cloud**, **Connect GitHub**. No API key can do this step.
-See [Before you start](/docs/cloud/web-services#before-you-start).
+**For a private repository, GitHub must be connected in the console.** A web
+service is cloned with your account's GitHub connection, and only a signed-in
+person can connect it: open **Settings**, **Humanik Cloud**, **Connect GitHub**.
+No API key can do this step. A public repository deploys without a connection,
+but [detection](/docs/api-reference/cloud/services/detectCloudService) and auto
+deploy are then not available, and a deploy does not fix a commit. See
+[Before you start](/docs/cloud/web-services#before-you-start).
 
 <Steps>
 
@@ -111,7 +115,9 @@ Keep `project.projectId`. An existing project's ID is in
 
 [Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions)
 (`getCloudServiceOptions`) lists each service type and every setting it takes,
-with defaults. The web service type is `webservice`.
+with defaults. The web service type is `webservice`; `worker`, `cronJob` and
+`frontend` are the other types you can create. See
+[Service types](/docs/cloud/service-types).
 
 #### Request
 

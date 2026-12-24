@@ -29,6 +29,7 @@ import {
 import { ExplainerVideo } from '@/components/explainer-video';
 import { GeneratedDiagram } from '@/components/generated-diagram';
 import { PebbleMark } from '@/components/pebble-mark';
+import { ServiceType } from '@/components/service-type';
 import type { MDXComponents } from 'mdx/types';
 
 // Components available in every MDX file without an import. Anything used in
@@ -72,6 +73,7 @@ export function getMDXComponents(components?: MDXComponents) {
     EnvSources,
     ConsoleFrame,
     PebbleMark,
+    ServiceType,
     ...components,
   } satisfies MDXComponents;
 }

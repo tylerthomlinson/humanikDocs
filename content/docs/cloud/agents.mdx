@@ -21,7 +21,7 @@ Console Admin, Cloud Reader and Cloud Operator include.
 
 | Ask about | What Nova reads |
 | --- | --- |
-| Your services | Each web service, worker and cron job, with its type and project |
+| Your services | Each web service, background worker and cron job, with its type and project |
 | One service | Its settings, its state (for example running, asleep, stopped), its machines and its auto deploy status |
 | Deploys | Each deploy, newest first: status, commit, what started it, when |
 | Logs | The same lines as the console **Logs** tab, filtered by level, stream, phase, deploy, machine, time or a search word |
@@ -29,7 +29,11 @@ Console Admin, Cloud Reader and Cloud Operator include.
 
 The states are the ones the console shows. A **stopped** service stays stopped
 until someone starts or deploys it. An **asleep** service is normal: the next
-request starts a machine. See [Machine lifecycle](/docs/cloud/lifecycle).
+request starts a machine. A cron job reads asleep between runs, which is also
+normal. See [Machine lifecycle](/docs/cloud/lifecycle).
+
+**Nova does not read or change frontends.** Manage a
+[frontend](/docs/cloud/frontends) in the console or with the API.
 
 ## What Nova can change
 
@@ -42,7 +46,7 @@ Changing needs `cloud:manage`, which Console Admin and Cloud Operator include.
 | Change settings (branch, commands, idle timeout, scaling and so on) | Yes |
 | Set or remove environment variables | Yes |
 | Delete a whole group of environment variables | Yes |
-| Run a one-off job on a worker | Yes |
+| [Run a command](/docs/cloud/jobs) once on a web service, background worker or cron job | Yes |
 | Start a service that has no machine running | No |
 | Cancel a deploy that is still building | No |
 
@@ -61,7 +65,7 @@ Removing the last variable in a group leaves the group, empty, the same as in th
 console. An empty group sets nothing. Nova deletes the group itself only when you
 ask, with its own card.
 
-Nova cannot create or delete services or projects, change crons, or manage API
+Nova cannot create or delete services or projects, change a cron job's schedule, or manage API
 keys. Do those in the console.
 
 ## Environment variables and secrets

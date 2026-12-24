@@ -5,7 +5,7 @@ description: What runs on Humanik Cloud, how each service gets its own machines,
 
 Humanik Cloud is where everything that runs for your account lives: the
 [managed agents](/docs/managed-agents) service and the offices your [humi](/docs/humi) run on,
-and web services you deploy from your own code. You do not manage servers. You describe a service, and Humanik Cloud
+and the web services, background workers, cron jobs and frontends you deploy from your own code. You do not manage servers. You describe a service, and Humanik Cloud
 starts machines for it when there is work, stops them when there is not, and
 bills for the time they run.
 
@@ -30,10 +30,16 @@ API, keys and permissions.
 | --- | --- | --- |
 | **Managed agents** | The shared service that runs humi with no machine of their own, on the Humanik Nova Framework. See [Managed agents](/docs/managed-agents) | Not sized by you. There is no machine time, only model use |
 | **Office** | A machine a huma can run on. Holds the huma's files and tools while it works there, and adds a phone, a browser and a calendar. An office can also be blank, with no huma | A machine size: `pro`, `pro-max` or `pro-ultra` |
-| **Web service** | Your own app, built and run from a GitHub repository | vCPU and memory, chosen separately |
+| <ServiceType type="webservice" /> | Your own app or API, built and run from a repository, with its own address | vCPU and memory, chosen separately |
+| <ServiceType type="worker" /> | A long-running process from your repository, such as a queue consumer. Takes no inbound traffic and never sleeps | vCPU and memory, like a web service |
+| <ServiceType type="cronJob" /> | One command from your repository on a schedule. Each run is its own short-lived container | vCPU and memory for each run |
+| <ServiceType type="frontend" /> | A site or web app from your repository, built and served from a global CDN | Not sized |
 
-Each has its own page: [Managed agents](/docs/managed-agents), [Offices](/docs/cloud/offices) and
-[How a web service works](/docs/cloud/how-web-services-work).
+Each has its own page: [Managed agents](/docs/managed-agents), [Offices](/docs/cloud/offices),
+[How a web service works](/docs/cloud/how-web-services-work),
+[Background workers](/docs/cloud/background-workers), [Cron jobs](/docs/cloud/cron-jobs) and
+[Frontends](/docs/cloud/frontends). [Service types](/docs/cloud/service-types) compares the four
+types you deploy and helps you pick one.
 
 ## What it costs
 
@@ -45,6 +51,8 @@ deploy or per service.
 | --- | --- | --- | --- |
 | Office | `pro`, 4 vCPU, 8 GB | $0.25 | $182.50 |
 | Web service | 0.5 vCPU, 2 GB | $0.0425 | $31.00 |
+| Background worker | 0.5 vCPU, 2 GB, one machine | $0.0425 | $31.00. It is always on |
+| Cron job | 0.5 vCPU, 2 GB, for each run | $0.0425 while a run goes | Only the minutes its runs take |
 
 A huma on managed agents adds no machine time: it is billed for model use only. See
 [Billing and fallback](/docs/managed-agents/billing-and-fallback).
@@ -56,7 +64,9 @@ worked examples.
 
 ## What every service has in common
 
-The details differ, but four things are true of every service.
+The details differ, but these four things are true of every service that runs
+on machines. A frontend is the exception: it runs on our CDN provider and has no
+machines. See [Frontends](/docs/cloud/frontends).
 
 **It runs on its own machines.** Nothing is shared between services. Two
 services never see each other's files, environment or secrets, and a busy
@@ -66,13 +76,15 @@ service does not slow down an idle one.
 timeout stops, and a stopped machine costs nothing. The next request starts it
 again and waits while it starts, up to a limit. You can also keep a service awake
 all the time. See [Scaling and sleep](/docs/cloud/scaling) and
-[Machine lifecycle](/docs/cloud/lifecycle).
+[Machine lifecycle](/docs/cloud/lifecycle). A background worker never sleeps: it
+keeps its fewest machines running. A cron job has no machines between runs.
 
 **Its size is a setting.** You pick how much CPU and memory each machine gets.
 The size decides the hourly price. See [Machine sizes](/docs/cloud/sizes).
 
 **It is billed for the time it runs.** Billing starts when a machine is started
-and stops when it is stopped, at the hourly price of its size. See
+and stops when it is stopped, at the hourly price of its size. A cron job's run
+is billed from the moment its container is requested until the command ends. See
 [Pricing](/docs/cloud/pricing).
 
 ## Settings apply when a machine starts
@@ -81,6 +93,9 @@ A machine reads its settings once, when it starts, and keeps them until it
 stops. Changing a size, an idle timeout or an environment variable does not touch
 a machine that is already running. The change applies the next time a machine
 starts, whether that is a restart, a redeploy, or the service waking from sleep.
+
+A cron job's run reads them when its container starts. A frontend's settings and
+variables apply at its next deploy.
 
 The console shows when a service has changes that are not applied yet.
 
@@ -158,9 +173,29 @@ The console shows when a service has changes that are not applied yet.
     description="Set the variables and secrets a service receives."
   />
   <Card
-    title="Scheduled requests"
-    href="/docs/cloud/scheduled-requests"
-    description="Send a request or run a command on a schedule."
+    title="Service types"
+    href="/docs/cloud/service-types"
+    description="Web services, background workers, cron jobs and frontends compared, and how to pick one."
+  />
+  <Card
+    title="Background workers"
+    href="/docs/cloud/background-workers"
+    description="A long-running process with no inbound traffic, scaled on the load it reports."
+  />
+  <Card
+    title="Cron jobs"
+    href="/docs/cloud/cron-jobs"
+    description="Run a command from your repository on a schedule."
+  />
+  <Card
+    title="Running a command"
+    href="/docs/cloud/jobs"
+    description="Run one command from your deployed code, once."
+  />
+  <Card
+    title="Frontends"
+    href="/docs/cloud/frontends"
+    description="A site or web app built and served from a global CDN."
   />
   <Card
     title="Deploys and logs"

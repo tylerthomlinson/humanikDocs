@@ -3,21 +3,24 @@ openapi: 3.1.0
 info:
   title: "HumanikOS API: Humanik Cloud"
   version: v1
-  summary: The platform offices and web services run on.
+  summary: The platform offices and the services you deploy run on.
   description: |
-    Humanik Cloud is the platform that runs your services: offices and web
-    services you deploy from GitHub. An office exists as a
-    service of type `cloudClaw`, which is why an office can be resized and given
-    an idle timeout at all.
+    Humanik Cloud is the platform that runs your services: offices, and the web
+    services, background workers, cron jobs and frontends you deploy from a
+    repository. An office exists as a service of type `cloudClaw`, which is why
+    an office can be resized and given an idle timeout at all.
 
     These endpoints manage services directly. For an office, the office
-    endpoints do the same thing in a narrower way. Use these for web services,
-    and when you want a tenant wide view.
+    endpoints do the same thing in a narrower way. Use these for the services
+    you deploy, and when you want a tenant wide view.
 
     The guides explain the platform these endpoints manage:
-    [Humanik Cloud](/docs/cloud), [Web services](/docs/cloud/web-services),
+    [Humanik Cloud](/docs/cloud), [Service types](/docs/cloud/service-types),
+    [Web services](/docs/cloud/web-services),
+    [Background workers](/docs/cloud/background-workers),
+    [Cron jobs](/docs/cloud/cron-jobs), [Running a command](/docs/cloud/jobs),
+    [Frontends](/docs/cloud/frontends),
     [Environment variables and secrets](/docs/cloud/environment-and-secrets),
-    [Scheduled requests](/docs/cloud/scheduled-requests),
     [Deploys and logs](/docs/cloud/deployments-and-logs),
     [Machine sizes](/docs/cloud/sizes), [Scaling and sleep](/docs/cloud/scaling)
     and [Pricing](/docs/cloud/pricing).
@@ -34,8 +37,8 @@ security:
 tags:
   - name: Services
     description: |
-      The unit of compute: an office or a web service. See
-      [Humanik Cloud](/docs/cloud).
+      The unit of compute: an office, a web service, a background worker, a
+      cron job or a frontend. See [Service types](/docs/cloud/service-types).
   - name: Projects
     description: Services are grouped into projects.
   - name: Deployments
@@ -44,8 +47,11 @@ tags:
       [How a deploy works](/docs/cloud/deployments-and-logs#what-a-deploy-does).
   - name: Crons
     description: |
-      Scheduled work on your services. A cron either sends an HTTP request to
-      a service, or runs a shell command on a web service.
+      Schedules. The schedule you make yourself is a cron job's one schedule:
+      a command from its deployed code, run on a timetable. See
+      [Cron jobs](/docs/cloud/cron-jobs). Web services, background workers
+      and frontends take no schedule. Offices and humi also keep schedules
+      here, made for you by the product.
   - name: Secrets
     description: |
       Encrypted values your services read when their machines start. A secret
@@ -168,19 +174,33 @@ components:
       type: object
       description: |
         A service's settings. Which fields apply depends on the service type, and
-        a field that does not apply to the type is refused. Every value is checked
+        a field the type does not have is refused with `400`
+        (`Field 'x' is not allowed for service type 'y'`). Every value is checked
         when it is saved.
 
-        | Field | Office (`cloudClaw`) | Web service |
-        | --- | --- | --- |
-        | `instanceType` | `pro`, `pro-max`, `pro-ultra` | Accepted and ignored |
-        | `cpus` and `memoryMb` | Not used | The size |
-        | `idleTimeoutMinutes` | 0, 5, 10, 20, 60 | 0, 5, 10, 20, 60 |
+        | Field | Office (`cloudClaw`) | Web service | Background worker | Cron job | Frontend |
+        | --- | --- | --- | --- | --- | --- |
+        | `instanceType` | `pro`, `pro-max`, `pro-ultra` | Accepted and ignored | No | No | No |
+        | `cpus`, `memoryMb` | Not used | The size | The size | Each run's size | No |
+        | `idleTimeoutMinutes` | 0, 5, 10, 20, 60 | 0, 5, 10, 20, 60 | No: always on | No | No |
+        | `startCommand` | No | Yes | Yes, required | No: the schedule has the command | No |
+        | `minInstances` | No | No | 1 to 10 | No | No |
+        | `maxInstances`, `maxConcurrency` | No | Yes | Yes | No | No |
+        | `healthCheckPath`, `onUnhealthy`, `networkAccess` | No | Yes | No | No | No |
+        | `startTimeoutSeconds` | No | Yes | Yes | No | No |
+        | `framework`, `outputDirectory` | No | No | No | No | Yes |
 
-        Settings apply the next time a machine starts. See
-        [Machine sizes](/docs/cloud/sizes) for every size and its price, and
-        [Web services](/docs/cloud/web-services#build-and-run-settings) for the
-        build and run fields.
+        `gitRepoUrl`, `gitBranch`, `rootDirectory`, `autoDeploy`,
+        `secretEnvironment`, `installCommand` and `buildCommand` apply to every
+        type you deploy.
+
+        Settings apply the next time a machine starts, at a cron job's next run,
+        or at a frontend's next deploy. See
+        [Machine sizes](/docs/cloud/sizes) for every size and its price,
+        [Web services](/docs/cloud/web-services#build-and-run-settings),
+        [Background workers](/docs/cloud/background-workers#settings),
+        [Cron jobs](/docs/cloud/cron-jobs) and
+        [Frontends](/docs/cloud/frontends#settings).
       properties:
         instanceType:
           type: string
@@ -190,59 +210,100 @@ components:
         cpus:
           type: number
           description: |
-            Web services only. vCPU per machine. Must form an allowed pair with
+            Web services, background workers and cron jobs. vCPU per machine,
+            or per run for a cron job. Must form an allowed pair with
             `memoryMb`. Default 0.5.
-          enum: [0.25, 0.5, 1, 2, 4]
+          enum: [0.25, 0.5, 1, 2, 4, 8, 16]
         memoryMb:
           type: integer
           description: |
-            Web services only. Memory per machine in MB, from 512 to 16384. Must
-            be one of the values allowed for `cpus`; see
+            Web services, background workers and cron jobs. Memory in MB, from
+            512 to 122880. Must be one of the values allowed for `cpus`; see
             [Machine sizes](/docs/cloud/sizes#web-services). Default 2048.
           minimum: 512
-          maximum: 16384
+          maximum: 122880
         idleTimeoutMinutes:
           type: integer
           description: |
-            Minutes without work before a machine stops. `0` means it never stops
-            on its own and is billed every hour. Default `0` (always on) for a web
-            service created from 29 November 2026, and 20 for every other type.
-            A web service that sleeps makes its next request wait for a full
-            start, about a minute for a small app; see
+            Offices and web services only. Minutes without work before a machine
+            stops. `0` means it never stops on its own and is billed every hour.
+            Default `0` (always on) for a web service created from 29 November
+            2026, and 20 for an office. A web service that sleeps makes its next
+            request wait for a full start, about a minute for a small app; see
             [How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes).
-          enum: [0, 5, 10, 20, 60, 120]
+          enum: [0, 5, 10, 20, 60]
         gitRepoUrl:
           type: string
           format: uri
-          description: Web services only. The GitHub repository to clone with your connected GitHub account.
+          description: |
+            Every type you deploy. The repository's `https://` address. A private
+            repository is cloned with your account's GitHub connection; a public
+            one clones without a connection.
         gitBranch:
           type: string
-          description: Web services only. The branch a deploy takes its commit from. Default `main`. Use this, not `branch`, an older name that counts only when `gitBranch` is not set.
+          description: Every type you deploy. The branch a deploy takes its commit from. Default `main`. Use this, not `branch`, an older name that counts only when `gitBranch` is not set.
         rootDirectory:
           type: string
-          description: Web services only. The folder inside the repository the app lives in. Default `.`.
+          description: Every type you deploy. The folder inside the repository the app lives in. Default `.`.
         runtime:
           type: string
           enum: [nodejs, python]
           description: |
-            Web services only. Default `nodejs`. **It does not change the
-            default commands**, which are Node.js commands, so a Python service
-            must set `installCommand`, `buildCommand` and `startCommand` itself.
-            Every machine has Node.js 22, and Python 3.14 with `uv`.
+            Web services, background workers and cron jobs. Default `nodejs`.
+            **It does not change the default commands**, which are Node.js
+            commands, so a Python service must set `installCommand`,
+            `buildCommand` and `startCommand` itself. Every web service machine
+            has Node.js 22, and Python 3.14 with `uv`. A background worker or a
+            cron job runs the version its build installed from your repository.
         installCommand:
           type: string
-          description: Web services only. Default `npm ci`, which needs a lockfile.
+          description: |
+            Web services, background workers and cron jobs: `npm install` for a
+            service created through the console or the API, and `npm ci`, which
+            needs a lockfile, when the field is not set. Frontends: leave it out
+            and it is picked from your lockfile.
         buildCommand:
           type: string
-          description: Web services only. Default `npm install && npm run build`. An empty string skips the build.
+          description: |
+            Default `npm run build`. An empty string skips the build. Frontends:
+            leave it out for the framework's default.
         startCommand:
           type: string
           description: |
-            Web services only. Default `npm start`. The app must listen on the
-            `PORT` environment variable and pass its health check within
-            `startTimeoutSeconds` of starting. An empty string starts no server: the service runs only
-            [scheduled commands](/docs/cloud/scheduled-requests). Leaving the
-            field out is not the same; the default applies.
+            Web services and background workers. A web service's default is
+            `npm start`; the app must listen on the `PORT` environment variable
+            and pass its health check within `startTimeoutSeconds` of starting.
+            A create saves `npm start`, which fails if `package.json` has no
+            `start` script and the repository has no `server.js`. Set to an empty string, a web service's start
+            fails even when `package.json` has a `start` script: a web service
+            must run a server.
+            A background worker requires one: the long-running process it keeps
+            running, for example `node dist/consumer.js`. A create without it,
+            or an update that empties it, is refused with `400`. A cron job has
+            no start command: its command is on its
+            [schedule](/docs/cloud/cron-jobs).
+        minInstances:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: |
+            Background workers only. **Fewest machines**: kept running at all
+            times. Default 1. Each is billed the whole time it runs.
+        maxInstances:
+          type: integer
+          minimum: 1
+          description: |
+            **Most machines** this service runs at once. Web services 1 to 5,
+            default 5. Background workers 1 to 10, default 10.
+        maxConcurrency:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: |
+            **Work per machine**: requests or items one machine handles before
+            another starts. Web services default 1000. Background workers
+            default 1, counted from the load your worker reports; see
+            [Reporting load](/docs/cloud/background-workers#reporting-load).
         healthCheckPath:
           type: string
           description: |
@@ -255,9 +316,11 @@ components:
           minimum: 10
           maximum: 600
           description: |
-            Web services only. How long the app has to pass its health check
-            after it starts, and after each restart. Counted after install and
-            build. Default 90.
+            Web services and background workers. On a web service, how long the
+            app has to pass its health check after it starts, and after each
+            restart, counted after install and build. On a background worker,
+            how long a machine's process has to be running after the machine
+            starts, at a deploy and at every start scaling makes. Default 90.
         onUnhealthy:
           type: string
           enum: [none, restart, replace]
@@ -270,15 +333,30 @@ components:
           type: string
           enum: [dev, prod]
           description: |
-            Web services only. Which group of secrets a machine reads when it
-            starts. Unset, the default, reads the original group and `prod`
-            together, with `prod` winning on a clash. `prod` or `dev` reads only
-            that group. Any other value is treated as unset. See
+            Every type you deploy. Which group of secrets a machine, a cron
+            job's run or a frontend's build reads. Unset, the default, reads the
+            original group and `prod` together, with `prod` winning on a clash.
+            `prod` or `dev` reads only that group. Any other value is treated as
+            unset. See
             [Environment variables and secrets](/docs/cloud/environment-and-secrets#groups-for-production-and-sandbox).
         networkAccess:
           type: string
           enum: [http, none]
-          description: Web services only. `none` allows no inbound connections. Default `http`.
+          description: |
+            Web services only. `none` allows no inbound connections, so the
+            service has no working address. Default `http`. A background worker
+            and a cron job never take inbound connections.
+        framework:
+          type: string
+          enum: [nextjs, vite, astro, remix, static]
+          description: |
+            Frontends only. What the site is built with. Leave it out and the
+            framework is detected at each build.
+        outputDirectory:
+          type: string
+          description: |
+            Frontends only. The folder the build writes the site to, relative to
+            `rootDirectory`. Leave it out for the framework's default.
       examples:
         - cpus: 1
           memoryMb: 2048
@@ -297,7 +375,9 @@ components:
             [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment).
         routeId:
           type: string
-          description: The service's public address is `https://{routeId}.humanikcloud.com`.
+          description: |
+            The service's public address: `https://{routeId}.humanikcloud.com`, or
+            `https://{routeId}.sites.humanikcloud.com` for a frontend.
         message:
           type: string
         timestamp:
@@ -390,7 +470,8 @@ components:
       type: object
       description: |
         One log line. Which fields appear depends on the service type and on
-        who wrote the line. For a web service, `source` says which.
+        who wrote the line. For a web service, background worker, cron job or
+        frontend, `source` says which.
       properties:
         _time:
           type: string
@@ -399,20 +480,25 @@ components:
           type: string
           enum: [application, runner]
           description: |
-            Web services. `application` for what your app printed, including
-            install, build and scheduled command output. `runner` for the
-            platform's own lines.
+            Web services, background workers, cron jobs and frontends.
+            `application` for what your app printed, including install, build
+            and command run output. `runner` for the platform's own lines.
         level:
           type: string
           enum: [debug, info, warn, error]
           description: |
             **Absent on a web service's `application` lines.** Only the
-            platform's lines carry a level.
+            platform's lines carry a level, and every line of a frontend's
+            logs.
         message:
           type: string
         instance_id:
           type: string
-          description: The machine that wrote it. From [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
+          description: |
+            The machine that wrote it. From
+            [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
+            Absent on a background worker's or cron job's build lines, which
+            come from the build machine.
         service_id:
           type: string
         deployment_id:
@@ -425,11 +511,12 @@ components:
           description: The commit the machine is running.
         job_run_id:
           type: string
-          description: On output from a scheduled command. The run's ID.
+          description: |
+            On output from a [command run](/docs/cloud/jobs). The run's ID.
         cron_id:
           type: string
           description: |
-            On output from a scheduled command. Look it up with
+            On output from a run a cron job's schedule started. Look it up with
             [Get a cron](/docs/api-reference/cloud/crons/getCloudCron).
       additionalProperties: true
 
@@ -461,7 +548,7 @@ components:
         `every` without a positive `everyMs`, a `cron` expression without five
         fields (or six, with seconds first) or with a value out of range, or a
         `tz` that is not a known time zone. The check is on the expression's
-        shape. If a cron still shows `nextRunAtMs: null` a minute after saving,
+        shape. If a cron still shows `nextRunAtMs: null` two minutes after saving,
         its expression could not be scheduled.
       oneOf:
         - type: object
@@ -550,16 +637,16 @@ components:
 
     CronCommand:
       type: object
-      description: The shell command a `command` cron runs.
+      description: The command a cron job's schedule runs.
       properties:
         run:
           type: string
           minLength: 1
           maxLength: 4000
           description: |
-            Run with `sh -c`, as the app's user, in the app's directory, with the
-            app's environment variables plus `JOB_RUN_ID` and `JOB_CRON_ID`.
-            Must not contain a NUL character.
+            Run with `/bin/sh -c` in a new container from the cron job's last
+            deploy, with the cron job's environment variables plus `JOB_RUN_ID`
+            and `JOB_CRON_ID`. Must not contain a NUL character.
         timeoutMinutes:
           type: integer
           minimum: 1
@@ -610,17 +697,20 @@ components:
           description: |
             When it fires next, in epoch milliseconds. `null` right after a
             `cron` or plain `every` schedule is saved, until the schedule is
-            first read (usually within a minute), and after a one-time cron has fired.
+            first read (usually within a minute and a half), and after a one-time cron has fired.
         lastRunAtMs:
           type: [integer, 'null']
         lastStatus:
           type: [string, 'null']
           enum: [ok, error, skipped, null]
           description: |
-            The result of the last fire. For a `command` cron, `ok` means the
-            command **started**, not that it succeeded; see
-            [List command jobs](/docs/api-reference/cloud/services/listCloudServiceRunnerJobs).
-            `skipped` means the previous run of the same command was still going.
+            The result of the last fire. For a `command` cron, `ok` once the
+            command exited with 0, and `error` when it exited with another code,
+            timed out or could not start, with the reason in `lastError`.
+            `skipped` means the previous run was still waiting or running, 50
+            runs of the service were already waiting, or the service was
+            stopped. Each run is in
+            [List a cron's runs](/docs/api-reference/cloud/crons/listCloudCronJobRuns).
         lastError:
           type: [string, 'null']
         consecutiveErrors:
@@ -741,35 +831,6 @@ components:
         updatedAt:
           $ref: '#/components/schemas/SecretTimestamp'
 
-    CommandJob:
-      type: object
-      description: One run of a command cron, as kept on the machine that ran it.
-      properties:
-        runId:
-          type: string
-          description: The run's ID. Log lines from this run carry it as `job_run_id`.
-        cronId:
-          type: string
-          description: |
-            The command cron that started it. Look it up with
-            [Get a cron](/docs/api-reference/cloud/crons/getCloudCron).
-        run:
-          type: string
-          description: The command line that ran.
-        startedAtMs:
-          type: integer
-        finishedAtMs:
-          type: [integer, 'null']
-          description: '`null` while it is still running.'
-        status:
-          type: string
-          enum: [running, succeeded, failed, timed_out]
-        exitCode:
-          type: [integer, 'null']
-          description: |
-            `null` while running, when the process was stopped by a signal, or
-            when it could not be started.
-
     OnBehalfOf:
       type: object
       description: |
@@ -794,8 +855,9 @@ components:
     JobRun:
       type: object
       description: |
-        One run kept by Humanik Cloud: a command run on a web service or
-        worker (`kind: command`), or one fire of an HTTP cron (`kind: http`).
+        One run kept by Humanik Cloud: a command run on a web service,
+        background worker or cron job (`kind: command`), or one fire of an
+        HTTP cron (`kind: http`).
         Runs are kept for 30 days and then deleted, usually within a day after
         that.
       properties:
@@ -826,10 +888,14 @@ components:
           type: string
           enum: [queued, dispatched, running, succeeded, failed, timed_out, lost]
           description: |
-            `queued` until a machine takes it, `dispatched` while it is being
-            handed over, `running` while it runs, then `succeeded`, `failed` or
-            `timed_out`. `lost` means the machine went away during the run; it
-            is queued again while attempts remain.
+            `queued` until it starts, `dispatched` while it is being started,
+            `running` while the command runs, then `succeeded` (exit code 0),
+            `failed` (another exit code, the command could not start, or its
+            service was stopped or deleted; `error` says why) or `timed_out`
+            (stopped after `timeoutMinutes`). `lost` means Humanik Cloud could
+            not learn how it ended. On a web service a lost run is queued again
+            while `attempts` is below `maxAttempts`; on a background worker or a
+            cron job it is not.
         run:
           type: string
           description: Command runs only. The command line, as saved.
@@ -843,17 +909,19 @@ components:
           description: Command runs only.
         attempts:
           type: integer
-          description: Command runs only. How many times it has been handed to a machine.
+          description: Command runs only. How many times it has been started.
         maxAttempts:
           type: integer
-          description: Command runs only.
+          description: Command runs only. Used on a web service only.
         idempotencyKey:
           type: string
           description: Command runs only, when one was sent.
         instanceId:
           type: string
           description: |
-            Command runs only. The machine that took the run. Use it with
+            Command runs on a web service only: the machine that took the run.
+            A run on a background worker or a cron job has a container of its
+            own and no machine. Use it with
             [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances)
             or as `instanceId` on [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs).
         exitCode:
@@ -1097,7 +1165,9 @@ paths:
       operationId: listCloudServices
       description: |
         Every service in your tenant, including the ones backing your offices.
-        Requires `cloud:read` at `console`.
+        Requires `cloud:read` at `console`. The services you deploy have the
+        types `webservice`, `worker`, `cronJob` and `frontend`; see
+        [Service types](/docs/cloud/service-types).
 
         **Offices appear here as services of type `cloudClaw`.** Filtering to
         that type gives you a tenant wide view of every office machine and the
@@ -1119,8 +1189,23 @@ paths:
         Creates a service without deploying it. Requires `cloud:manage` at
         `console`.
 
+        | `serviceType` | What it is | Needs |
+        | --- | --- | --- |
+        | `webservice` | A server or API with its own address | `gitRepoUrl` |
+        | `worker` | A long-running process with no inbound traffic | `gitRepoUrl`, `startCommand` |
+        | `cronJob` | A command from your repository on a schedule | `gitRepoUrl`, then one [schedule](/docs/api-reference/cloud/crons/createCloudCron) |
+        | `frontend` | A site or web app on a global CDN | `gitRepoUrl` |
+
+        [Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions)
+        lists every type with its settings. A type that is not offered to your
+        account is refused with `403`. Which type to pick is on
+        [Service types](/docs/cloud/service-types).
+
         To create and ship in one call, use
         [Create and deploy](/docs/api-reference/cloud/services/createAndDeployCloudService).
+        **A cron job's schedule is a second call**: create the service, then
+        [Create a cron](/docs/api-reference/cloud/crons/createCloudCron) with its
+        `serviceId` and `kind: "command"`.
 
         **You do not create offices this way.**
         [Create an office](/docs/api-reference/offices/offices/createOffice)
@@ -1139,7 +1224,8 @@ paths:
                 serviceType:
                   type: string
                   description: |
-                    What kind of service. Valid values come from
+                    `webservice`, `worker`, `cronJob` or `frontend`. Every value
+                    is listed by
                     [Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions).
                 projectId:
                   type: string
@@ -1149,21 +1235,59 @@ paths:
                 userConfig:
                   $ref: '#/components/schemas/UserConfig'
               required: [serviceName, serviceType]
-            example:
-              serviceName: orders-api
-              serviceType: webservice
-              projectId: prj_7f2a91
-              userConfig:
-                gitRepoUrl: https://github.com/acme/orders-api
-                gitBranch: main
-                cpus: 1
-                memoryMb: 2048
+            examples:
+              webservice:
+                summary: A web service
+                value:
+                  serviceName: orders-api
+                  serviceType: webservice
+                  projectId: prj_7f2a91
+                  userConfig:
+                    gitRepoUrl: https://github.com/acme/orders-api
+                    gitBranch: main
+                    cpus: 1
+                    memoryMb: 2048
+              worker:
+                summary: A background worker
+                value:
+                  serviceName: orders-consumer
+                  serviceType: worker
+                  projectId: prj_7f2a91
+                  userConfig:
+                    gitRepoUrl: https://github.com/acme/orders-api
+                    gitBranch: main
+                    startCommand: node dist/consumer.js
+                    minInstances: 1
+                    maxInstances: 4
+                    maxConcurrency: 5
+              cronJob:
+                summary: A cron job (its schedule is a second call)
+                value:
+                  serviceName: nightly-import
+                  serviceType: cronJob
+                  projectId: prj_7f2a91
+                  userConfig:
+                    gitRepoUrl: https://github.com/acme/orders-api
+                    gitBranch: main
+              frontend:
+                summary: A frontend
+                value:
+                  serviceName: orders-site
+                  serviceType: frontend
+                  projectId: prj_7f2a91
+                  userConfig:
+                    gitRepoUrl: https://github.com/acme/orders-site
+                    gitBranch: main
+                    framework: vite
       responses:
         '201':
           description: Created.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400':
-          description: '`serviceName` or `serviceType` is missing, or a `userConfig` value is not allowed for the type.'
+          description: |
+            `serviceName` or `serviceType` is missing, the type is not known, a
+            `userConfig` field is not one the type has or is out of range, or a
+            required field is missing.
           content:
             application/json:
               schema:
@@ -1177,8 +1301,22 @@ paths:
                   value:
                     success: false
                     error: serviceType is required
+                badField:
+                  value:
+                    success: false
+                    error: "Field 'idleTimeoutMinutes' is not allowed for service type 'worker'"
+                noStartCommand:
+                  value:
+                    success: false
+                    error: "Field 'startCommand' is required for a Background Worker"
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: |
+            You lack `cloud:manage`, or the type is not offered to your account
+            (`Service type 'x' is not available for tenant creation`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '502':
           $ref: '#/components/responses/Unreachable'
 
@@ -1194,7 +1332,9 @@ paths:
         **Read this before creating or resizing anything.** It returns each
         service type's settings, the allowed values for each, and the size range
         (`machineSpecs`) for types sized by `cpus` and `memoryMb`. The same values
-        are listed on [Machine sizes](/docs/cloud/sizes).
+        are listed on [Machine sizes](/docs/cloud/sizes). The types you can
+        create are `webservice`, `worker`, `cronJob` and `frontend`; see
+        [Service types](/docs/cloud/service-types).
       responses:
         '200':
           description: Available service types and sizes.
@@ -1211,9 +1351,13 @@ paths:
       operationId: detectCloudService
       description: |
         Reads a GitHub repository at one commit and suggests how to install,
-        build and start it, before you create a web service. Requires
-        `cloud:manage` at `console`, because it uses your account's GitHub
-        connection.
+        build and start it, before you create a web service, background worker
+        or cron job. Requires `cloud:manage` at `console`, because it uses your
+        account's GitHub connection.
+
+        **It needs a GitHub connection**, even for a public repository. Without
+        one it answers `409` with `Connect GitHub to detect this repository`;
+        you can still create the service and type its commands yourself.
 
         It builds nothing and starts no machine. The suggestion comes from
         Railpack's planning step. Treat it as a starting point, and set the
@@ -1305,6 +1449,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+              example: { success: false, error: Connect GitHub to detect this repository }
         '422':
           description: The repository is too large to read, or Railpack could not plan it. `error` says which.
           content:
@@ -1327,9 +1472,17 @@ paths:
         Creates a service and ships it in one call. Requires `cloud:manage`.
 
         Same body as [Create a service](/docs/api-reference/cloud/services/createCloudService).
-        A web service needs `userConfig.gitRepoUrl`, and your account must have
-        GitHub connected: the repository is cloned with your own connection.
-        See [Web services](/docs/cloud/web-services).
+        Every type you deploy needs `userConfig.gitRepoUrl`. A private
+        repository is cloned with your account's GitHub connection; a public
+        `https://` repository needs no connection, but a deploy then does not
+        fix a commit. See [Service types](/docs/cloud/service-types).
+
+        A web service gets its address in this call (`routeId`). A frontend
+        gets its address during the first deploy; read it from
+        [Get a service](/docs/api-reference/cloud/services/getCloudService)
+        once the deploy is `deployed`. A background worker and a cron job have
+        no address. A cron job runs nothing on its own until it has a
+        [schedule](/docs/api-reference/cloud/crons/createCloudCron).
       requestBody:
         required: true
         content:
@@ -1376,7 +1529,10 @@ paths:
                     description: The first deploy.
                   routeId:
                     type: string
-                    description: The service's public address is `https://{routeId}.humanikcloud.com`.
+                    description: |
+                      Web services only. The address is
+                      `https://{routeId}.humanikcloud.com`. Absent for the other
+                      types.
                   message:
                     type: string
                   timestamp:
@@ -1434,7 +1590,7 @@ paths:
                         type: string
                       serviceType:
                         type: string
-                        description: '`webservice`, `cloudClaw` (an office), and others.'
+                        description: '`webservice`, `worker`, `cronJob`, `frontend`, `cloudClaw` (an office), and types the platform makes.'
                       projectId:
                         type: string
                       isDeployed:
@@ -1544,13 +1700,22 @@ paths:
       description: |
         Requires `cloud:manage`.
 
-        Deleting a service stops it at once. Every machine still running for it
-        is shut down and its billing stops, then its public address is removed
-        and the service, its settings and its crons are deleted.
+        Deleting a service stops it at once and removes everything it had:
 
-        If its machines cannot be stopped, nothing is deleted and the call answers
-        `502`. Try again: a retry is safe, and a service with nothing running is
-        deleted straight away.
+        | Goes | Stays |
+        | --- | --- |
+        | Its machines (billing stops at the stop), or a frontend's site | The month's usage record, so the time already run is billed |
+        | Commands running in containers of their own, which end `failed` | |
+        | Its address, which stops answering | |
+        | Its environment variables in every group | |
+        | Its settings, deploy history and schedule | |
+        | Its built image | |
+
+        **If its machines, its address or its variables cannot be removed, the
+        service is not deleted** and the call answers `502`. Try again: a retry
+        is safe, and a service with nothing running is deleted straight away. A
+        deleted service cannot be brought back. See
+        [Deleting a service](/docs/cloud/service-types#deleting-a-service).
 
         **Do not delete an office's service this way.**
         [Delete the office](/docs/api-reference/offices/offices/deleteOffice)
@@ -1567,11 +1732,17 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '502':
           description: |
-            Humanik Cloud could not be reached, or the service's machines could not
-            be stopped. Nothing was deleted. Try again.
+            Humanik Cloud could not be reached, or the service's machines,
+            address or variables could not be removed. The service was not
+            deleted. Try again.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                variables:
+                  value:
+                    success: false
+                    error: The service was stopped but not deleted, because its variables could not be deleted. Try again.
 
   /cloud/services/{serviceId}/userConfig:
     parameters:
@@ -1658,7 +1829,8 @@ paths:
         What is running for this service right now. Requires `cloud:read`.
 
         A service that is asleep returns none. That is the resting state, not an
-        error. Reading this never wakes a service.
+        error. Reading this never wakes a service. A cron job and a frontend
+        have no machines, so they always return none.
 
         Each instance has a `status`:
 
@@ -1708,6 +1880,21 @@ paths:
         list. Stopping does not cancel a deployment that is still waiting; use
         [Cancel a deployment](/docs/api-reference/cloud/deployments/cancelCloudDeployment)
         for that.
+
+        **By type.** Stopping any service also stops the commands running on it
+        in containers of their own; each ends `failed`.
+
+        | Type | Stop |
+        | --- | --- |
+        | Web service | Stops its machines, as above |
+        | Background worker | Stops its machines. Nothing starts them again until Start or a deploy |
+        | Cron job | Pauses it: scheduled runs (and a schedule fired with Run a cron now) are recorded as `skipped`, and a one-off run is refused with `409` (`This service is stopped. Start it to run jobs again.`) |
+        | Frontend | Pauses the site |
+
+        To pause only a cron job's schedule and keep one-off runs, turn the
+        schedule off with
+        [Turn a cron on or off](/docs/api-reference/cloud/crons/setCloudCronEnabled)
+        instead. See [Cron jobs](/docs/cloud/cron-jobs#pausing-a-cron-job).
       requestBody:
         required: false
         content:
@@ -1770,8 +1957,15 @@ paths:
         seconds and does not wait for the machine to be ready. Follow it with
         [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
 
-        Web services and workers can be started this way. Offices start on their own
-        work and answer `409`.
+        Web services can be started this way. Offices start on their own work
+        and answer `409`. For the other types Start clears a stop and answers
+        `202` with `started: true` and no `instanceId`:
+
+        | Type | Start |
+        | --- | --- |
+        | Background worker | Its **Fewest machines** start again within about 20 seconds |
+        | Cron job | It has no machines. Its schedule fires again from its next time, and runs are accepted again |
+        | Frontend | The paused site is served again |
 
         A stopped service runs again after this call: requests and pushes start
         and deploy it as before. A service held after 3 failed replacements in
@@ -1892,6 +2086,10 @@ paths:
         | `starting` | Machines are starting, none ready yet |
         | `asleep` | No machine; the next request starts one |
         | `down` | Kept running, but no machine right now; a new one should be starting |
+
+        A cron job or a frontend has no machines, so once deployed it reads
+        `asleep`: between runs for a cron job, all the time for a frontend.
+        That is normal.
       responses:
         '200':
           description: The state.
@@ -1979,6 +2177,13 @@ paths:
 
         A service that has never run returns `success: true` with no lines and a
         note in `error` that no logs exist yet.
+
+        **A frontend's logs work differently.** They are the build of the newest
+        deploy, oldest first; pass `phase=build` for the build alone. Only `phase` and `limit` apply: the time
+        range, `search`, `level`, `cursor`, `order`, `stream`, `instanceId` and
+        `deploymentId` are not, and `hasMore` is always `false`. Every frontend
+        line carries a `level`. See
+        [Frontends](/docs/cloud/frontends#deploys-and-logs).
       parameters:
         - name: serviceType
           in: query
@@ -2023,7 +2228,8 @@ paths:
         - name: stream
           in: query
           description: |
-            Web services only. Only lines your app wrote to this pipe:
+            Web services, background workers and cron jobs. Only lines your app
+            wrote to this pipe:
             `stdout`, `stderr`, or `system` for the short notes Humanik Cloud
             adds among your app's lines, such as an exit code. Setting it hides
             Humanik Cloud's own platform lines.
@@ -2033,9 +2239,14 @@ paths:
         - name: phase
           in: query
           description: |
-            Web services only. Only lines from this step: `install`, `build`,
-            `run`, or `job` for a command run by a scheduled request. Use
-            `phase=build` to read a failed build on its own. Setting it hides
+            Web services, background workers, cron jobs and frontends. Only
+            lines from this step: `install`, `build`, `run`, or `job` for a
+            [command run](/docs/cloud/jobs), one-off or started by a cron job's
+            schedule. For a background worker or a cron job, `build` lines come
+            from the build machine during a deploy: they carry `deployment_id`
+            and no `instance_id`. For a frontend, `build` is the build of the
+            newest deploy. Use `phase=build` to read a failed build
+            on its own. Setting it hides
             Humanik Cloud's own platform lines.
           schema:
             type: string
@@ -2361,13 +2572,16 @@ paths:
       description: |
         One deployment and its `status`. Requires `cloud:read`.
 
-        A broken install or build stays `deploying` until the 20 minute limit,
-        then becomes `failed`. A deployment that is still `pending` or
-        `deploying` can be stopped with
+        A broken install or build fails the deploy as soon as it fails, with
+        the reason in `errorMessage`: a sentence that says which step failed,
+        then the last lines of the build. A deploy that is not ready after 20
+        minutes fails. A deployment that is still `pending` or `deploying` can
+        be stopped with
         [Cancel a deployment](/docs/api-reference/cloud/deployments/cancelCloudDeployment),
         and then shows `cancelled`. Read the
         [logs](/docs/api-reference/cloud/services/getCloudServiceLogs) with this
-        `deploymentId` to see the failure sooner.
+        `deploymentId` for every line. See
+        [When a build fails](/docs/cloud/builds-and-isolation#when-a-build-fails).
       responses:
         '200':
           description: The deployment.
@@ -2793,16 +3007,26 @@ paths:
       description: |
         Schedules work on a service. Requires `cloud:manage` at `console`.
         How schedules behave, with worked examples, is on
-        [Scheduled requests](/docs/cloud/scheduled-requests).
+        [Cron jobs](/docs/cloud/cron-jobs).
+
+        **Your schedule is a cron job's.** A cron you create for your own code
+        is the one schedule of a [cron job](/docs/cloud/cron-jobs):
+        `kind: "command"`, with the cron job's `serviceId` and a `command`.
+        Each fire runs the command in a new container from the cron job's last
+        deploy. A cron job takes one schedule; a second is refused with `400`.
+        Web services and background workers take no schedule: create a cron job
+        from the same repository instead, or run a command once with
+        [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun).
 
         **Two kinds.** `kind` decides what a fire does and which fields apply:
 
-        | | `kind: "http"` (default) | `kind: "command"` |
+        | | `kind: "command"` | `kind: "http"` (default) |
         | --- | --- | --- |
-        | A fire does | Sends `request` to the service | Runs `command.run` in a shell on the service |
-        | `request` | **Required** | Must be omitted. Built for you |
-        | `command` | Must be omitted | **Required** |
-        | `serviceId` may be | One of your services, or a platform service | One of your **web services** whose `networkAccess` is `http` |
+        | For | A cron job's schedule | Services other than the four types you deploy, such as a platform service |
+        | A fire does | Runs `command.run` in a new container from the cron job's last deploy | Sends `request` to the service |
+        | `command` | **Required** | Must be omitted |
+        | `request` | Must be omitted. Built for you | **Required** |
+        | `serviceId` may be | One of your cron jobs, with no schedule yet | Not a web service, background worker, cron job or frontend |
 
         **Where a cron may point.** `serviceId` must be one of your own services
         ([List services](/docs/api-reference/cloud/services/listCloudServices)),
@@ -2812,14 +3036,14 @@ paths:
         every account except the platform's own. The service is fixed at
         creation and cannot be changed later.
 
-        **A command cron does not wait for the command.** The fire counts as
-        `ok` once the command starts. Its result is in
-        [List command jobs](/docs/api-reference/cloud/services/listCloudServiceRunnerJobs)
-        and its output is in the service's
-        [logs](/docs/api-reference/cloud/services/getCloudServiceLogs). If the
-        previous run of the same cron is still going, the new fire is recorded as
-        `skipped`. A fire wakes a stopped service, and a running command keeps
-        the machine awake until it ends.
+        **The schedule records the command's result.** When a run ends,
+        `lastStatus` becomes `ok` if the command exited with 0 and `error`
+        otherwise, with the reason in `lastError`. If the previous run is still
+        waiting or running, 50 runs of the service are already waiting, or the
+        cron job is stopped, the fire is recorded as `skipped`. Each run is in
+        [List a cron's runs](/docs/api-reference/cloud/crons/listCloudCronJobRuns)
+        and its output in the service's
+        [logs](/docs/api-reference/cloud/services/getCloudServiceLogs).
 
         **Failures.** A failed fire is not retried; the cron waits for its next
         scheduled time. After 10 failed fires in a row, a repeating cron is
@@ -2875,32 +3099,19 @@ paths:
                     the description above.
               required: [serviceId, name, schedule]
             examples:
-              http:
-                summary: An HTTP cron
-                value:
-                  serviceId: svc_7f3a9c2e
-                  name: Nightly report
-                  schedule:
-                    kind: cron
-                    expr: 0 6 * * *
-                    tz: America/Toronto
-                  request:
-                    method: POST
-                    path: /jobs/nightly-report
-                    body:
-                      format: pdf
               command:
-                summary: A command cron on a web service
+                summary: A cron job's schedule
                 value:
-                  serviceId: svc_7f3a9c2e
-                  name: Prune old uploads
+                  serviceId: svc_3b8e1d47
+                  name: Schedule
                   kind: command
                   schedule:
-                    kind: every
-                    everyMs: 3600000
+                    kind: cron
+                    expr: 0 2 * * *
+                    tz: America/Toronto
                   command:
-                    run: node scripts/prune-uploads.js --older-than 30d
-                    timeoutMinutes: 15
+                    run: node scripts/import-orders.js
+                    timeoutMinutes: 30
       responses:
         '201':
           description: Created, or the existing cron for this `idempotencyKey`.
@@ -2925,10 +3136,25 @@ paths:
                     success: false
                     error: serviceId 'svc_0000' is not a service of this tenant, a pool service (platform tenant only), or a system service
                     status: 400
-                notWebService:
+                oneSchedule:
                   value:
                     success: false
-                    error: Command crons run only on webservice services (this service is 'cloudClaw')
+                    error: This Cron Job already has its schedule. Edit that one, or create another Cron Job for a second schedule.
+                    status: 400
+                notCronJob:
+                  value:
+                    success: false
+                    error: A scheduled command runs on a Cron Job service, not on a Web Service. Create a Cron Job from the same repository for the schedule; one-off runs stay available on this service.
+                    status: 400
+                httpOnRunner:
+                  value:
+                    success: false
+                    error: A Web Service takes no crons; scheduled commands run on a Cron Job service
+                    status: 400
+                httpOnFrontend:
+                  value:
+                    success: false
+                    error: 'A Frontend takes no crons: it has no server for a request to reach'
                     status: 400
                 runnerPath:
                   value:
@@ -4454,91 +4680,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
-  /cloud/services/{serviceId}/runner/jobs:
-    parameters:
-      - $ref: '#/components/parameters/ServiceId'
-    get:
-      tags: [Services]
-      summary: List command jobs
-      operationId: listCloudServiceRunnerJobs
-      description: |
-        Recent runs of [command crons](/docs/api-reference/cloud/crons/createCloudCron)
-        on a web service, newest first. Requires `cloud:read` at `console`.
-
-        **This never wakes a stopped service.** It checks for a healthy machine
-        first, and with none it answers `running: false` and an empty list
-        without contacting the service.
-
-        **The list is short and temporary.** Each machine keeps its last 20 runs
-        in memory, plus any still running. When the machine stops, its list is
-        gone. With more than one machine, the list comes from one of them. For a
-        lasting record use
-        [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns),
-        kept for 30 days, and the service's
-        [logs](/docs/api-reference/cloud/services/getCloudServiceLogs), where each
-        output line carries `job_run_id` and `cron_id`.
-
-        Meant for web services. What a different service type returns here has
-        not been verified. A service that is not in your account is `404`.
-      responses:
-        '200':
-          description: The kept runs, or an empty list when no machine is running.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    const: true
-                  running:
-                    type: boolean
-                    description: |
-                      Whether a healthy machine was found. When `false`, `jobs`
-                      is always empty, which does not mean no job ever ran.
-                  jobs:
-                    type: array
-                    maxItems: 20
-                    items:
-                      $ref: '#/components/schemas/CommandJob'
-              examples:
-                running:
-                  value:
-                    success: true
-                    running: true
-                    jobs:
-                      - runId: run_9f2c41a7e03b5d18
-                        cronId: Xk3pQ8vLm2RtY7wZ
-                        run: node scripts/prune-uploads.js --older-than 30d
-                        startedAtMs: 1760364000000
-                        finishedAtMs: 1760364012000
-                        status: succeeded
-                        exitCode: 0
-                asleep:
-                  value:
-                    success: true
-                    running: false
-                    jobs: []
-        '400': { $ref: '#/components/responses/ServiceIdInvalid' }
-        '404': { $ref: '#/components/responses/ServiceNotFound' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '502':
-          description: |
-            Humanik Cloud or the service could not be reached, or the service
-            did not answer the request. Other error statuses from the service
-            are passed through with their own status code.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                unreachable:
-                  value:
-                    success: false
-                    error: Failed to reach Humanik Cloud
-
   /cloud/services/{serviceId}/jobs:
     parameters:
       - $ref: '#/components/parameters/ServiceId'
@@ -4547,14 +4688,15 @@ paths:
       summary: List a service's runs
       operationId: listCloudServiceJobRuns
       description: |
-        Every run kept for one service, newest first: one-off commands from
-        [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun),
-        command crons and HTTP cron fires. Requires `cloud:read` at `console`.
-        Runs are kept for 30 days. Reading this never wakes a service.
-
-        Unlike [List command jobs](/docs/api-reference/cloud/services/listCloudServiceRunnerJobs),
-        which asks a running machine, this list is kept by Humanik Cloud and is
-        still there after the machine stops.
+        Every run kept for one service, newest first: commands run with
+        [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun)
+        (including the console's **Run now** and **Run a command**), a cron
+        job's scheduled runs, and HTTP cron fires. Requires `cloud:read` at
+        `console`. Runs are kept for 30 days. Reading this never wakes a
+        service. Each command run's output is in the service's
+        [logs](/docs/api-reference/cloud/services/getCloudServiceLogs), on
+        lines with `phase` set to `job` and its `job_run_id`. See
+        [Running a command](/docs/cloud/jobs).
       parameters:
         - name: limit
           in: query
@@ -4611,23 +4753,33 @@ paths:
       summary: Run a command
       operationId: createCloudServiceJobRun
       description: |
-        Runs one shell command on a web service or worker, once, now. Requires
-        `cloud:manage` at `console`. The command runs in the service's folder
-        with the service's environment, the same way a
-        [command cron](/docs/cloud/scheduled-requests#two-kinds) does, and its
-        output goes to the service's logs with `phase` set to `job`.
+        Runs one shell command once, now, on a web service, background worker
+        or cron job. Requires `cloud:manage` at `console`. The console's
+        **Run now** and **Run a command** use it. See
+        [Running a command](/docs/cloud/jobs).
 
-        The call answers as soon as the run is queued. Follow it with
+        **Where it runs depends on the type.**
+
+        | Type | Where the command runs |
+        | --- | --- |
+        | Background worker, cron job | In a new container of its own, from the last deploy's image, at the service's size, with the service's variables. It takes no inbound connections and ends when the command exits |
+        | Web service | On one of the service's machines, in the app's folder, as the app's user. It starts a machine if none is running, and keeps it awake while it runs. The service's `networkAccess` must be `http` |
+
+        It runs `/bin/sh -c` with `run` and then each of `args`, quoted. The
+        command can read `JOB_RUN_ID`. Its output goes to the service's logs
+        with `phase` set to `job`. The call answers as soon as the run is
+        queued; follow it with
         [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns).
-        A queued run is handed to a machine the way a request is, so it starts
-        a machine if none is running.
+
+        **Limits per service.** At most 5 runs are started at once; the rest
+        wait. At most 50 may wait; another is refused with `429`.
+
+        **The service must be deployed and not stopped**: a run uses the
+        deployed code, and a stopped service takes no runs.
 
         **Send an `idempotencyKey` to make a retry safe.** A second call with
         the same key for the same service returns the first run with `200`
         instead of starting another.
-
-        The service must be a web service or a worker, with network access
-        `http`. Any other type, or `networkAccess: none`, is refused with `400`.
       requestBody:
         required: true
         content:
@@ -4662,7 +4814,10 @@ paths:
                   minimum: 1
                   maximum: 3
                   default: 1
-                  description: How many times the run is handed to a machine if the machine goes away during it.
+                  description: |
+                    Web services only: how many times the run is handed to a
+                    machine if the machine goes away during it. A run in a
+                    container of its own is started once.
               required: [run]
             example:
               run: node scripts/reindex.js
@@ -4703,8 +4858,8 @@ paths:
         '400':
           description: |
             A field is not valid (the `error` says which and why), or the
-            service is not a web service or worker, or has network access
-            `none`.
+            service is not a web service, background worker or cron job, or is
+            a web service with network access `none`.
           content:
             application/json:
               schema:
@@ -4718,10 +4873,45 @@ paths:
                   value:
                     success: false
                     error: timeoutMinutes must be a whole number from 1 to 720
+                wrongType:
+                  value:
+                    success: false
+                    error: "Commands run only on web services, background workers and cron jobs (this service is 'frontend')"
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
           $ref: '#/components/responses/Forbidden'
         '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '409':
+          description: |
+            The service has never been deployed, was deployed before commands
+            ran in containers of their own, or is stopped. Deploy it, or start
+            it, then try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notDeployed:
+                  value:
+                    success: false
+                    error: 'Deploy this service first: jobs run the deployed code.'
+                deployAgain:
+                  value:
+                    success: false
+                    error: Deploy this service again so it can run jobs.
+                stopped:
+                  value:
+                    success: false
+                    error: This service is stopped. Start it to run jobs again.
+        '429':
+          description: 50 runs of this service are already waiting to start. Wait for some to start, then try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error: 'queue full: 50 runs of this service are already waiting to start'
         '500': { $ref: '#/components/responses/ServerError' }
         '502':
           $ref: '#/components/responses/Unreachable'

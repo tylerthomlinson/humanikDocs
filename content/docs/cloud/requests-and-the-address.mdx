@@ -68,7 +68,7 @@ server-sent events, do work.
 
 **Stay up.** If your app exits, it is started again and receives requests once
 it answers. After 3 restarts it is marked unhealthy. See
-[Health checks](#health-checks).
+[Health checks](/docs/cloud/web-service-states#health-checks).
 
 **Leave a few paths free.** These paths are answered by the platform and never
 reach your app:
@@ -86,6 +86,10 @@ can use those for its own checks.
 The first deploy gives the service a public address of the form
 `https://{routeId}.humanikcloud.com`. It stays the same across deploys. Requests to it
 reach your app over HTTPS, and wake the service if it is asleep.
+
+A <ServiceType type="frontend" /> is not reached this way: it is served by our CDN
+provider at `https://{routeId}.sites.humanikcloud.com`. See
+[Frontends: the address](/docs/cloud/frontends#the-address).
 
 Requests reach your app as they were sent, and your app's answers reach the caller
 as your app sent them:
@@ -118,9 +122,13 @@ WebSocket connections are not supported on the public address yet.
 | `networkAccess` | Meaning |
 | --- | --- |
 | `http` (default) | The service can receive requests at its public address |
-| `none` | No inbound connections at all. For a service that only reaches out, such as a worker that polls a queue |
+| `none` | No inbound connections at all, so the address does not answer |
 
-It applies the next time a machine starts. Scheduled commands need `http`.
+It applies the next time a machine starts. A [command run](/docs/cloud/jobs) on a
+web service needs `http`. For a process that only reaches out, such as a consumer
+that polls a queue, use a [background worker](/docs/cloud/background-workers): it
+never takes inbound connections and has no such setting, and neither does a
+[cron job](/docs/cloud/cron-jobs).
 
 ## What a caller can get from Humanik Cloud
 
@@ -130,7 +138,7 @@ code is your app's own.
 | Status | When |
 | --- | --- |
 | `402` | Machine starts are paused for the account and no machine is running. Add credit. See [When the credit balance goes below zero](/docs/cloud/lifecycle#when-the-credit-balance-goes-below-zero) |
-| `404` | The address belongs to no service, or the path is reserved |
+| `404` | The address belongs to no service, or the path is reserved. For a frontend's route id, the answer's `message` gives its `sites.` address |
 | `413` | The request body is over 50 MB |
 | `502` | A machine was picked but could not be reached |
 | `503` | The service is stopped, is held after repeated failures, or no machine was ready within 240 seconds |

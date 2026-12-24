@@ -3,12 +3,13 @@ title: Web services
 description: Your own app from a GitHub repository, run on Humanik Cloud with a public address. The map of the web service pages, what you need first, and every build and run setting.
 ---
 
-A web service is your own app running on Humanik Cloud. You point it at a GitHub
-repository and a branch, and Humanik Cloud builds it, runs it, gives it a public
+A <ServiceType type="webservice" /> is your own app running on Humanik Cloud. You point it at a GitHub
+repository, or any public repository, and a branch, and Humanik Cloud builds it, runs it, gives it a public
 address, and, if you let it, stops it when nobody is using it. This page is the
 map of the web service pages, then what you need before you start, then every
 build and run setting. How the parts fit together is on
-[How a web service works](/docs/cloud/how-web-services-work).
+[How a web service works](/docs/cloud/how-web-services-work). For work with no
+address, see the other [service types](/docs/cloud/service-types).
 
 ## The web service pages
 
@@ -22,9 +23,14 @@ build and run setting. How the parts fit together is on
 | [States and lifecycle](/docs/cloud/web-service-states) | Every state a service can be in, health checks, Start, Stop and Delete |
 | [Requests and the address](/docs/cloud/requests-and-the-address) | The path of a request, what your app must do, limits, extra machines |
 | [Environment variables and secrets](/docs/cloud/environment-and-secrets) | Production and Sandbox groups, `.env` files, when a change applies |
-| [Scheduled requests](/docs/cloud/scheduled-requests) | Sending a request or running a command on a schedule |
+| [Running a command](/docs/cloud/jobs) | Running one command from the deployed code, once |
+| [Cron jobs](/docs/cloud/cron-jobs) | A command from the same repository on a schedule, as its own service |
 | [Troubleshooting](/docs/cloud/troubleshooting) | A failed build, a failed health check, a stopped service, `503`s |
 | [Who can do what](/docs/cloud/access) | Roles, giving access to people and humi, and what Nova can do for you |
+
+The other types you can deploy have their own pages:
+[Background workers](/docs/cloud/background-workers), [Cron jobs](/docs/cloud/cron-jobs)
+and [Frontends](/docs/cloud/frontends).
 
 ## Before you start
 
@@ -38,7 +44,12 @@ and disconnecting is done in the console by a signed-in person holding
 `settings:manage`. A service account key cannot do it.
 
 A service whose repository your connection cannot read fails at the clone step.
-Without a connection, only public repositories clone.
+
+**A public repository needs no connection.** Paste its `https://` address in the
+repository picker. Without a connection the console cannot suggest commands,
+[auto deploy](/docs/cloud/deployments-and-logs#what-auto-deploy-needs) cannot be
+turned on, and a deploy does not fix a commit, so each machine clones the newest
+commit of the branch when it starts.
 
 **Have somewhere to put it.** Every web service is created inside a
 [project](/docs/api-reference/cloud/projects/listCloudProjects), a named group of
@@ -55,7 +66,7 @@ services. Create one first if you have none.
 | `runtime` | `nodejs` | Where the service deploys. Leave it as `nodejs`: `nodejs` and `python` both run on Humanik Cloud and do not change the commands below. The console does not show it |
 | `installCommand` | `npm install` | Installs dependencies. Set `npm ci` (needs a lockfile), `pnpm install` or `yarn install` to match your repository |
 | `buildCommand` | `npm run build` | Builds the app. An empty string skips the build |
-| `startCommand` | `npm start` | Starts the server. An empty string starts no server: see below |
+| `startCommand` | `npm start` | Starts the server. A web service must run one: see below |
 | `healthCheckPath` | None | A path on your app that answers `200` to `399` when it is healthy, such as `/health`. With none, any answer on `/` counts. See [Health checks](/docs/cloud/web-service-states#health-checks) |
 | `startTimeoutSeconds` | `90` | How long your app has to answer after it starts, from 10 to 600 seconds. The time starts after install and build |
 | `onUnhealthy` | `none` | What happens after your app fails its health check for 5 minutes: `none`, `restart` or `replace`. See [Health checks](/docs/cloud/web-service-states#health-checks) |
@@ -189,10 +200,24 @@ read by pnpm 11 and newer.
 
 ### A service with no server
 
-Set `startCommand` to an empty string and the service runs as a worker: install
-and build run, no app server starts, and the service exists to run
-[scheduled commands](/docs/cloud/scheduled-requests#two-kinds). Leaving
-`startCommand` out is not the same thing: the default, `npm start`, applies.
+**A web service always runs a server.** A service created through the console
+or the API starts with `npm start` as its start command. If your `package.json`
+has no `start` script (and the repository has no `server.js`, which npm runs
+when there is no script), that command fails with npm's own "Missing script"
+error in the logs, and the machine's start fails.
+
+If you set `startCommand` to an empty string, the start fails even if your
+`package.json` has a `start` script: an empty value is read as "run nothing",
+not as "use the default". The deploy then shows this reason:
+
+```
+No start command: none is set in the service settings and package.json has no start script, so there is no server to run. Set a start command, or use a Background Worker or a Cron Job for work with no server.
+```
+
+For work with no address, create a second service from the same repository: a
+[background worker](/docs/cloud/background-workers) for a process that keeps
+running, or a [cron job](/docs/cloud/cron-jobs) for a command on a schedule. To
+run one command once on this service, see [Running a command](/docs/cloud/jobs).
 
 ## Size, scaling and cost
 
@@ -236,7 +261,8 @@ See [Environment variables and secrets](/docs/cloud/environment-and-secrets).
 
 Your service runs in **Ohio, United States, in the AWS region `us-east-2`**. If it uses a
 database or another service, putting that in or near `us-east-2` keeps each request
-short. Every web service runs in this region; you cannot choose another. See
+short. Every web service, background worker and cron job runs in this region; you
+cannot choose another. A frontend is served from a global CDN instead. See
 [Where work runs](/docs/cloud/where-work-runs).
 
 ## Next steps

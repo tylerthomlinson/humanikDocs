@@ -1,0 +1,197 @@
+---
+title: Running a command
+description: Run one command from your deployed code, once. Where it runs on each service type, how to start one, its statuses, limits and output, and what it costs.
+---
+
+You can run one shell command from your deployed code, once, on a
+<ServiceType type="webservice" />, a <ServiceType type="worker" /> or a
+<ServiceType type="cronJob" />: a database migration, a backfill, a script you
+would otherwise run by hand. Humanik Cloud queues the run and picks it up
+within a few seconds. Where it then runs depends on the type (see
+[Where it runs](#where-it-runs)); a run in a container of its own waits for
+that container to start, which can take a minute or more. Humanik Cloud keeps
+the run's status and output.
+
+This page covers where a command runs on each type, how to start one, what a
+request sees, its statuses, limits and cost. To run a command on a timetable,
+see [Cron jobs](/docs/cloud/cron-jobs).
+
+## Where it runs
+
+| Type | Where the command runs |
+| --- | --- |
+| Background worker, Cron job | In a new container of its own, from the last deploy's image, at the service's size, with the service's variables. It takes no inbound connections and ends when the command exits |
+| Web service | On one of the service's machines, in the app's folder, as the app's user, with the app's variables. If no machine is running, one starts, and the machine stays awake while the command runs. The service's [network access](/docs/cloud/requests-and-the-address#network-access) must be `http` |
+
+**Why a container of its own.** On a background worker or a cron job, a run
+never shares a machine with the process that is already running. It cannot slow
+your worker down, a deploy does not cut it off, and it never keeps a machine
+awake. It starts from the same image the deploy built, so it runs exactly the
+code that is deployed.
+
+**Every run can read its own id.** The command gets `JOB_RUN_ID`, and
+`JOB_CRON_ID` when a schedule started it.
+
+The command runs as `/bin/sh -c` with `run`, followed by each of `args`, each
+one quoted for the shell. Its output goes to the service's logs, on lines with
+`phase` set to `job` and the run's `job_run_id`.
+
+## Start one
+
+### In the console
+
+Open the service. On a web service or a background worker, open the **Jobs**
+tab and press **Run a command**. On a cron job, open the **Schedule** tab and
+press **Run now** above the list: it opens the schedule's command, which you can
+change first, and runs it once. The run appears in the list below, with its
+status. (The **Run now** on the schedule's own row fires the schedule itself;
+see [Cron jobs](/docs/cloud/cron-jobs#run-it-now).)
+
+### With the API
+
+You need `cloud:manage` at `console`.
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/jobs" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "run": "node scripts/reindex.js",
+    "args": ["--since", "2026-12-01"],
+    "timeoutMinutes": 30,
+    "idempotencyKey": "reindex-2026-12-03"
+  }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "created": true,
+  "run": {
+    "runId": "run_8c41f2a9d0e7b35c6a1e4f20",
+    "kind": "command",
+    "serviceId": "svc_7f3a9c2e",
+    "source": "api",
+    "status": "queued",
+    "run": "node scripts/reindex.js",
+    "args": ["--since", "2026-12-01"],
+    "timeoutMinutes": 30,
+    "attempts": 0,
+    "maxAttempts": 1,
+    "createdAtMs": 1764745200000,
+    "updatedAtMs": 1764745200000
+  }
+}
+```
+
+The call answers as soon as the run is queued. Follow it with
+[List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns).
+
+**Send an `idempotencyKey` to make a retry safe.** A second call with the same
+key for the same service returns the first run with `200` and
+`created: false`, and nothing new runs.
+
+## What a request sees
+
+| Situation | Status | `error` |
+| --- | --- | --- |
+| The run is queued | `201` | |
+| A run with the same `idempotencyKey` already exists | `200`, `created: false` | |
+| A field is not valid | `400` | Says which field and why, for example `run must be a non-empty string` |
+| The service is a type that runs no commands, such as a frontend | `400` | `Commands run only on web services, background workers and cron jobs (this service is 'frontend')` |
+| A web service with network access `none` | `400` | Says the service cannot be reached |
+| The service does not exist | `404` | |
+| The service has never been deployed | `409` | `Deploy this service first: jobs run the deployed code.` |
+| The service was deployed before commands ran in containers of their own | `409` | `Deploy this service again so it can run jobs.` |
+| The service is stopped | `409` | `This service is stopped. Start it to run jobs again.` |
+| 50 runs of the service are already waiting | `429` | `queue full: 50 runs of this service are already waiting to start` |
+| Humanik Cloud could not be reached | `502` | |
+
+## Statuses and output
+
+| Status | Means |
+| --- | --- |
+| `queued` | Waiting to start |
+| `dispatched` | Being started |
+| `running` | Its container has been requested; the command runs once the container is up. Billing has started |
+| `succeeded` | The command exited with `0` |
+| `failed` | The command exited with another code (`error` reads `exit code N`), could not start, or was ended because the service was stopped or deleted |
+| `timed_out` | The command ran past `timeoutMinutes` and was stopped |
+| `lost` | Humanik Cloud could not learn how the run ended |
+
+Runs are kept for 30 days, and reading them never wakes a service. The output
+is in the service's [logs](/docs/cloud/deployments-and-logs#reading-logs):
+filter on `phase` `job`, or on the run's `job_run_id`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Runs of one service started at once | 5. The rest wait |
+| Runs of one service waiting to start | 50. Another is refused with `429` |
+| `run` | 1 to 4000 characters, no NUL character |
+| `args` | At most 50, each at most 1000 characters |
+| `timeoutMinutes` | 1 to 720, default 60 |
+| `idempotencyKey` | 1 to 200 characters |
+| `maxAttempts` | 1 to 3, default 1. Used on a web service only |
+| Runs kept | 30 days, or until the service is deleted |
+
+## What you should do
+
+**Make the command safe to run twice.** A run may, very rarely, happen twice.
+Check whether the work is already done, or record each `JOB_RUN_ID` you have
+handled.
+
+**Keep long work under its timeout.** A run past `timeoutMinutes` is stopped
+and ends `timed_out`. Split work that can take longer than 12 hours into parts.
+
+**Deploy before the first run.** A run uses the deployed code, so a service
+that has never been deployed refuses it with `409`.
+
+**Use a cron job for anything on a timetable.** A command run is once. For the
+same command every night, create a [cron job](/docs/cloud/cron-jobs).
+
+## What is not guaranteed
+
+- **A run does not start the moment it is queued.** The queue is checked every
+  5 seconds, and at most 5 runs of one service are started at once.
+- **A run in a container of its own is started once.** If Humanik Cloud cannot
+  learn how it ended, it ends `lost` and is not started again. `maxAttempts`
+  does not apply to it.
+- **A run on a web service ends if its machine stops.** A machine that is
+  stopped gives running work 25 seconds after `SIGTERM`. See
+  [Machine lifecycle](/docs/cloud/lifecycle). If `maxAttempts` allows, the run is
+  handed to another machine.
+- **Stopping or deleting a service ends its running commands.** Each ends
+  `failed`.
+
+## What it costs
+
+| Type | Billed for |
+| --- | --- |
+| Web service | Nothing extra. The command runs on a machine that is billed anyway, and keeps it awake while it runs |
+| Background worker, Cron job | The run's container, from its start to its stop, at the service's size and the [web service price](/docs/cloud/pricing#web-services) |
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Cron jobs"
+    href="/docs/cloud/cron-jobs"
+    description="Run a command on a schedule, as its own service."
+  />
+  <Card
+    title="Deploys and logs"
+    href="/docs/cloud/deployments-and-logs"
+    description="Read the output of a run."
+  />
+  <Card
+    title="Run a command (API)"
+    href="/docs/api-reference/cloud/services/createCloudServiceJobRun"
+    description="Every field and response of the call."
+  />
+</Cards>

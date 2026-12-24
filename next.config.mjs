@@ -31,6 +31,11 @@ const withMDX = createMDX();
  * offices pages when the OpenAPI spec landed.
  */
 const movedPages = [
+  // 2026-12-23: schedules on your own services became the Cron job service type, so the
+  // scheduled requests page was folded into the cron jobs page. The list of command jobs read
+  // from a running machine was removed; every run is in the service's run list now.
+  ['/docs/cloud/scheduled-requests', '/docs/cloud/cron-jobs'],
+  ['/docs/api-reference/cloud/services/listCloudServiceRunnerJobs', '/docs/api-reference/cloud/services/listCloudServiceJobRuns'],
   // 2026-12-17: the Bulletin pages and the cloud browser API reference were taken off the docs.
   // The old addresses go to the nearest page that still exists.
   ['/docs/bulletin', '/docs/humachat'],

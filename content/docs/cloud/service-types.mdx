@@ -1,0 +1,178 @@
+---
+title: Service types
+description: The kinds of service you can deploy on Humanik Cloud, what each runs and costs, how to pick one, and what creating and deleting a service does.
+---
+
+Humanik Cloud runs four types of service that you deploy from your own
+repository: <ServiceType type="webservice" />, <ServiceType type="worker" />,
+<ServiceType type="cronJob" /> and <ServiceType type="frontend" />. Each type
+decides how your code runs: whether it has an address, whether it has machines,
+when it sleeps and how it is billed. Offices are a fifth kind of service, made
+for you when you create an office.
+
+This page compares the types, helps you pick one, and covers what creating and
+deleting a service does. Each type has its own page, starting with
+[Web services](/docs/cloud/web-services).
+
+## The types
+
+| Type | What it runs | Address | Machines | Sleeps | Schedule | Run a command | Billed for |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <ServiceType type="webservice" /> | A server or API that answers requests | `https://{routeId}.humanikcloud.com` | 0 to 5, started by requests | After its idle timeout | No | Yes | Each machine's running time |
+| <ServiceType type="worker" /> | A long-running process with no inbound traffic, such as a queue consumer | None | 1 to 10, always on, scaled on the load it reports | Never | No | Yes | Each machine's running time, all the time |
+| <ServiceType type="cronJob" /> | One command on one schedule | None | None. Each run is its own short-lived container | Nothing runs between runs | Exactly one | Yes | Each run's minutes |
+| <ServiceType type="frontend" /> | A site or web app built with Next.js, Vite, Astro or Remix, or a static site | `https://{routeId}.sites.humanikcloud.com`, on a global CDN | None. Served by our CDN provider | Not applicable | No | No | Runs no machines |
+| [Office](/docs/cloud/offices) | A machine a huma runs on, made for you with the office | Reached through the office | One | After its idle timeout | Made by the product | No | Each machine's running time |
+
+Web services, background workers and cron jobs are sized by vCPU and memory, at
+the same [prices](/docs/cloud/pricing#web-services). A cron job's size is the
+size of each run. A frontend is not sized. See [Machine sizes](/docs/cloud/sizes).
+
+The API calls the types `webservice`, `worker`, `cronJob` and `frontend`.
+[Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions)
+lists them with every setting each one takes.
+
+## Which to pick
+
+**It answers requests at an address: a web service.** An API, a server-rendered
+app, a webhook receiver, a bot that receives messages. See
+[Web service use cases](/docs/cloud/web-service-use-cases).
+
+**It works through a queue and is never called directly: a background
+worker.** Your web service puts work in a queue, such as a Redis list, and the
+worker takes it. See [Background workers](/docs/cloud/background-workers).
+
+**It runs at set times and then stops: a cron job.** A nightly import, a weekly
+report, a clean up every hour. See [Cron jobs](/docs/cloud/cron-jobs).
+
+**It is a site whose pages are built ahead of time, or a Next.js app: a
+frontend.** See [Frontends](/docs/cloud/frontends).
+
+**One command, once: no new service.** Run it on a web service, background
+worker or cron job you already have. See [Running a command](/docs/cloud/jobs).
+
+**One repository, several parts: one service for each part.** A repository can
+hold an API, a consumer and a nightly job. Create one service of each type from
+the same repository; use **Folder** (`rootDirectory`) when each part is in its
+own folder. Each service keeps its own environment variables, so set the ones
+they share on each service.
+
+## Creating a service
+
+### In the console
+
+1. On the Humanik Cloud page press **Add new**, or inside a project press
+   **Add service**. The menu lists **Web service**, **Background worker**,
+   **Cron job** and **Frontend**, each with one line saying what it is.
+2. Choose one. Its create page opens. **Project** on the form starts on the
+   project you came from, or your default project; change it there.
+3. Pick the repository. The picker lists the repositories your GitHub
+   connection can read, and also takes a public `https://` address with no
+   connection at all.
+4. Fill in the form. On a web service, background worker or cron job the
+   console can read the repository and suggest the commands; that needs a
+   GitHub connection.
+5. Optionally paste environment variables into **Environment variables**, as
+   `KEY=value` lines or a whole `.env` file. Only the names are shown back.
+   They are saved before the first deploy, so the first deploy has them. If they
+   cannot be saved, nothing is deployed and the page opens the service's
+   **Environment** tab.
+6. Press **Create and deploy**.
+
+**A public repository with no GitHub connection** deploys, with three
+differences: the console cannot suggest commands, [auto deploy](/docs/cloud/deployments-and-logs#what-auto-deploy-needs)
+cannot be turned on, and a deploy does not fix a commit: each web service
+machine clones the newest commit of the branch when it starts. See
+[Which commit runs](/docs/cloud/deployments-and-logs#which-commit-runs).
+
+### With the API
+
+[Create and deploy a service](/docs/api-reference/cloud/services/createAndDeployCloudService)
+creates and ships a service in one call.
+[Create a service](/docs/api-reference/cloud/services/createCloudService)
+creates it without deploying. Both need `cloud:manage` at `console`. A cron
+job's schedule is a second call: see [Cron jobs](/docs/cloud/cron-jobs#with-the-api).
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/create-and-deploy" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serviceName": "orders-consumer",
+    "serviceType": "worker",
+    "projectId": "prj_7f2a91",
+    "userConfig": {
+      "gitRepoUrl": "https://github.com/acme/orders-api",
+      "gitBranch": "main",
+      "startCommand": "node dist/consumer.js"
+    }
+  }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "serviceId": "svc_9d2c4a71",
+  "deploymentId": "dep_51c7e09a"
+}
+```
+
+A setting the type does not have is refused with `400`, for example
+`Field 'idleTimeoutMinutes' is not allowed for service type 'worker'`.
+
+## Deleting a service
+
+Delete a service on its **Settings** tab under **Danger zone**, or with
+[Delete a service](/docs/api-reference/cloud/services/deleteCloudService). You
+need `cloud:manage` at `console`. A delete stops the service at once and removes
+everything it had:
+
+| Goes | Stays |
+| --- | --- |
+| Its machines, which stop at once, and their billing with them | The month's usage record, so the time already run is billed |
+| A frontend's site on the CDN | |
+| Commands running in containers of their own, which end `failed` | |
+| Its address, which stops answering | |
+| Its environment variables, in every group | |
+| Its settings, deploy history and schedule | |
+| Its built image | |
+
+**If its machines, its address or its variables cannot be removed, the service
+is not deleted** and the call answers `502`. Try again: a retry is safe. For
+example:
+
+```json
+{
+  "success": false,
+  "error": "The service was stopped but not deleted, because its variables could not be deleted. Try again."
+}
+```
+
+**A deleted service cannot be brought back.** A project's default service cannot
+be deleted (`403`). Deleting a project can delete its services the same way, or
+keep them outside any project. See
+[Delete a project](/docs/api-reference/cloud/projects/deleteCloudProject).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Background workers"
+    href="/docs/cloud/background-workers"
+    description="A long-running process with no inbound traffic, and how it scales."
+  />
+  <Card
+    title="Cron jobs"
+    href="/docs/cloud/cron-jobs"
+    description="One command on a schedule, each run its own container."
+  />
+  <Card
+    title="Frontends"
+    href="/docs/cloud/frontends"
+    description="A site or web app served from a global CDN."
+  />
+</Cards>

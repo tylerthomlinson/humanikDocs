@@ -1,0 +1,206 @@
+---
+title: Frontends
+description: A site or web app from your repository, built and served from a global CDN. What it supports, its settings, variables, deploys, address, stopping, and its limits.
+---
+
+A <ServiceType type="frontend" /> is a site or web app built from your
+repository and served from a global CDN, so its pages load from a location
+close to each visitor. It runs on our CDN provider, not on Humanik Cloud
+machines, so it has no size, no machines and no idle timeout. You set it up,
+deploy it and read its logs in Humanik Cloud like any other service.
+
+This page covers when to use a frontend, why it runs on a CDN, creating one,
+its settings and variables, deploys and logs, its address, and stopping and
+deleting it. For a server that keeps running and answers requests, see
+[Web services](/docs/cloud/web-services).
+
+## When to use it
+
+Use a frontend for a site built with **Next.js**, **Vite**, **Astro** or
+**Remix**, or a **static** site of plain files. The parts of a Next.js app that
+run on a server, such as API routes and server rendering, run as functions on
+the CDN provider, started for each request.
+
+**Use a <ServiceType type="webservice" /> instead** for a server that must keep
+running between requests, hold connections open, run long work, or listen on
+its own port. A common setup is a frontend for the site and a web service for
+its API, both from the same repository with different folders.
+
+## Why a CDN, and where it stops
+
+**Why.** A site's pages are the same for every visitor, or close to it. Served
+from one region, every visitor far from it waits longer. A CDN keeps the built
+pages in many locations and runs each framework's own build, which knows how to
+split a site into pages, files and functions.
+
+**What we use.** The CDN provider's build and its hosting, for production only.
+Humanik Cloud uploads your source at each deploy, the provider builds it with
+your settings, and the result is served at your address.
+
+**What we do not use.** Preview deploys for each branch, the provider's own
+link to your Git repository, its custom domains and its own dashboard. Every
+setting lives in Humanik Cloud.
+
+**What follows for you.** Change settings and variables in Humanik Cloud, then
+deploy: each deploy sends them to the provider again, so a change made anywhere
+else is replaced.
+
+## Create one
+
+In the console, press **Add new** on the Humanik Cloud page, or **Add service**
+inside a project, and choose **Frontend**. Pick the repository, **Branch** and
+**Folder**. **Framework**, the install and build commands and **Output folder**
+can stay empty: the provider then picks them from your repository at each
+build. The console does not read the repository for you on this page. Press
+**Create and deploy**.
+
+With the API, you need `cloud:manage` at `console`.
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/create-and-deploy" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serviceName": "orders-site",
+    "serviceType": "frontend",
+    "projectId": "prj_7f2a91",
+    "userConfig": {
+      "gitRepoUrl": "https://github.com/acme/orders-site",
+      "gitBranch": "main",
+      "framework": "vite"
+    }
+  }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "serviceId": "svc_e41b7c02",
+  "deploymentId": "dep_0a9f3d6e"
+}
+```
+
+A frontend gets its address during its first deploy. Read it from
+[Get a service](/docs/api-reference/cloud/services/getCloudService) once the
+deploy is `deployed`.
+
+## Settings
+
+| Setting | Field | Values | Empty means |
+| --- | --- | --- | --- |
+| **Framework** | `framework` | `nextjs`, `vite`, `astro`, `remix`, `static` | Detected at each build |
+| **Install command** | `installCommand` | Any command | Picked from your lockfile |
+| **Build command** | `buildCommand` | Any command | The framework's default |
+| **Output folder** | `outputDirectory` | A folder, relative to **Folder** | The framework's default |
+| **Folder** | `rootDirectory` | The folder in the repository that holds the site | The top folder |
+| **Branch** | `gitBranch` | The branch to deploy | |
+| **Auto deploy** | `autoDeploy` | Deploy each push to the branch. See [Deploys and logs](/docs/cloud/deployments-and-logs#auto-deploy) | |
+| **Variables** | `secretEnvironment` | The Production or Sandbox group | Production |
+
+A frontend has no size, machines, idle timeout, health check or start command.
+A field it does not have is refused with `400`.
+
+## Environment variables
+
+Set a frontend's variables the same way as any service's, on its
+**Environment** tab. See
+[Environment variables and secrets](/docs/cloud/environment-and-secrets).
+Before every build, Humanik Cloud copies the service's variables to the CDN
+provider. A variable you removed is removed there at the next deploy. **A
+change takes effect only at the next deploy.**
+
+<Callout type="warn">
+Variables whose names start with `NEXT_PUBLIC_`, `VITE_` or `PUBLIC_` are
+public. The build puts their values into the files sent to every visitor's
+browser, where anyone can read them. Never give a secret one of these names.
+</Callout>
+
+Every other variable is sent as a value the provider never shows back, and is
+available only to the build and to the server-side functions.
+
+## Deploys and logs
+
+**A deploy builds and publishes the site on the CDN provider.** Humanik Cloud
+uploads the source, the provider runs the install and build, and the result
+goes live at your address. Humanik Cloud follows the build for up to 32 minutes.
+A failed deploy's `errorMessage`
+starts with a sentence that says which step failed, then the last lines of the
+build.
+
+**The logs are on the Logs tab and through the same route as any service's**,
+[Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs). For a
+frontend they hold the build of the newest deploy, oldest first, with `phase`
+set to `build` and `source` set to `application`. After a deploy that failed or
+is still building, that is the new build, not the one your site serves. Pass
+`phase=build` to read the build alone. Only `phase` and `limit` filter them, and the time range, search,
+level and paging parameters are not applied. See
+[Deploys and logs](/docs/cloud/deployments-and-logs).
+
+## The address
+
+A frontend gets an address of the form `https://{routeId}.sites.humanikcloud.com`,
+made at its first deploy and kept for the life of the service. It is shown on the
+service's page and in the services list. A custom domain is not available.
+
+The `sites.` part matters. Web services are at `https://{routeId}.humanikcloud.com`,
+which goes through Humanik Cloud's gateway to the service's machines. A frontend
+runs no machines: its files are served by our CDN provider, from servers close to
+each visitor, so requests to a frontend go straight there and never through the
+gateway. Always link to and call the `sites.` address.
+
+If something calls a frontend's route id without `sites.`, Humanik Cloud answers
+`404` at once with the address to use:
+
+```json
+{
+  "error": "Not found",
+  "message": "This is a frontend's route. Frontends are served at https://{routeId}.sites.humanikcloud.com"
+}
+```
+
+## Stop, start and delete
+
+| Action | What happens |
+| --- | --- |
+| [Stop](/docs/api-reference/cloud/services/stopCloudService) | The site is paused: the address stops serving it |
+| [Start](/docs/api-reference/cloud/services/startCloudService) | The site is served again |
+| [Delete](/docs/api-reference/cloud/services/deleteCloudService) | The site is removed from the CDN provider and the address stops answering. See [Deleting a service](/docs/cloud/service-types#deleting-a-service) |
+
+A frontend has no **Instances** tab, so Stop and Start are made with the API.
+
+## What is not available
+
+- **Commands and schedules.** A frontend runs no commands: a run is refused
+  with `400`. A schedule is refused with `400` too: a command schedule with
+  "Commands run only on web services, background workers and cron jobs (this
+  service is 'frontend')", and one that sends an HTTP request with "A Frontend
+  takes no crons: it has no server for a request to reach". Put timed work in a
+  [cron job](/docs/cloud/cron-jobs).
+- **Nova.** Nova does not read or change frontends. Manage them in the console
+  or with the API. See [Agents and Humanik Cloud](/docs/cloud/agents).
+- **Preview deploys and custom domains.** Each frontend has one production site
+  at its own address.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Service types"
+    href="/docs/cloud/service-types"
+    description="Compare a frontend with the other types you can deploy."
+  />
+  <Card
+    title="Web services"
+    href="/docs/cloud/web-services"
+    description="Run the API your frontend calls."
+  />
+  <Card
+    title="Environment variables and secrets"
+    href="/docs/cloud/environment-and-secrets"
+    description="Set the variables a frontend's build reads."
+  />
+</Cards>

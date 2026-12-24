@@ -1,11 +1,13 @@
 ---
 title: Machine lifecycle
-description: How a machine starts, runs, stops, is replaced and recovers, for offices and web services, and what a request sees at each step.
+description: How a machine starts, runs, stops, is replaced and recovers, for offices, web services and background workers, what Stop and Start do for each service type, and what a request sees at each step.
 ---
 
-Every service on Humanik Cloud runs on machines that come and go. This page
-follows one machine from start to stop, and says what a request sees at each
-step. The rules for how many machines a service runs and how long each stays
+Offices, web services and background workers run on machines that come and go.
+This page follows one machine from start to stop, and says what a request sees
+at each step. A [cron job](/docs/cloud/cron-jobs) has no machines, only a short
+container for each run, and a [frontend](/docs/cloud/frontends) is served by our
+CDN provider; each has its own page. The rules for how many machines a service runs and how long each stays
 awake are on [Scaling and sleep](/docs/cloud/scaling).
 
 ```
@@ -100,8 +102,11 @@ then shuts down. It does not wait for work in progress:
   the next machine can restore them.
 - **A web service** sends your app a `SIGTERM` and gives it 25 seconds to exit
   before it is stopped by force. Finish the requests in progress, close
-  connections and finish writes in that window. Running scheduled commands get
-  the same 25 seconds.
+  connections and finish writes in that window. A
+  [command](/docs/cloud/jobs) running on the machine gets the same 25 seconds.
+- **A background worker** sends your process a `SIGTERM` and gives it 120
+  seconds before it is stopped by force, so it can finish the item it holds. See
+  [Background workers](/docs/cloud/background-workers#deploys).
 
 ## Restarts and deploys
 
@@ -127,7 +132,7 @@ off, set a non-zero idle timeout first, then shut it down.
 
 ## Starting a service yourself
 
-A sleeping web service or worker starts on its first request. To start it
+A sleeping web service starts on its first request. To start it
 before that, use [Start a service](/docs/api-reference/cloud/services/startCloudService),
 or **Start** on the service's Overview or Instances page in the console. Both
 need `cloud:manage`.
@@ -144,6 +149,11 @@ need `cloud:manage`.
 
 Offices start on their own work, so they cannot be started this way.
 
+**Start on other types.** A stopped background worker is started again with
+**Start**: its **Fewest machines** come back within about 20 seconds. On a cron
+job, Start resumes its schedule and its runs. On a frontend, Start serves the
+site again. See [Stop, start and delete by type](#stop-start-and-delete-by-type).
+
 ## Stopping or deleting a service
 
 Two actions stop a service's machines at once, without waiting for an idle
@@ -152,7 +162,7 @@ timeout:
 | Action | What happens |
 | --- | --- |
 | [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console | Every machine of the service stops now and its billing ends. The service and its settings stay, and it stays stopped until you start it again |
-| [Delete a service](/docs/api-reference/cloud/services/deleteCloudService) | Every machine of the service stops now, its address stops answering, then the service, its settings and its crons are deleted |
+| [Delete a service](/docs/api-reference/cloud/services/deleteCloudService) | Every machine of the service stops now, its address stops answering, then its environment variables, settings, deploy history and schedule are deleted. See [Deleting a service](/docs/cloud/service-types#deleting-a-service) |
 
 A stopped service stays stopped until you **Start** it or deploy it yourself:
 
@@ -164,8 +174,23 @@ A stopped service stays stopped until you **Start** it or deploy it yourself:
 [Start](/docs/api-reference/cloud/services/startCloudService) and a deploy
 both run it again. The console shows the service as **Stopped**.
 
-If a service's machines cannot be stopped, a delete deletes nothing and answers
-`502`. Try again. A stop that fails also answers `502`.
+If a service's machines, its address or its variables cannot be removed, the
+service is not deleted and the call answers `502`. Try again. A stop that fails
+also answers `502`.
+
+### Stop, start and delete by type
+
+| Type | Stop | Start |
+| --- | --- | --- |
+| Web service | Stops every machine, as above | Starts a machine |
+| Background worker | Stops every machine. Nothing starts it again until Start or a deploy | Its **Fewest machines** start again within about 20 seconds |
+| Cron job | Pauses it: running commands are stopped and end `failed`, scheduled runs are skipped, and a one-off run is refused with `409` | Resumes it. The schedule fires again from its next time |
+| Frontend | Pauses the site | Serves the site again |
+
+Stopping or deleting any service ends the commands running on it in containers
+of their own: each ends `failed`. The console has Stop and Start on the
+**Instances** tab, which a cron job and a frontend do not have: use the API for
+those, or turn a cron job's schedule off on its **Schedule** tab.
 
 Both need `cloud:manage`. Each machine gets the same shutdown as any other stop:
 a web service has 25 seconds to finish its work.

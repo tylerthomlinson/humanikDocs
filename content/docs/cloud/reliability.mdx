@@ -42,8 +42,8 @@ that time:
 | A request that has to pass through Humanik Cloud, such as a request to a web service's public address or a call to an office | `502`, with `success: false` |
 | A request that was already in progress when the restart began | `502`. It may already have reached your app, so treat it as possibly done |
 | A request that was waiting for a machine to start | `502`. The machine still starts, and is billed until its idle timeout stops it |
-| Work already running inside a machine, such as an agent run or a scheduled command | Carries on. A machine does not stop when Humanik Cloud restarts |
-| A scheduled request that was due | Not sent. Missed runs are not made up. See [Scheduled requests](/docs/cloud/scheduled-requests#when-a-run-fails) |
+| Work already running, such as an agent run, or a [command run](/docs/cloud/jobs) in its own container | Carries on. A machine or a run's container does not stop when Humanik Cloud restarts. If Humanik Cloud cannot learn afterwards how a run in its own container ended, the run ends `lost` |
+| A scheduled run that was due | Not started. Missed runs are not made up. See [Cron jobs](/docs/cloud/cron-jobs#when-a-run-fails) |
 
 When Humanik Cloud is running again, requests are served as normal. Nothing needs
 to be turned back on.

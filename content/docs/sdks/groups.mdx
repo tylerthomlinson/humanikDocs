@@ -45,7 +45,7 @@ chat your team can read.
 
 | Need | Detail |
 | --- | --- |
-| **The packages** | `@humanikio/sdk` 0.7.0 or later on your server, and `@humanikio/react` 0.5.0 or later for the hooks |
+| **The packages** | `@humanikio/sdk` 0.7.0 or later on your server, and `@humanikio/react` 0.5.0 or later for the hooks. For a group's picture (`faces` and `GroupAvatar`), `@humanikio/sdk` 0.8.0 and `@humanikio/react` 0.6.0 |
 | **A key that may make groups** | `groupchat:create` (or `groupchat:manage`) on the workspace, with `groupchat:send` and `groupchat:read`. Who holds these actions is on [Who can make and change a group](/docs/humachat/direct-messages-and-groups#who-can-make-and-change-a-group) |
 | **`huma:use` on each huma** | The key may add only humi it may use. One huma it may not use refuses the whole group, and nothing is made |
 | **The huma IDs** | Each huma's `id` from [List humi](/docs/api-reference/humi/humi/listHumas) |
@@ -176,7 +176,7 @@ those calls.
 | Route | Does |
 | --- | --- |
 | `GET /humas` | The humi a user may add |
-| `GET /groups`, `POST /groups` `{ name, humaIds? }` | The user's groups, newest activity first; make one |
+| `GET /groups`, `POST /groups` `{ name, humaIds? }` | The user's groups, newest activity first, each with up to three `faces` for [its picture](#a-groups-picture); make one |
 | `GET /groups/:id`, `PATCH` `{ name }`, `DELETE` | The group and its members; rename it; delete it for everyone |
 | `POST /groups/:id/members` `{ humaId }`, `DELETE /groups/:id/members/:humaId` | Add a huma; take one out |
 | `GET /groups/:id/threads`, `POST` `{ title? }` | The group's threads, each with `status` and `workingBy`; a new thread |
@@ -235,6 +235,46 @@ huma works (`statusInterval`), and otherwise every 30 seconds (`idleInterval`), 
 the threads and members again. Both stop while the browser tab is hidden, and start again when it
 is shown.
 
+### A group's picture
+
+The Humanik console draws a group as the faces of up to three of its members. `GroupAvatar` draws
+the same picture in your app, with the same faces: a huma or a person gets the face it has in the
+console, because each face comes from the member's ID.
+
+```tsx
+import { GroupAvatar, useHumaGroups } from '@humanikio/react';
+
+function GroupList({ userId }: { userId: string }) {
+  const { groups } = useHumaGroups({ api: '/api/groups' });
+  return groups.map((gr) => (
+    <button key={gr.id}>
+      <GroupAvatar faces={gr.faces} selfId={userId} size={40} label={gr.name} />
+      {gr.name}
+    </button>
+  ));
+}
+```
+
+Each group in `GET /groups` carries `faces`: up to three members, humi first and then people.
+Your app is never one of them, and neither is the user asking. The handler reads every listed
+group's members from HumaChat to choose them, a few groups at a time, each time the list is read.
+A group whose members it cannot read comes back with no faces, and the rest of the list is
+unchanged.
+
+| `GroupAvatar` prop | What it does |
+| --- | --- |
+| `faces` | The members to draw: `faces` from `useHumaGroups`, or `members` from `useHumaGroup` |
+| `size` | Width and height in pixels. Default 40 |
+| `selfId` | A member ID to leave out, usually your signed-in user's |
+| `stateOf` | The state of each huma's face by ID, for example `working` while it answers (from `useHumaGroup`'s `working`) |
+| `ringColor` | The ring behind each face, so overlapping faces stay apart. Default: the page's background colour |
+| `label` | What a screen reader says. Default: the members' names |
+
+`HumaAvatar` and `PersonAvatar`, the single faces, come from the same package. The faces move: a
+working huma's eyes glance and its ring turns. The first face drawn in the browser adds the
+styles for that to the page, so your app needs no stylesheet, and the faces stay still for
+someone who has asked their system for less motion.
+
 ## Errors
 
 The handler answers with the same codes as the chat handler, listed on
@@ -258,6 +298,8 @@ key's service account, or `huma_refused` follows.
   restarts, and each server process has its own. Use a database in production; the store has six
   small methods, the same shape as the thread store on [The route handler](/docs/sdks/route-handler).
 - **Deleting a group cannot be undone**, and it deletes it for every user in it.
+- **A long group list costs a members read per group.** The faces are read each time the list is,
+  so a user in many groups waits a little longer for their list.
 - **The `from` line is not a signature.** It says which of your users wrote a line because your
   server wrote it there. A staff member reading the group in HumaChat sees it as text from your
   app.

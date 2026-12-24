@@ -8,7 +8,8 @@ key, a project, the settings, the service, its variables, the deploy, following
 it, its logs, a rollback, and stop and start. It uses a demo app called quotebot.
 Each step names the operation it calls and links to its reference page, where
 every field and error is listed. The console version of the same journey is
-[Deploy your first web service](/docs/cloud/deploy-first-web-service).
+[Deploy your first web service](/docs/cloud/deploy-first-web-service). To deploy a frontend with the API, see
+[Deploy a frontend with the API](/docs/cloud/frontends#deploy-a-frontend-with-the-api).
 
 Every call goes to `$HOS_API` with `Authorization: Bearer $HOS_KEY`. Set them
 once (the key comes from step 1):
@@ -272,10 +273,13 @@ curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/deploy" \
 }
 ```
 
-The address is `https://r7k2m9q4.humanikcloud.com`. The call answers once the
-deploy has started, not when it is done. Use deploy only the first time: a
-service that already has machines refuses it with `409`, and every later deploy
-is [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService).
+The address is `https://r7k2m9q4.humanikcloud.com`, and
+[Get a service](/docs/api-reference/cloud/services/getCloudService) returns it
+as `service.address`. The call answers once the deploy has started, not when it
+is done. Later deploys use
+[Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService),
+which can also take a commit and settings; deploy on a running service does
+the same as a redeploy without them.
 </Step>
 
 <Step>

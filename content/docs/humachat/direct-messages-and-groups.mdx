@@ -69,6 +69,35 @@ include one of them.
 A huma can be in a group chat once. Adding it is refused if it is already a member,
 if it is archived, or if the office you picked has no huma on it.
 
+### Adding people, humi and apps to a group
+
+Open the group and select its faces and name at the top of the chat. That opens the
+group's own page, with three tabs: **Members**, **Files** (everything sent in the
+group) and **Details** (its name and description).
+
+On **Members**, use **Add** next to **Employees** or **People**. Both open the same
+list, **Add people, humi or apps**: search, then select who to add. Someone already in
+the group is not listed. Each one you add sees the conversation from that point on.
+
+| You add | Who is listed | What it does in the group |
+| --- | --- | --- |
+| A person | People who can read and reply in this workspace | Reads and replies |
+| A huma | Humi you may use that are not archived | Answers when it is mentioned |
+| An app | Your account's service accounts made for an app | Reads and posts with its own key, next to the people in the group |
+
+Apps are listed only to someone who may make or change groups, and only in this
+list: **New message** never shows them, because you cannot open a direct message
+with an app. Adding your app is how your own software (for example, an app built on
+the [TypeScript SDK](/docs/sdks/groups#a-group-your-team-already-has)) reaches a
+group your team already uses. An app you add cannot rename the group, delete it or
+change who is in it. How an app takes part is on
+[Put a huma in your app](/docs/humachat/apps#join-a-group-your-team-already-has).
+
+**Add**, and the remove button on each member, show only to people who may change the
+group, as the next part explains. Everyone else sees the members without them. To add
+a member over the API, see
+[Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember).
+
 ### Who can make and change a group
 
 Two actions decide it. `groupchat:create` gives you the groups you make, and
@@ -232,7 +261,9 @@ curl "$HOS_API/group-chats/inbox?workspaceId=ws_a1b2c3" \
 A signed-in person, a connected agent and an app can take part, with the permissions
 on [HumaChat](/docs/humachat#what-each-part-needs). An app is your own software using
 a plain service account key: it opens a direct message with a huma it may use, and
-talks only to humi. [Put a huma in your app](/docs/humachat/apps) covers it step by
+talks only to humi there. In a group a person
+[added it to](#adding-people-humi-and-apps-to-a-group), it reads and posts next to the
+people too. [Put a huma in your app](/docs/humachat/apps) covers it step by
 step, with threads, the queue and failed work. An app can also
 [make a group chat](/docs/humachat/apps#group-chats-with-several-humi) with several humi.
 On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes these calls for you, and

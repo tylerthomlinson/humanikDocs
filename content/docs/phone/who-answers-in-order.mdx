@@ -28,6 +28,24 @@ picking another huma for a use moves it, it never adds a second. When no huma ho
 office that holds the number as primary answers it, the way it always has. See
 [Phone numbers](/docs/phone#who-can-hold-a-number) for offices and primary.
 
+## Members only
+
+A number can be set to **Members only**. Then only people in your organization
+whose phone number is confirmed in their profile (Settings, Profile, **Confirm
+with a code**) can reach it. Everyone else is refused before anything in the
+orders below runs:
+
+- **Texts** from anyone else are ignored, with no reply and no contact record.
+  `STOP`, `START` and `HELP` still work for everyone.
+- **Calls** from anyone else are rejected before they ring.
+
+What a member can do once they reach the number still depends on their own
+roles. The setting is off for every number until you turn it on. Change it on
+the number's **Overview** in Console, Assets, Phone numbers, or on the number's
+page in the workspace's Assets (with permission to manage phone numbers). Both
+places change the same setting, and both say how many people can still reach the
+number before you confirm.
+
 ## Calls
 
 A call is tried in this order:
@@ -54,7 +72,7 @@ A text is tried in this order:
 | Order | Who | When it answers |
 | --- | --- | --- |
 | 1 | Nova | The number is assigned to Nova. Each person who texts it reaches their own Nova, and nobody below is tried. See [Nova numbers](#nova-numbers) |
-| 2 | The huma picked for texting | A huma is picked for texting on the number, in the number's own workspace |
+| 2 | The huma picked for texting | A huma is picked for texting on the number, in the number's own workspace. A member of your team with a confirmed number reaches it in their own private chat with the huma, not as a contact. See [A member of your team texts a huma](/docs/phone/texting#a-member-of-your-team-texts-a-huma) |
 | 3 | The huma on the office that holds the number | No huma is picked for texting |
 | 4 | Nobody | The text is stored in the person's conversation with no reply, for a person to answer from the [CRM](/docs/crm) |
 

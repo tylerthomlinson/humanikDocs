@@ -111,7 +111,7 @@ Claude Code knows the context window of Claude models only. For a model it does 
 **You do not need to set anything for this.** With humanikd 0.1.53 or later, Humanik looks up the
 model that answered on the platform model list and starts each run with its window
 (`CLAUDE_CODE_MAX_CONTEXT_TOKENS`) and its largest answer (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`). See
-[Claude Code on your machine](/docs/managed-agents/context-and-compaction#claude-code-on-your-machine).
+[The Claude Code adapter](/docs/managed-agents/context-and-compaction#the-claude-code-adapter).
 
 Set them yourself only when your gateway stops earlier than the model's own window. A value in
 **Environment for this setup's jobs** wins over Humanik's:
@@ -119,6 +119,14 @@ Set them yourself only when your gateway stops earlier than the model's own wind
 | Variable | Value | Why |
 | --- | --- | --- |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | e.g. `131072` | The window your gateway really allows. Applies to a model id Claude Code does not know (Claude Code 2.1.324 or later) |
+
+### Without Humanik
+
+Running Claude Code on your own against the same gateway? The **context-fit** plugin, from the
+[Claude plugin directory](https://claude.ai/customize/plugins/id/86d798a0-bbdc-4607-ba25-500698ab1b1f%40anthropic-plugin-directory?via=directory),
+looks the model up and gives you a `/autocompact` line to paste. How it compares with what Humanik
+does is in
+[Using the same lookup without Humanik](/docs/managed-agents/context-and-compaction#using-the-same-lookup-without-humanik).
 
 ## The one trap that catches everyone
 

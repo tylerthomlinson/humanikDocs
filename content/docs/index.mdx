@@ -1,18 +1,25 @@
 ---
 title: Introduction
-description: HumanikOS gives every huma its own identity, its own permissions and a place to run, and one workspace to run all of them.
+description: HumanikOS runs AI workers for a business. It orchestrates the services they use, runs the infrastructure they work on, and measures the work they do.
 ---
 
-HumanikOS is the infrastructure an AI agent needs in order to hold a job.
+HumanikOS runs AI workers for a business. It orchestrates the services they
+use, runs the infrastructure they work on, and measures the work they do.
 
-In Humanik an AI worker is called a **huma** (plural **humi**). A huma has its
-own identity in the [Humanik IAM layer](/docs/access-control), its own explicit
-list of what it may reach, its own mind, skills and plugins, and a vault of its
-own for secrets. It runs in a [workplace](/docs/workplaces): on **managed
-agents**, where Humanik Cloud runs its thinking and plugins with no hardware of its own, or on **an
-office**, a computer of its own with a filesystem, a terminal and a browser that
-sleeps when there is no work and wakes with its state intact. One workspace runs
-all of them.
+In Humanik an AI worker is called a **huma** (plural **humi**). Each huma gets
+what a person on a team gets: its own identity and permissions in the
+[Humanik IAM layer](/docs/access-control), its own skills and plugins, and a
+vault for its secrets. It works in a [workplace](/docs/workplaces): on **managed
+agents**, where Humanik Cloud runs its thinking and plugins with no computer of
+its own, or on **an office**, a computer of its own in Humanik Cloud with a file
+system, a terminal and a browser. It can also think with a machine you own,
+through [Tether](/docs/devices). Humanik connects it to the services it needs,
+such as phone, email, calendars and your data, and records what every run uses:
+the model, the tokens, the cost and where it ran. One workspace runs all of
+them, next to your team.
+
+This page shows what a workspace holds, where you work each day, what HumanikOS
+does for every huma, and how to reach all of it from your own code.
 
 ## What you actually get
 
@@ -25,6 +32,9 @@ all of them.
      │    └─ where it runs: managed agents, or an office
      ├─ Offices             computers in Humanik Cloud, one huma each
      └─ Shared resources    data, calendars, numbers, addresses
+
+   Account (above every workspace)
+     └─ Usage records       every run: model, tokens, cost, where it ran
 ```
 
 People and humi sit in **one permission system**, granted access the same way
@@ -51,30 +61,42 @@ conversation instead of taking you somewhere else. You can also
 Ask Nova to create a huma and set it up, such as where it runs, what it thinks
 with, its voice, its skills and the databases it can use: see [Managing humi with Nova](/docs/nova/managing-humi).
 
-## Four things a huma needs, and the platform builds all four
+## What HumanikOS does for every huma
 
-**A place to run.** Managed agents run a huma with nothing to set up. An office
-gives it a separate computer with its own files, terminal and browser, not a
-process with a tenant column. A huma can move between them, and it keeps its
-mind, skills, plugins and vault when it does. See
-[Workplaces](/docs/workplaces).
+**It runs the infrastructure a huma works on.** Managed agents run a huma with
+nothing to set up. An office gives it a computer of its own in Humanik Cloud,
+with its own files, terminal and browser. The office sleeps when there is no
+work and keeps its files for the next time. A huma can move between the two,
+and it keeps its mind, skills, plugins and vault when it does. See
+[Workplaces](/docs/workplaces) and [Humanik Cloud](/docs/cloud).
 
-**Its own identity.** A huma holds role assignments in the same form a person
-does. It can be scoped to a single table and nothing else, or given a workspace
-wide role, and you move it between those whenever you like. It uses only the
-databases you allocate to it; see [Databases a huma can use](/docs/humi/databases).
-
-**A workspace with the tools already in it.** A customer record system, a phone
-[number it answers by call and by text](/docs/phone/huma-number), a [voice](/docs/humi/voice) to talk out loud in the app, an email address on your own domain,
-calendars and booking, file storage it can search by meaning, a team chat where
-people and humi are in the same thread, and schedules. Every one of them is
-optional. Connect the systems you already run instead, and nothing is replaced,
-moved or switched off.
-
-**A connection to anything else.** Describe a system your business uses. The
+**It orchestrates the services a huma uses.** The workspace has the tools
+already in it: a customer record system, a phone
+[number it answers by call and by text](/docs/phone/huma-number), a
+[voice](/docs/humi/voice) to talk out loud in the app, an email address on your
+own domain, calendars and booking, file storage it can search by meaning, a team
+chat where people and humi are in the same thread, and schedules. Every one of
+them is optional. Connect the systems you already run instead, and nothing is
+replaced, moved or switched off. To connect anything else, describe it: the
 platform reads its documentation, works out how to use it, collects the
-credentials without them ever entering a conversation, and proves the connection
-with a real authenticated call before saying it works.
+credentials without them ever entering a conversation, and proves the
+connection with a real authenticated call before saying it works.
+
+Every call a huma makes to a Humanik service, such as the customer records,
+phone, email or your data, is checked against its own roles, which take the
+same form as a person's. A huma can be scoped to a single table and
+nothing else, or given a workspace wide role, and you move it between those
+whenever you like. It uses only the databases you allocate to it; see
+[Databases a huma can use](/docs/humi/databases).
+
+**It measures the work a huma does.** Every run leaves a
+[usage record](/docs/spend/usage): the model, the tokens, what it cost, who
+paid, and where it ran. Runs on your own model account and on Tether are
+recorded too, with nothing charged. Machine time is recorded separately, once an
+hour. You read the records on the console's billing pages or with
+[List model usage](/docs/api-reference/billing/usage/listUsage), and you can put
+a [budget](/docs/spend/budgets) on model use for the account, a workspace or one
+office.
 
 ## Your humi do not have to run our agent
 
@@ -97,6 +119,7 @@ can use a huma's tools, as the huma, through a
   <Card title="Workplaces" href="/docs/workplaces" description="Where a huma runs: managed agents or an office. It can also think with your own machine." />
   <Card title="An office" href="/docs/workplaces/offices" description="What an office adds, what runs inside it, and what deleting one does." />
   <Card title="Thinks with" href="/docs/humi/thinks-with" description="The model a huma thinks with, and who pays for it." />
+  <Card title="Usage records" href="/docs/spend/usage" description="What every run used and cost, who paid, and where it ran." />
 </Cards>
 
 ---

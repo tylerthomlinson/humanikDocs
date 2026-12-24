@@ -31,10 +31,13 @@ export const revalidate = false;
 
 type Page = ReturnType<typeof source.getPages>[number];
 
-const OVERVIEW = `> The public documentation for HumanikOS, the operating system for an organisation's AI agents.
-> In Humanik one AI agent is called a huma (plural humi). A huma has its own identity, memory,
-> skills, plugins and secrets, and it runs in a workplace: on managed agents (run by Humanik
-> Cloud, with no machine of its own) or on an office (a machine of its own on Humanik Cloud).
+const OVERVIEW = `> The public documentation for HumanikOS. HumanikOS runs AI workers for a business: it
+> orchestrates the services they use, runs the infrastructure they work on, and measures the work
+> they do, with a usage record for every run (the model, the tokens, the cost and where it ran).
+> In Humanik one AI worker is called a huma (plural humi). A huma has its own identity and
+> permissions, memory, skills, plugins and secrets, and it runs in a workplace: on managed agents
+> (run by Humanik Cloud, with no machine of its own) or on an office (a machine of its own on
+> Humanik Cloud).
 > A huma can also think with a machine you own, through Tether. Older pages and the console may
 > still say "employee" or "AI employee" for a huma.
 
@@ -59,8 +62,8 @@ What is in these docs:
   messages, groups and channels with people and humi), HumaDocs (documents and signing) and
   Humanik Custom Plugins (connecting other systems' APIs to a huma).
 - Building with HumanikOS: workspaces, connected agents, contacts, phone, calendars,
-  data (namespaces, tables, files), workflows, notifications, delegation, models, and billing and
-  budgets.
+  data (namespaces, tables, files), workflows, notifications, delegation, models.
+- Billing and budgets: credit, usage records (what every run used and cost) and budgets.
 - Platform behaviour: the response format, errors, pagination and rate limits.
 - The Humanik IAM layer (Humanik Identity and Access Management): the permission system Humanik built to check every request to your account. Roles, permissions (including the huma and vault actions), workspaces, service accounts and how Nova acts for you.
 - API reference: one page per system, each with its permissions and its endpoints.

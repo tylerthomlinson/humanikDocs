@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: `%s | ${appName} Docs`,
     default: `${appName} Docs`,
   },
-  description: 'API reference and guides for building on HumanikOS.',
+  description: 'Guides and API reference for HumanikOS, which runs AI workers for a business.',
 };
 
 export default function Layout({ children }: LayoutProps<'/'>) {

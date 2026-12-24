@@ -7,7 +7,7 @@ A scheduled task is a prompt Nova runs on a schedule. Check the overnight queue
 every morning. Summarise what changed in the CRM each Friday. Wake an office
 before the working day starts.
 
-It runs as you, with your permissions and on your budget, whether or not you are
+It runs as you, with your permissions, against your workspace's budgets, whether or not you are
 signed in.
 
 This page is about Nova's own scheduled tasks: the ones a person sets up for their Nova, owned
@@ -165,8 +165,8 @@ scheduler compute a next run for a task meant to be dormant.
 
 ## Costs
 
-A scheduled run spends exactly as a chat run does, against your budget, in your
-workspace, on whichever model applies.
+A scheduled run spends exactly as a chat run does, against your workspace's and
+account's budgets, on whichever model applies.
 
 Because nobody is watching, this is the place where a badly scoped prompt is most
 expensive. A task that says "review everything" will do so, every time it fires.

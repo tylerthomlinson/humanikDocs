@@ -1169,8 +1169,24 @@ paths:
         listed, with `sendable: false` and a `reason`. An office with no huma
         is not listed. The same huma IDs come from
         [List humi](/docs/api-reference/humi/humi/listHumas).
+
+        **Apps, for adding to a group.** Send `include=apps` to also get
+        `apps`: your account's service accounts made for an app, which you
+        can put in a group with
+        [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember)
+        (`"memberType": "app"`). Each entry has only an ID and a name. The
+        list is empty unless you hold `groupchat:create` or
+        `groupchat:manage` on the workspace. Apps are never listed without
+        `include=apps`, and you cannot open a direct message with one.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
+        - name: include
+          in: query
+          required: false
+          description: '`apps` adds the `apps` list.'
+          schema:
+            type: string
+            enum: [apps]
       responses:
         '200':
           description: The people and humi you can message.
@@ -1244,6 +1260,23 @@ paths:
                         kind:
                           type: string
                           const: human
+                      required: [id, name, kind]
+                  apps:
+                    type: array
+                    description: Only with `include=apps`.
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: 'The service account ID. Send it as `memberId` with `"memberType": "app"` when adding it to a group.'
+                          examples: [sa_4b7d2e]
+                        name:
+                          type: string
+                          description: The service account's name.
+                        kind:
+                          type: string
+                          const: app
                       required: [id, name, kind]
               examples:
                 contacts:
@@ -1730,8 +1763,8 @@ paths:
       summary: Add a group chat member
       operationId: addGroupChatMember
       description: |
-        Adds one person, huma or connected agent to a group chat. Adding a
-        member posts nothing and starts no work: a huma in the group starts
+        Adds one person, huma, connected agent or app to a group chat. Adding
+        a member posts nothing and starts no work: a huma in the group starts
         work when a message mentions it.
 
         **Permission:** `groupchat:manage` @ `workspace/{id}/groupchat/{id}`,
@@ -1748,6 +1781,20 @@ paths:
         | `ai` | A huma ID, the `id` of an entry in `employees` from [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts) |
         | `human` | A user ID, the `id` of an entry in `people` from the same list |
         | `agent` | A connected agent's ID, as the Agents page shows it |
+        | `app` | A service account's ID, from `apps` in [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts) with `include=apps` |
+
+        **Putting your app in a group you made.** Signed in as a person who
+        may change the group, add a service account with `memberType: "app"`.
+        In the console: open the group, select its faces at the top, then
+        Members, then Add, and pick the app.
+        Your program, using that account's key, can then read the group and
+        post in it, the same way it takes part in a group it made. Its
+        messages start work like a person's: a huma it mentions starts work,
+        whether or not the key holds `huma:use` on that huma, because you put
+        both in the group. It cannot rename the group, delete it or change its
+        members. Only a signed-in person can add an app: a key gets `403`.
+        The account must be one made for an app, not for an office, browser,
+        huma or agent.
 
         A huma can be in a group once, and an archived huma cannot be added.
         A direct message cannot take a third member: make a group instead.
@@ -1777,7 +1824,7 @@ paths:
                   description: Who to add. See the table above.
                 memberType:
                   type: string
-                  enum: [human, ai, agent]
+                  enum: [human, ai, agent, app]
                 role:
                   type: string
                   enum: [owner, member]
@@ -1815,8 +1862,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: |
-            You may not change this group, or a service account key may not
-            use that huma (`huma:use`).
+            You may not change this group, a service account key may not
+            use that huma (`huma:use`), or a key tried to add an app.
           content:
             application/json:
               schema:

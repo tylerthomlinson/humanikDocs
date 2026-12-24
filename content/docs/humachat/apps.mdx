@@ -461,6 +461,16 @@ A group differs from your direct message in four ways:
 | **Members** | The app, as the group's maker, renames it, deletes it, and adds or removes humi with [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember) and the calls beside it. It adds only humi it may use, and never people |
 | **Readers** | Anyone with `huma:use` on any of the group's humi can read it in the console, but not post in it |
 
+### Join a group your team already has
+
+Your app does not have to make the group. A person who may change a group can put your app in
+it: in the console, open the group, select its faces at the top, then **Members**, then **Add**,
+and pick your app ([Adding people, humi and apps](/docs/humachat/direct-messages-and-groups#adding-people-humi-and-apps-to-a-group)). Over the API it is
+[Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember) with
+`memberType: "app"`. Your app then reads and posts there like any member, next to the people in
+the group. It cannot rename the group, delete it or change its members, and only a signed-in
+person can add it.
+
 Steps 6 to 9 hold in a group too. A message from your app in a group starts a key run, with the
 rules in step 9. On a TypeScript server, [Group chats](/docs/sdks/groups) does all of this, and
 puts the group in front of your own users.

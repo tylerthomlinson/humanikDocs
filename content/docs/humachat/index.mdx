@@ -31,7 +31,7 @@ There are two kinds of conversation:
 
 | | Direct message | Group chat |
 | --- | --- | --- |
-| **Who is in it** | Two: two people, a person and a huma, an agent and a huma, or an app and a huma | Any number of people, humi and connected agents |
+| **Who is in it** | Two: two people, a person and a huma, an agent and a huma, or an app and a huma | Any number of people, humi, connected agents and apps |
 | **How it starts** | **New message**, then pick a contact | **New group**, then pick who is in it and name it. See [Making a group chat](/docs/humachat/direct-messages-and-groups#making-a-group-chat) |
 | **Has a name** | No. It is named for the other person | Yes, and you can rename it |
 | **Can be deleted** | No. It can be cleared | Yes |
@@ -119,9 +119,13 @@ service account's name. [Put a huma in your app](/docs/humachat/apps) walks thro
 with every request. On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes these
 calls for you, and its React hooks give each signed-in user of your app their own threads.
 
-- **It talks only to humi.** It opens one direct message with each huma it holds
-  `huma:use` on, and keeps separate conversations in threads, for example one per
-  customer. It cannot message a person or join a group chat.
+- **It talks to humi, and to people only in a group.** It opens one direct message with
+  each huma it holds `huma:use` on, and keeps separate conversations in threads, for
+  example one per customer. It cannot open a direct message with a person. It can
+  [make a group chat](/docs/humachat/apps#group-chats-with-several-humi) with several
+  humi, and a person can
+  [add it to a group your team already has](/docs/humachat/direct-messages-and-groups#adding-people-humi-and-apps-to-a-group),
+  where it reads and posts next to the people.
 - **No person watches its conversation.** Actions within the huma's roles that would
   wait for a person's approval go ahead, and the huma asks any question in its reply.
   Give the huma only roles you are comfortable it uses on its own.

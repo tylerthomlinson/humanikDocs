@@ -146,6 +146,7 @@ asset. The office voice agent is the exception and sits at office scope.
 | --- | --- | --- |
 | `GET` · `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}/voice-config` | `console:read` · `tenant:manage` @ `console` |
 | `GET` · `PATCH` | `/twilio/phone-numbers/{phoneNumberSid}/sms-config` | `console:read` · `tenant:manage` @ `console` |
+| `GET` · `PUT` | `/twilio/phone-numbers/{phoneNumberSid}/inbound-access` | `console:read` · `tenant:manage` @ `console` |
 | `POST` · `DELETE` | `/twilio/phone-numbers/{phoneNumberSid}/voicemail-greeting` | `tenant:manage` @ `console` |
 | `POST` | `/twilio/phone-numbers/{phoneNumberSid}/voicemail-greeting/generate` | `tenant:manage` @ `console` |
 | `GET` | `/twilio/voicemail/voices` | `console:read` @ `console` |
@@ -157,7 +158,13 @@ asset. The office voice agent is the exception and sits at office scope.
 [voicemail](/docs/phone/voicemail). `sms-config` carries
 [text messaging](/docs/phone/texting), including the
 [opt out instructions](/docs/phone/texting#opt-out-instructions-on-outbound)
-added to a first message and how often they are repeated. The greeting upload is multipart, field
+added to a first message and how often they are repeated. `inbound-access` is
+[Members only](/docs/phone/who-answers-in-order#members-only): `anyone` or
+`members`. The same setting can be read and changed from the workspace with
+`phone:read` and `phone:manage`, and with a key: see
+[Get who can reach a number](/docs/api-reference/workspaces/assets/getPhoneNumberInboundAccess)
+and [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess).
+The greeting upload is multipart, field
 `file`, MP3 or WAV, 5 MB. Generating a greeting returns a preview: saving it goes
 back through the upload endpoint, so there is one write path rather than two.
 

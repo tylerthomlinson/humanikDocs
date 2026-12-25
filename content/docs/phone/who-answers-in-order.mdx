@@ -32,19 +32,47 @@ office that holds the number as primary answers it, the way it always has. See
 
 A number can be set to **Members only**. Then only people in your organization
 whose phone number is confirmed in their profile (Settings, Profile, **Confirm
-with a code**) can reach it. Everyone else is refused before anything in the
-orders below runs:
+with a code**) can reach it. That is everyone in the organization, not only the
+people in this workspace. Everyone else is refused before anything in the orders
+below runs:
 
 - **Texts** from anyone else are ignored, with no reply and no contact record.
   `STOP`, `START` and `HELP` still work for everyone.
 - **Calls** from anyone else are rejected before they ring.
 
 What a member can do once they reach the number still depends on their own
-roles. The setting is off for every number until you turn it on. Change it on
-the number's **Overview** in Console, Assets, Phone numbers, or on the number's
-page in the workspace's Assets (with permission to manage phone numbers). Both
-places change the same setting, and both say how many people can still reach the
-number before you confirm.
+roles.
+
+**A members-only number needs someone for members to reach.** On a members-only
+number a text only ever reaches Nova, on a Nova number, or the member's own chat
+with the huma picked for texting. On a number with neither, or for a member who
+may not send messages in the workspace or use that huma, the text is dropped too:
+nothing is stored and the office's huma is not tried, because a text to a
+members-only number never creates a contact.
+
+**Calls from members follow the [call order](#calls) below as usual**, and are
+kept the way they are on any number. A member's call is kept in their direct
+message only when the huma answers it itself and they may send messages in the
+workspace and use that huma. A member's call that rings your people first, goes
+to voicemail, or fails those access checks is recorded on a contact in the CRM,
+and the contact is made if there is none.
+
+**Members only checks the caller's number.** What the huma is told on a call
+still depends on who the number belongs to and how the carrier verified the call:
+see [How a caller is matched](/docs/phone/huma-calls#how-a-caller-is-matched).
+
+The setting is off for every number until you turn it on. A tenant admin
+(`tenant:manage`) changes it under **Who can reach it** on the number's
+**Overview** in Console, Assets, Phone numbers. Someone with `phone:manage` on the
+workspace changes it on the number's page in the workspace's **Assets**, or with
+[Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess).
+All of them change the same setting, and before you turn it on, the console says
+how many people in your organization have a confirmed number and so can still reach
+it. The huma's own pages show it too (below).
+
+**The setting stays with the number when it is taken out of a workspace.** A
+members-only number is still members only in the next workspace it is given to,
+until someone changes it.
 
 ## Calls
 
@@ -109,12 +137,14 @@ for calling on a Nova number, and that pick is not touched when the number is as
 | The number's **Overview** and **Routing** tabs, in the console | **Who answers, in order**: "A call is tried in this order" and "A text is tried in this order", with names. A step that is skipped is dimmed, with the reason |
 | The workspace's **Assets**, the number's page | **Who holds it**: the calling huma, the texting huma (or Nova) and the office, with **Release** next to a huma for someone with `phone:manage` |
 | The huma's **Asset allocations** | **Calling** ("Answers calls on") and **Texting** ("Answers texts on") |
+| The huma's **Voice** page, **Phone calls** tab, and **Calling** and **Texting** on its **Asset allocations** | A line that says the number is members only and that everyone else is refused, or that anyone can call it, customers included. On **Texting** it says text in place of call. It says the setting is changed on the number's page; on **Asset allocations** those words link to **Phone numbers** in the workspace's **Assets**. Shown only to people who can see the workspace's numbers (`phone:read`) |
 
 ## What a request sees
 
 | You read | It tells you |
 | --- | --- |
-| [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers) | Each number's `callingHuma`, `textingHuma`, `textingNova` and `inboundOffice` |
+| [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers) | Each number's `callingHuma`, `textingHuma`, `textingNova`, `inboundOffice` and `inboundAccess` (`anyone` or `members`) |
+| [Get who can reach a number](/docs/api-reference/workspaces/assets/getPhoneNumberInboundAccess) | `inboundAccess` for one number, and how many people in your organization have a confirmed number and so could still reach it. Change it with [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess) |
 | [List the workspace's texting numbers](/docs/api-reference/humi/texting/listHumaTextingNumbers) | Each number's `textHumaId`, `voiceHumaId`, `officeId` and `assignedToNova` |
 | [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers) | Each number's `voiceHumaId`, `textHumaId`, `officeId` and `routeTo` (`nova` for a Nova number) |
 
@@ -140,6 +170,8 @@ or to voicemail. Pick a huma for calling if callers should reach one.
   [Take a number back from a huma](/docs/phone/releasing-a-huma).
 - **Taking a number off an office does not change the picked humi.** The calling and texting
   humi keep their uses.
+- **Taking a number out of a workspace does not turn Members only off.** Check **Who can reach
+  it** when you give the number to another workspace.
 
 ## Next steps
 

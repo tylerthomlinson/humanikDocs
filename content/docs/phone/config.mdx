@@ -17,7 +17,7 @@ settings are grouped into tabs that match the groups below.
 
 | Tab | Holds |
 | --- | --- |
-| **Overview** | The number itself, its label, releasing it, and **Who answers, in order** for its calls and texts |
+| **Overview** | The number itself, its label, releasing it, **Who can reach it** (Members only), and **Who answers, in order** for its calls and texts |
 | **Routing** | Who answers a call, the opening line, and **Who answers, in order** for its calls and texts |
 | **Messaging** | Opt out instructions, and text messaging |
 | **Voicemail** | The greeting, message length, and call recording |
@@ -47,8 +47,19 @@ the Humi API and accepts a key. See
 [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber).
 Releasing a huma from a number is on the Workspaces API and accepts a key too: see
 [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder).
+Members only is the other exception: it can also be changed from the workspace,
+with `phone:manage`, and that route accepts a key too: see
+[Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess).
 
 ---
+
+## Who can reach it
+
+What it does is in [Members only](/docs/phone/who-answers-in-order#members-only).
+
+| | |
+| --- | --- |
+| `inboundAccess` | **Members only** in the console. `anyone` or `members`. With `members`, only people in your organization with a confirmed profile number can text or call the number. Default `anyone`. It stays with the number when the number is taken out of a workspace |
 
 ## Answering a call
 

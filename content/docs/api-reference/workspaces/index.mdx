@@ -86,11 +86,17 @@ on its own permission at the workspace:
 | [List a workspace's email addresses](/docs/api-reference/workspaces/assets/listWorkspaceEmailAddresses), with who can send from each | `email:read` |
 | [List the secrets shared with a workspace](/docs/api-reference/workspaces/assets/listWorkspaceSharedSecrets), names only | `secrets:list` |
 | [List who can give the workspace more](/docs/api-reference/workspaces/assets/listTenantAdmins), the account owner and administrators | `workspace:read` |
+| [List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices) and [get one](/docs/api-reference/workspaces/assets/getWorkspaceCloudService), with the humi that hold each | `cloudService:read` |
+| [Give a workspace service to a huma](/docs/api-reference/workspaces/assets/giveWorkspaceCloudServiceToHuma) and [take it away](/docs/api-reference/workspaces/assets/takeWorkspaceCloudServiceFromHuma) | `cloudService:manage` (giving also needs `huma:manage` on the huma) |
 
-They only read, except two: releasing the huma that answers a number's calls or texts (see
-[Take a number back from a huma](/docs/phone/releasing-a-huma)), and setting a number to
-[Members only](/docs/phone/who-answers-in-order#members-only). Numbers and addresses are
+They only read, except three: releasing the huma that answers a number's calls or texts (see
+[Take a number back from a huma](/docs/phone/releasing-a-huma)), setting a number to
+[Members only](/docs/phone/who-answers-in-order#members-only), and giving the workspace's
+Humanik Cloud services to its humi or taking them away (see
+[Give services to workspaces and humi](/docs/cloud/workspaces-and-humi)). Numbers and addresses are
 bought and allocated at console scope; see [Phone numbers and email](/docs/api-reference/phone-and-email).
+A service is given to the workspace itself at console scope too, with
+[Give a service to a workspace](/docs/api-reference/cloud/allocations/giveCloudServiceToWorkspace).
 
 ## What is not here
 

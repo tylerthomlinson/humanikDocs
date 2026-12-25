@@ -46,13 +46,18 @@ or on managed agents.
 | **Voice** | It talks out loud in the app, and answers and makes phone calls on a number of its own, on managed agents | [Voice](/docs/humi/voice) |
 
 **Asset allocations** are listed on the huma too, in tabs: **Databases**,
-**Calendars**, **Calling**, **Texting** and **Channels** (Telegram). Calendar
+**Calendars**, **Cloud services**, **Calling**, **Texting** and **Channels** (Telegram). Calendar
 allocations can be changed only while the huma runs on an office. A huma can use
 only the databases allocated to it, and its roles decide what it can do in them.
 See [Databases a huma can use](/docs/humi/databases). **Calling** shows the number
 it answers calls on, picked on its **Voice** page. **Texting** is where you pick
 the number it answers texts on. See
-[Give a huma a phone number](/docs/phone/huma-number). You can also ask
+[Give a huma a phone number](/docs/phone/huma-number). **Cloud services** lists the
+Humanik Cloud services it holds, given from the ones its workspace was given. On
+managed agents, a huma can read a service it holds, its state, deploys and logs,
+but not change it: see
+[What a huma can read](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools)
+and [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi). You can also ask
 [Nova](/docs/nova/managing-humi#giving-a-huma-a-phone-number) to give a huma a
 database, a calendar or a number, or take one away.
 
@@ -159,7 +164,7 @@ Open **Humi** in the workspace, then a huma. Its page has these rows:
 | **Workplace** | Where it runs now, and **Change run location** |
 | **Thinks with** | Which model answers it |
 | **Config** | Model settings, limits, tools and **Native skills** |
-| **Asset allocations** | The workspace assets it is given: databases, calendars, the numbers it answers calls and texts on, and Telegram bots |
+| **Asset allocations** | The workspace assets it is given: databases, calendars, Humanik Cloud services, the numbers it answers calls and texts on, and Telegram bots |
 | **Voice** | Tabs **Voice**, **Phone calls** and **Phone tools**: how it sounds, talking in the app, and answering and making phone calls |
 
 A row shows only when you may see that part. The **Humi** list shows every huma

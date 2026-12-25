@@ -75,6 +75,7 @@ The narrower grants are elsewhere:
 | --- | --- |
 | One office's machine settings, instances and logs | `instance:read` or `instance:manage` @ that office, on the [office routes](/docs/api-reference/offices/machine/getOfficeComputeConfig) |
 | Account-wide secrets, without the rest of the cloud | `secrets:list`, `secrets:read` or `secrets:write` @ `console`, on [Account secrets](/docs/api-reference/cloud/account-secrets/listAccountSecrets) |
+| The services given to one workspace, and giving them to its humi | `cloudService:read` or `cloudService:manage` @ that workspace, on the [workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices). See [Allocations](#allocations) |
 
 Give `cloud:manage` only to people and service accounts that should be able to
 change or delete anything you run on Humanik Cloud.
@@ -147,6 +148,27 @@ be viewed, through the console or the API.
 
 **After a rotation the old key keeps working for 24 hours**, so offices that are
 running are not cut off. They pick up the new key the next time they start.
+
+## Allocations
+
+A service can be given to workspaces, and each workspace can give it to its
+humi. The **Allocations** operations do the console's side: see who holds a
+service, give it to a workspace, and take it away. Unlike the rest of this
+reference, they are answered by HumanikOS itself, so errors carry a stable code
+in `error`, such as `service_not_in_workspace`.
+
+| To | Use | You need |
+| --- | --- | --- |
+| See which workspaces hold each service | [List which workspaces hold each service](/docs/api-reference/cloud/allocations/listCloudAllocations) | `cloud:read` @ `console` |
+| See the workspaces and humi that hold one service | [List who holds a service](/docs/api-reference/cloud/allocations/getCloudServiceAllocations) | `cloud:read` @ `console` |
+| Give a service to a workspace | [Give a service to a workspace](/docs/api-reference/cloud/allocations/giveCloudServiceToWorkspace) | `cloud:manage` @ `console` |
+| Take it from a workspace and every huma there | [Take a service from a workspace](/docs/api-reference/cloud/allocations/takeCloudServiceFromWorkspace) | `cloud:manage` @ `console` |
+| Give it to, or take it from, one huma | [Give a service to a huma](/docs/api-reference/cloud/allocations/giveCloudServiceToHuma), [Take a service from a huma](/docs/api-reference/cloud/allocations/takeCloudServiceFromHuma) | `cloud:manage` @ `console` |
+
+Inside a workspace, the same services are listed and given to humi with
+`cloudService:*` on the workspace, under
+[Assets](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices). The
+guide is [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi).
 
 ## Two things not to do here
 

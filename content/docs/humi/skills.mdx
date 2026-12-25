@@ -153,6 +153,14 @@ On managed agents, a huma's calls come from the `crm` skill's call tool, and
 need phone calls set up on its [Voice](/docs/humi/voice) page; `twilio-calling` is
 the office's calling skill. See [A huma's phone calls](/docs/phone/huma-calls).
 
+**On managed agents, every huma also has the Given cloud services skill**
+(`workspace-cloud-services`). It is not a native skill, so it is not on the
+**Config** list and has no switch. Its four tools only read the Humanik Cloud
+services the huma holds, and it drops out of the huma's run when the huma's roles
+do not include `cloudService:read` on the workspace. A huma that holds no
+service gets an empty list. See
+[What a huma can read](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools).
+
 **On managed agents, a native skill that has no tools there can still be
 switched on.** It gives the huma nothing until it has tools. The console lists
 it as a normal switch.

@@ -151,16 +151,23 @@ with another. Nova keeps the two apart.
 
 ## Giving a huma databases and calendars
 
-A huma can use only the databases and calendars it is given. Ask Nova "give the front desk the
+A huma can use only the databases and calendars it is given. It can also be
+given the Humanik Cloud services its workspace holds. Ask Nova "give the front desk the
 Leads database" or "which databases does Sam have?", and Nova gives them or lists them, the same
 as the huma's **Asset allocations** page. You do not need to open the huma's page.
 
 | You ask | Nova |
 | --- | --- |
-| What does it have | Lists what the huma is given, by kind: databases, calendars, channels, the numbers it answers calls and texts on (each marked for calling or texting), apps and websites. Each database shows what the huma can do there now (below). Use it to check that a database you gave is really there |
+| What does it have | Lists what the huma is given, by kind: databases, calendars, Humanik Cloud services, channels, the numbers it answers calls and texts on (each marked for calling or texting), apps and websites. Each database shows what the huma can do there now (below). Use it to check that a database you gave is really there |
 | Give it a database | Finds the database in your database list and gives it to the huma |
 | Give it a calendar | Finds the calendar in your calendar list and gives it to the huma. The huma must run on an [office](/docs/workplaces/offices) |
-| Take one away | Takes the database or calendar away from the huma. The database or calendar itself is kept |
+| Give it a cloud service | Finds the service in the services its workspace holds and gives it to the huma. This also needs `cloudService:manage` on the workspace. A service the workspace does not hold is refused; it is given to the workspace first. See [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi) |
+| Take one away | Takes the database, calendar or service away from the huma. The item itself is kept, and a service stays with the workspace |
+
+Once a huma holds a cloud service, it can read that service's state, deploys and
+logs itself, and change nothing. Nova reads the same for every service the
+workspace holds, when your role has `cloudService:read` there. See
+[What a huma can read](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools).
 
 **Giving a database decides which databases the huma can use, not what it can do in them.**
 Read only, or read and write, comes from the huma's roles alone, as

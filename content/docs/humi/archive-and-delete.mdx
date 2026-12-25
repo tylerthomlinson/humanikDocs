@@ -59,6 +59,11 @@ numbers stay in the workspace, and an office that holds one gets its calls or
 texts back. Restoring the huma does not give the numbers back: pick them again.
 See [Take a number back from a huma](/docs/phone/releasing-a-huma).
 
+**Its Humanik Cloud services are taken from it.** The services stay in the
+workspace, and the other humi that hold them keep them. Restoring the huma does
+not give them back: give them again. See
+[Give services to workspaces and humi](/docs/cloud/workspaces-and-humi#when-something-is-deleted).
+
 **Some changes are still accepted on an archived huma today.** The console says
 an archived huma cannot be changed. These are refused with `409` and
 `huma_archived`: saving Soul or Operating, saving a memory file, Config and
@@ -81,6 +86,7 @@ to someone with `huma:manage` on the workspace.
 | Its [scheduled runs](/docs/managed-agents/scheduled-runs) | The ones the archive switched off are switched on again. A one-time run whose time passed while it was off is not run. A huma with no workplace keeps them off until it is placed |
 | An office it runs on | Not started. Start the office yourself |
 | Its phone numbers | Not given back. Pick them again: for calls on its [Voice](/docs/humi/voice) page, for texts under **Texting** on its **Asset allocations**. See [Give a huma a phone number](/docs/phone/huma-number) |
+| Its Humanik Cloud services | Not given back. Give them again under **Cloud services** on its **Asset allocations** |
 
 Restoring a huma that is not archived is refused with `409` and
 `huma_not_archived`. Over the API, restore is

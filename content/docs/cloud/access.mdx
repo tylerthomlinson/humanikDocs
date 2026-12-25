@@ -34,6 +34,33 @@ account. Give it only to people and humi who should run all of them.
 Connecting GitHub is not a Humanik Cloud permission. It needs `settings:manage`
 at `console`.
 
+## Services given to a workspace
+
+A service can also be given to a workspace, so that people who work there see
+it without `cloud:read`. Giving a service to a workspace, and taking it away,
+needs `cloud:manage` at `console`. Inside the workspace, two workspace
+permissions decide the rest:
+
+| Permission | Lets you |
+| --- | --- |
+| `cloudService:read` @ the workspace | See the services given to that workspace, their state, and which humi hold each. With the [given-service tools](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools), Nova and humi also read their settings, deploys and logs |
+| `cloudService:manage` @ the workspace | Give those services to the workspace's humi and take them away. Giving one to a huma also needs `huma:manage` on that huma |
+
+| Role | `roleId` | `cloudService:read` | `cloudService:manage` |
+| --- | --- | --- | --- |
+| [Full Admin](/docs/access-control/roles) | `full-admin` | Yes | Yes |
+| Workspace Admin | `workspace-admin` | Yes | Yes |
+| Office Operator | `office-operator` | Yes | No |
+| Viewer | `viewer` | Yes | No |
+| Office Agent | `office-agent` | Yes | No |
+
+These are workspace roles: they reach only the services given to that
+workspace, never environment variables, and never deploy, start or stop. Their
+settings, deploys and logs are read only through the read-only
+[given-service tools](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools),
+where a huma reads only the services it holds. See
+[Give services to workspaces and humi](/docs/cloud/workspaces-and-humi).
+
 ## Roles
 
 Every built-in role that includes Humanik Cloud, checked against the role's
@@ -65,7 +92,8 @@ read and changed through `/tenant/secrets` with `secrets:read` and
 
 **Every other built-in role** includes Workspace Admin, Office Operator, Viewer,
 Members Manager, IAM Manager, Workflow Operator, and Office Agent, the role a huma
-starts with. IAM Manager holds no Humanik Cloud permission itself, but it can
+starts with. Four of them can see the services given to their workspace; see
+[Services given to a workspace](#services-given-to-a-workspace). IAM Manager holds no Humanik Cloud permission itself, but it can
 assign roles, so treat it as able to give these. See [Roles](/docs/access-control/roles).
 
 ## Give a person access
@@ -104,10 +132,18 @@ Office Agent, includes none, so nothing changes for any huma until you choose to
 
 A call made as that huma is then checked against the role like any other call.
 
-**What a huma can do with it today.** A huma has no Humanik Cloud tools of its own,
-and when a huma asks Nova to do something in Humanik Cloud, Nova refuses: its Humanik
-Cloud tools do not run for a request that came from a huma. The role decides what a call
-made as that huma's service account may do.
+**A huma can also hold a service.** A workspace can give a huma one of the
+services the workspace was given. That is a record of what the huma works with,
+not a Humanik Cloud role. See
+[Give services to workspaces and humi](/docs/cloud/workspaces-and-humi).
+
+**What a huma can do with it.** A huma on managed agents can read a service it
+holds, its settings, state, deploys and logs, with the read-only
+[given-service tools](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools).
+It cannot change one. It does not get Nova's console cloud tools, and when a huma
+asks Nova to do something in Humanik Cloud, Nova refuses: those tools do not run
+for a request that came from a huma. The role decides what a call made as that
+huma's service account may do.
 
 ## Nova acts as you
 
@@ -151,9 +187,12 @@ Nothing uses it to decide what anyone may do.
 ## What is not guaranteed
 
 - **No per-service access.** `cloud:read` and `cloud:manage` cover every service
-  in the account.
+  in the account. The narrower view is a workspace's: `cloudService:read` shows
+  only the services given to that workspace.
 - **Logs are not filtered.** Anything your app prints is readable by everyone
-  with `cloud:read`, people and agents alike. Do not log secret values.
+  with `cloud:read`, people and agents alike, and, for a service given to a
+  workspace, by Nova and the humi there that may read it. Do not log secret
+  values.
 - **Cloud Operator reads values.** It holds `cloud:manage`, which reads every
   variable's value. Give Cloud Reader to anyone who only needs to look.
 - **Approval is per action.** Approving one deploy does not approve the next.

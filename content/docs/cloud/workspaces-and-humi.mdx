@@ -1,0 +1,324 @@
+---
+title: Give services to workspaces and humi
+description: Give a Humanik Cloud service to one or more workspaces, let each workspace give it to its humi, see who holds it, what a huma can read on it, and take it away again.
+---
+
+You can give a Humanik Cloud service to a workspace, and the people in that
+workspace can then give it to their [humi](/docs/humi). This is how a team that
+works in one workspace sees the services it uses, without access to everything
+in your Humanik Cloud account. This page covers the two steps, which services
+can be given, what a huma can read once it holds one, what taking one away
+does, what happens when something is deleted, and who can do each part. Who can manage the services themselves is
+on [Who can do what in Humanik Cloud](/docs/cloud/access).
+
+## How it works
+
+A service is given in two steps, always in this order:
+
+1. **The console gives the service to a workspace.** Someone who manages
+   Humanik Cloud for the whole account picks the service and the workspace.
+2. **The workspace gives it to its humi.** Someone who manages that workspace
+   picks which of its humi hold it.
+
+A huma can only be given a service its own workspace holds. Each step is one
+service at a time: there is no way to give a whole project at once, so a
+project's services are given one by one.
+
+**Many to many.** One service can be given to any number of workspaces, and to
+any number of humi in each. Two workspaces that hold the same service each
+decide which of their own humi hold it, and neither sees the other's humi.
+
+**What is stored.** Each service that is given to at least one workspace has
+one record that lists those workspaces. Each huma keeps its services in its
+**Asset allocations**, the same list that holds its databases and calendars, as
+items of kind `cloudServices`. Humanik Cloud stays the only source for the
+service itself: its state, address and deploys are read from Humanik Cloud each
+time a list is shown, and the record keeps only a copy of the name, type and
+project so a list can be sorted.
+
+## Which services can be given
+
+| Type | Can be given |
+| --- | --- |
+| <ServiceType type="webservice" /> | Yes |
+| <ServiceType type="worker" /> | Yes |
+| <ServiceType type="cronJob" /> | Yes |
+| <ServiceType type="frontend" /> | Yes |
+| [Office](/docs/cloud/offices) | No |
+
+Giving any other service is refused with `400` and `invalid_input`. The types
+are compared in [Service types](/docs/cloud/service-types).
+
+## Step 1: give a service to a workspace
+
+### In the console
+
+1. Open the service on the Humanik Cloud page, and choose **Allocations**,
+   under **Manage**.
+2. Press **Give to a workspace**.
+3. Pick the **Workspace** and press **Give**.
+
+The **Allocations** page then lists the workspace, and under it the humi that
+hold the service there, none at first. The services lists on the Humanik Cloud
+page show the same in a **Given to** column. No huma gets the service from this
+step.
+
+### With the API
+
+Find the service ID with
+[List services](/docs/api-reference/cloud/services/listCloudServices) and the
+workspace ID with
+[List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces),
+then call
+[Give a service to a workspace](/docs/api-reference/cloud/allocations/giveCloudServiceToWorkspace):
+
+```bash
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/allocations/workspaces" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "workspaceId": "ws_a1b2c3" }'
+```
+
+```json
+{ "success": true, "serviceId": "svc_7f3a9c2e", "workspaceId": "ws_a1b2c3", "alreadyHeld": false }
+```
+
+Giving it again to a workspace that holds it changes nothing and answers
+`alreadyHeld: true`, so the call is safe to repeat.
+
+## Step 2: give it to a huma
+
+There are three places to do this, and each does the same thing.
+
+| From | Where | What you need |
+| --- | --- | --- |
+| The workspace | **Assets**, then **Cloud services**: open the service and use **Give it to a huma** | `cloudService:manage` on the workspace and `huma:manage` on the huma |
+| The huma | **Asset allocations**, the **Cloud services** tab, then **Give a service** | `huma:manage` on the huma and `cloudService:manage` on the workspace |
+| The console | The service's **Allocations** page: **Give to a huma** under the workspace | `cloud:manage` at `console` |
+
+The workspace's **Cloud services** page lists every service the workspace
+holds, whether it is deployed, its address, and the humi that hold it. A huma
+that is archived cannot be given a service.
+
+With the API, list the workspace's services with
+[List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices),
+then call
+[Give a workspace service to a huma](/docs/api-reference/workspaces/assets/giveWorkspaceCloudServiceToHuma):
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/assets/cloud-services" \
+  -H "Authorization: Bearer $HOS_KEY"
+
+curl -X POST "$HOS_API/w/ws_a1b2c3/assets/cloud-services/svc_7f3a9c2e/holders/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+The huma's own route,
+[Give a huma a database, calendar or cloud service](/docs/api-reference/humi/allocations/assignHumaAllocation)
+with `kind: cloudServices`, does the same.
+
+**A service the workspace does not hold is refused.** Every route answers
+`409` with `error: service_not_in_workspace`, and nothing changes. Give the
+service to the workspace first (step 1).
+
+## Taking it away
+
+| You take it from | Who loses it | Where | What you need |
+| --- | --- | --- | --- |
+| A workspace | The workspace **and every huma in it that holds the service**. Other workspaces, and their humi, keep it | The console's **Allocations** page, **Take from workspace**, or [Take a service from a workspace](/docs/api-reference/cloud/allocations/takeCloudServiceFromWorkspace) | `cloud:manage` at `console` |
+| One huma, from the workspace | Only that huma. The workspace and its other humi keep it | **Take away** on the workspace's service page, or [Take a workspace service from a huma](/docs/api-reference/workspaces/assets/takeWorkspaceCloudServiceFromHuma) | `cloudService:manage` on the workspace |
+| One huma, from the huma | The same | **Take away** on the huma's **Cloud services** tab, or [Take a database, calendar or cloud service away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation) | `huma:manage` on the huma |
+| One huma, from the console | The same | **Take away** under the workspace on the service's **Allocations** page, or [Take a service from a huma](/docs/api-reference/cloud/allocations/takeCloudServiceFromHuma) | `cloud:manage` at `console` |
+
+The console asks before it takes a service from a workspace, and names the humi
+that will lose it. The workspace and those humi lose it together, in one
+database transaction, so no huma is ever left holding a service its workspace no
+longer has. The API answer names them in `humaIds`.
+
+**Taking a service away does not change the service.** It keeps running, with
+the same address, settings and deploys. Only the hold is removed. Taking away
+something that is not held answers `200` and changes nothing, so every take
+away is safe to repeat.
+
+## When something is deleted
+
+| Event | What happens to the holds |
+| --- | --- |
+| The service is deleted | Every workspace and every huma that held it lets go of it. This includes services deleted with their project |
+| A workspace is deleted | The workspace and its humi let go of every service it held. The services stay in your account, and other workspaces keep them. See [Delete a workspace](/docs/api-reference/workspaces/workspaces/deleteWorkspace) |
+| A huma is archived | It lets go of all its services, as it does of its phone numbers. The workspace keeps them. Restoring the huma does not give them back: give them again. See [Archive and delete](/docs/humi/archive-and-delete) |
+| A huma is deleted | Its holds are deleted with it |
+| A huma is copied | The copy does not get the services. They are listed as not copied, and you give them to the copy yourself. In another workspace, that workspace must be given them first. See [Duplicating a huma](/docs/humi/duplicating#reconnect-what-the-copy-needs) |
+
+The huma's list,
+[List a huma's allocations](/docs/api-reference/humi/allocations/listHumaAllocations),
+shows a service only while the huma's workspace still holds it, so a list never
+shows a service the workspace has lost.
+
+## Who can do what
+
+Giving a service to a workspace is done for the whole account, so it needs a
+console permission. Everything inside a workspace uses two workspace
+permissions, `cloudService:read` and `cloudService:manage`, which say nothing
+about any other workspace.
+
+| Permission | Lets you |
+| --- | --- |
+| `cloud:read` @ `console` | See which workspaces and humi hold every service |
+| `cloud:manage` @ `console` | Give a service to a workspace and take it away, and give it to or take it from any huma |
+| `cloudService:read` @ the workspace | See the services the workspace holds, their state, and which humi hold each. With the [given-service tools](#what-a-huma-can-read-the-given-service-tools), also read their settings, deploys and logs |
+| `cloudService:manage` @ the workspace | Give the workspace's services to its humi and take them away |
+| `huma:manage` @ the huma | Needed as well to give a service to that huma, from the workspace or from the huma's page |
+
+Built-in roles that hold the workspace permissions:
+
+| Role | `roleId` | `cloudService:read` | `cloudService:manage` |
+| --- | --- | --- | --- |
+| [Full Admin](/docs/access-control/roles) | `full-admin` | Yes | Yes |
+| Workspace Admin | `workspace-admin` | Yes | Yes |
+| Office Operator | `office-operator` | Yes | No |
+| Viewer | `viewer` | Yes | No |
+| Office Agent | `office-agent` | Yes | No |
+
+Office Agent is the role every huma starts with, so a huma may see the services
+its workspace holds. The console permissions are in Console Admin, Full Admin
+and Cloud Operator (`cloud:manage`), and in Console Viewer and Cloud Reader
+(`cloud:read`), as [Who can do what in Humanik Cloud](/docs/cloud/access#roles)
+lists. The account owner passes every check. See
+[Roles](/docs/access-control/roles) and
+[Actions](/docs/access-control/actions).
+
+**`cloudService:read` is not `cloud:read`.** It reaches only the services given
+to that workspace. On the workspace's **Cloud services** page it shows the list
+and who holds each. Through the
+[given-service tools](#what-a-huma-can-read-the-given-service-tools), Nova in
+the workspace and the humi there can also read those services' settings,
+deploys and logs. It never shows environment variables, and it does not let
+anyone deploy, start or stop a service.
+
+## What a huma can read: the given-service tools
+
+Nova and every huma on [managed agents](/docs/managed-agents) have a skill
+named **Given cloud services** (`workspace-cloud-services`). It has four tools,
+and all four only read:
+
+| Tool | What it reads |
+| --- | --- |
+| `listGivenCloudServices` | The services the caller may read, each with its ID, name, type, whether it is deployed, its last deploy and its address. Start here: the other three tools take a service ID from this list |
+| `getGivenCloudService` | One of those services: its address, its settings (repository, branch, build and start commands, scaling, idle timeout), its state in one word with its machines, and its auto deploy status |
+| `listGivenCloudDeployments` | Its deploys, newest first: status, commit, what started it and when |
+| `getGivenCloudServiceLogs` | Its logs, the same lines as the console **Logs** tab, filtered by level, stream, phase, deploy, machine, time or a search word |
+
+**Who sees which services.**
+
+| Caller | Sees |
+| --- | --- |
+| A person, through Nova in the workspace | Every service given to the workspace |
+| A huma | Only the services it holds, and only while its workspace still holds them |
+
+A huma that holds no service gets an empty list, with a note that says a
+person gives it one on its **Asset allocations** page.
+
+### The two checks on every call
+
+1. **What the caller may do.** The caller's role needs `cloudService:read` on
+   the workspace. Every huma has it through **Office Agent**, the role it
+   starts with, and Workspace Admin, Office Operator and Viewer have it too
+   ([the table above](#who-can-do-what)). A huma whose roles do not include it
+   does not get the skill in its run at all. Nova acts as you, so it is your
+   own role that is checked.
+2. **Which service.** A huma can read only a service it holds. A person can
+   read only a service given to the workspace.
+
+**A service the caller may not read is refused.** The answer lists only the
+services the caller may read, and says nothing about the one it asked for. A
+service that is not given to the huma and a service that does not exist get
+the same answer, so the refusal does not reveal that the other service exists.
+
+**If the holding cannot be read, the call is refused.** The tools never read a
+service when they could not check that the caller may read it. The answer asks
+to try again.
+
+**A deleted service is refused.** Once a service is deleted in Humanik Cloud,
+there is nothing left to read, and the tool says so.
+
+### What the tools do not do
+
+- **No changes.** No tool deploys, restarts, starts or stops a service, or
+  changes its settings. A person makes those changes in the console, or asks
+  Nova there with the [console tools](/docs/cloud/agents#what-nova-can-change),
+  which need `cloud:manage`.
+- **No environment variables.** There is no tool for environment variables,
+  because their values can be secrets.
+- **Logs are the app's own output.** A log line is whatever your app printed.
+  The huma is instructed not to repeat a secret it sees in one, but the safe fix
+  is in your app: do not log secret values.
+
+Holding a service still gives a huma no `cloud:*` permission. For a huma that
+must change services, see
+[Agents and Humanik Cloud](/docs/cloud/agents#giving-a-huma-access).
+
+### An example
+
+A huma that holds one web service, asked "is the booking API up, and did the
+last deploy work?":
+
+1. It calls `listGivenCloudServices` and finds the service and its ID.
+2. It calls `getGivenCloudService` with that ID and reads that the state is
+   **running**.
+3. It calls `listGivenCloudDeployments` and reads that the newest deploy
+   succeeded, with its commit.
+4. It answers with what it read.
+
+Asked about a service it does not hold, the same huma gets a refusal that lists
+only the one service it holds. The skill tells it to say so plainly, and that a
+person gives it the other service on its **Asset allocations** page.
+
+## Asking Nova
+
+Nova can do both steps for you, checked against your own permissions:
+
+| You ask | Nova | Waits for your approval |
+| --- | --- | --- |
+| Who holds a service | Lists the workspaces that hold it and the humi in each | No |
+| Give a service to a workspace | Gives it, one service and one workspace at a time | No |
+| Take a service from a workspace | Takes it from the workspace and every huma there. The card names the humi that lose it | Yes |
+| What a workspace has, or give a service to a huma | Lists the workspace's services, and gives one to a huma or takes it away, as the huma's **Asset allocations** page does | No |
+| How a service given here is doing: its state, deploys or logs | Reads it with the [given-service tools](#what-a-huma-can-read-the-given-service-tools), the same tools a huma uses | No. It only reads |
+
+See [Agents and Humanik Cloud](/docs/cloud/agents) and
+[Managing humi with Nova](/docs/nova/managing-humi#giving-a-huma-databases-and-calendars).
+
+## What is not guaranteed
+
+- **No project shares.** A service added to a project later is not given to
+  anyone. Give each service on its own.
+- **Names in lists can lag.** The record keeps the name it copied when the
+  service was last given to a workspace. The workspace's lists show the live
+  name when Humanik Cloud can be read, and the copied one when it cannot.
+- **Live state can be missing.** When Humanik Cloud cannot be read, the
+  workspace's list still answers, with `exists`, `isDeployed`, `deployedAt` and
+  `address` set to `null`.
+- **A hold is not a permission.** Holding a service gives a huma no
+  `cloud:*` permission, and `cloud:manage` still reaches every service in the
+  account whoever holds it.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Who can do what"
+    href="/docs/cloud/access"
+    description="The console permissions, the roles that hold them, and giving them to people and humi."
+  />
+  <Card
+    title="Allocations API"
+    href="/docs/api-reference/cloud/allocations/getCloudServiceAllocations"
+    description="See who holds a service, and give it to workspaces and humi."
+  />
+  <Card
+    title="Humi"
+    href="/docs/humi"
+    description="What a huma is, and everything it can be given."
+  />
+</Cards>

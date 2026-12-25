@@ -61,7 +61,7 @@ granted at the workspace above it to cover every office in it.
 | `cloud:manage` | Create, deploy, configure and rotate services across the account. | `console` |
 
 <Accordions>
-<Accordion title="Endpoints that need `cloud:read` (22)">
+<Accordion title="Endpoints that need `cloud:read` (24)">
 - [Get a cron](/docs/api-reference/cloud/crons/getCloudCron)
 - [Get cron list preferences](/docs/api-reference/cloud/crons/getCloudCronPreferences)
 - [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment)
@@ -69,11 +69,13 @@ granted at the workspace above it to cover every office in it.
 - [Get a secret](/docs/api-reference/cloud/secrets/getCloudSecret)
 - [Read a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField)
 - [Get a service](/docs/api-reference/cloud/services/getCloudService)
+- [List who holds a service](/docs/api-reference/cloud/allocations/getCloudServiceAllocations)
 - [Get auto deploy status](/docs/api-reference/cloud/services/getCloudServiceAutoDeploy)
 - [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs)
 - [Get the office on a service](/docs/api-reference/cloud/services/getCloudServiceOffice)
 - [Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions)
 - [Get a service's state](/docs/api-reference/cloud/services/getCloudServiceState)
+- [List which workspaces hold each service](/docs/api-reference/cloud/allocations/listCloudAllocations)
 - [List API keys](/docs/api-reference/cloud/api-keys/listCloudApiKeys)
 - [List a cron's runs](/docs/api-reference/cloud/crons/listCloudCronJobRuns)
 - [List crons](/docs/api-reference/cloud/crons/listCloudCrons)
@@ -85,7 +87,7 @@ granted at the workspace above it to cover every office in it.
 - [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns)
 - [List services](/docs/api-reference/cloud/services/listCloudServices)
 </Accordion>
-<Accordion title="Endpoints that need `cloud:manage` (33)">
+<Accordion title="Endpoints that need `cloud:manage` (37)">
 - [Add a secret field](/docs/api-reference/cloud/secrets/addCloudSecretField)
 - [Cancel a deployment](/docs/api-reference/cloud/deployments/cancelCloudDeployment)
 - [Create and deploy a service](/docs/api-reference/cloud/services/createAndDeployCloudService)
@@ -103,6 +105,8 @@ granted at the workspace above it to cover every office in it.
 - [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService)
 - [Detect a repository's commands](/docs/api-reference/cloud/services/detectCloudService)
 - [Read a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField)
+- [Give a service to a huma](/docs/api-reference/cloud/allocations/giveCloudServiceToHuma)
+- [Give a service to a workspace](/docs/api-reference/cloud/allocations/giveCloudServiceToWorkspace)
 - [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService)
 - [Add the auto deploy webhook again](/docs/api-reference/cloud/services/retryCloudServiceAutoDeploy)
 - [Revoke an API key](/docs/api-reference/cloud/api-keys/revokeCloudApiKey)
@@ -111,6 +115,8 @@ granted at the workspace above it to cover every office in it.
 - [Save several secret fields](/docs/api-reference/cloud/secrets/setCloudSecretFields)
 - [Start a service](/docs/api-reference/cloud/services/startCloudService)
 - [Stop a service](/docs/api-reference/cloud/services/stopCloudService)
+- [Take a service from a huma](/docs/api-reference/cloud/allocations/takeCloudServiceFromHuma)
+- [Take a service from a workspace](/docs/api-reference/cloud/allocations/takeCloudServiceFromWorkspace)
 - [Copy an account-wide secret to a service](/docs/api-reference/cloud/secrets/transferCloudSecret)
 - [Run a cron now](/docs/api-reference/cloud/crons/triggerCloudCron)
 - [Update a cron](/docs/api-reference/cloud/crons/updateCloudCron)
@@ -227,7 +233,7 @@ granted at the workspace above it to cover every office in it.
 - [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine)
 - [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine)
 </Accordion>
-<Accordion title="Endpoints that need `office:manage` (41)">
+<Accordion title="Endpoints that need `office:manage` (43)">
 - [Add a secret reference](/docs/api-reference/offices/plugins/addOfficeIntegrationSecretRef)
 - [Allocate an app](/docs/api-reference/offices/allocations/allocateOfficeApp)
 - [Allocate a namespace](/docs/api-reference/offices/allocations/allocateOfficeNamespace)
@@ -256,11 +262,13 @@ granted at the workspace above it to cover every office in it.
 - [Promote a plugin to the plugin library](/docs/api-reference/offices/plugins/promoteOfficeIntegration)
 - [Provision a missing office API key](/docs/api-reference/offices/identity/provisionOfficeApiKey)
 - [Regenerate a skill body](/docs/api-reference/offices/skills/regenerateOfficeSkill)
+- [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder)
 - [Remove a secret reference](/docs/api-reference/offices/plugins/removeOfficeIntegrationSecretRef)
 - [Report a plugin call](/docs/api-reference/offices/plugins/reportOfficeIntegrationExecution)
 - [Resume an office copy](/docs/api-reference/offices/offices/resumeOfficeDuplication)
 - [Revoke the office API key](/docs/api-reference/offices/identity/revokeOfficeApiKey)
 - [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn)
+- [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
 - [Sync a plugin from its template](/docs/api-reference/offices/plugins/syncOfficeIntegrationFromTemplate)
 - [Sync the plugin's skill](/docs/api-reference/offices/plugins/syncOfficeIntegrationSkill)
 - [Update an office](/docs/api-reference/offices/offices/updateOffice)
@@ -339,7 +347,8 @@ granted at the workspace above it to cover every office in it.
 - [List the workspace's texting numbers](/docs/api-reference/humi/texting/listHumaTextingNumbers)
 - [List the workspace's call numbers](/docs/api-reference/humi/voice/listHumaVoiceNumbers)
 </Accordion>
-<Accordion title="Endpoints that need `huma:use` (13)">
+<Accordion title="Endpoints that need `huma:use` (14)">
+- [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember)
 - [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
 - [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat)
@@ -354,11 +363,11 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
 </Accordion>
-<Accordion title="Endpoints that need `huma:manage` (34)">
+<Accordion title="Endpoints that need `huma:manage` (35)">
 - [Link a secret to a plugin](/docs/api-reference/humi/plugins/addHumaPluginSecretRef)
 - [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges)
 - [Archive a huma](/docs/api-reference/humi/humi/archiveHuma)
-- [Give a huma a database or calendar](/docs/api-reference/humi/allocations/assignHumaAllocation)
+- [Give a huma a database, calendar or cloud service](/docs/api-reference/humi/allocations/assignHumaAllocation)
 - [Place a huma on an office](/docs/api-reference/humi/placing-and-running/assignHumaToOffice)
 - [Copy one thing](/docs/api-reference/copies/copies/createCopy)
 - [Create a huma](/docs/api-reference/humi/humi/createHuma)
@@ -371,6 +380,7 @@ granted at the workspace above it to cover every office in it.
 - [Delete a protocol](/docs/api-reference/humi/protocols/deleteHumaProtocol)
 - [Turn a skill off](/docs/api-reference/humi/skills-and-drafts/disableHumaSkill)
 - [Turn a skill on](/docs/api-reference/humi/skills-and-drafts/enableHumaSkill)
+- [Give a workspace service to a huma](/docs/api-reference/workspaces/assets/giveWorkspaceCloudServiceToHuma)
 - [Install a plugin from the library](/docs/api-reference/humi/plugins/installHumaPlugin)
 - [Promote a draft](/docs/api-reference/humi/skills-and-drafts/promoteHumaDraft)
 - [Unlink a secret from a plugin](/docs/api-reference/humi/plugins/removeHumaPluginSecretRef)
@@ -383,7 +393,7 @@ granted at the workspace above it to cover every office in it.
 - [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
 - [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
 - [Refresh a plugin from the library](/docs/api-reference/humi/plugins/syncHumaPluginFromLibrary)
-- [Take a database or calendar away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation)
+- [Take a database, calendar or cloud service away from a huma](/docs/api-reference/humi/allocations/unassignHumaAllocation)
 - [Change a huma's name and identity](/docs/api-reference/humi/humi/updateHuma)
 - [Change a huma's settings](/docs/api-reference/humi/settings/updateHumaConfig)
 - [Change a plugin](/docs/api-reference/humi/plugins/updateHumaPlugin)
@@ -430,12 +440,14 @@ granted at the workspace above it to cover every office in it.
 | `groupchat:read:all` | Read any conversation in the workspace, including ones you are not in. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `groupchat:read` (8)">
+<Accordion title="Endpoints that need `groupchat:read` (10)">
 - [Download a file](/docs/api-reference/humachat/messages/downloadAttachment)
 - [Download files as a zip](/docs/api-reference/humachat/messages/downloadAttachmentsZip)
 - [Read a file as text](/docs/api-reference/humachat/messages/getAttachmentText)
 - [Get a conversation](/docs/api-reference/humachat/conversations/getConversation)
 - [Get a chat](/docs/api-reference/humachat/chats/getThread)
+- [Get how full each huma's chat is](/docs/api-reference/humachat/chats/getThreadContext)
+- [List group chat members](/docs/api-reference/humachat/conversations/listGroupChatMembers)
 - [List messages](/docs/api-reference/humachat/messages/listMessages)
 - [List chats](/docs/api-reference/humachat/chats/listThreads)
 - [Set your current chat](/docs/api-reference/humachat/chats/setCurrentThread)
@@ -449,13 +461,23 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Rename or archive a chat](/docs/api-reference/humachat/chats/updateThread)
 </Accordion>
-<Accordion title="Endpoints that need `groupchat:create` (1)">
+<Accordion title="Endpoints that need `groupchat:create` (6)">
+- [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember)
 - [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat)
+- [Delete a group chat](/docs/api-reference/humachat/conversations/deleteGroupChat)
+- [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts)
+- [Remove a group chat member](/docs/api-reference/humachat/conversations/removeGroupChatMember)
+- [Rename a group chat](/docs/api-reference/humachat/conversations/updateGroupChat)
 </Accordion>
-<Accordion title="Endpoints that need `groupchat:manage` (3)">
+<Accordion title="Endpoints that need `groupchat:manage` (8)">
+- [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember)
 - [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat)
+- [Delete a group chat](/docs/api-reference/humachat/conversations/deleteGroupChat)
 - [Delete a chat](/docs/api-reference/humachat/chats/deleteThread)
+- [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts)
+- [Remove a group chat member](/docs/api-reference/humachat/conversations/removeGroupChatMember)
 - [Take a message off the queue](/docs/api-reference/humachat/chats/removeQueuedMessage)
+- [Rename a group chat](/docs/api-reference/humachat/conversations/updateGroupChat)
 </Accordion>
 </Accordions>
 
@@ -492,6 +514,25 @@ granted at the workspace above it to cover every office in it.
 - [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
 - [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
 - [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess)
+</Accordion>
+</Accordions>
+
+## CloudService
+
+| Action | Allows | Usually written at |
+| --- | --- | --- |
+| `cloudService:read` | See the Humanik Cloud services given to the workspace, and which humi hold each. With it, Nova and a huma can read a given service's settings, state, deploys and logs through the read-only given-service tools; a huma reads only the services it holds. | `workspace` |
+| `cloudService:manage` | Give the workspace's Humanik Cloud services to its humi and take them away. Giving a service to the workspace itself needs `cloud:manage` on the console. | `workspace` |
+
+<Accordions>
+<Accordion title="Endpoints that need `cloudService:read` (2)">
+- [Get one of a workspace's cloud services](/docs/api-reference/workspaces/assets/getWorkspaceCloudService)
+- [List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices)
+</Accordion>
+<Accordion title="Endpoints that need `cloudService:manage` (3)">
+- [Give a huma a database, calendar or cloud service](/docs/api-reference/humi/allocations/assignHumaAllocation)
+- [Give a workspace service to a huma](/docs/api-reference/workspaces/assets/giveWorkspaceCloudServiceToHuma)
+- [Take a workspace service from a huma](/docs/api-reference/workspaces/assets/takeWorkspaceCloudServiceFromHuma)
 </Accordion>
 </Accordions>
 

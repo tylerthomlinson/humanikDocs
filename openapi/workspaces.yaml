@@ -36,8 +36,11 @@ tags:
     description: |
       What the organization gave a workspace: its phone numbers and who holds
       each, its email addresses, the names of the secrets shared with it, and
-      who to ask for more. One change is here: releasing the huma that answers
-      a number's calls or texts. Buying and allocating stay at console scope.
+      who to ask for more, and the Humanik Cloud services it was given. Two
+      kinds of change are here: releasing the huma that answers a number's
+      calls or texts, and giving the workspace's Humanik Cloud services to its
+      humi or taking them away. Buying numbers, and giving numbers or services
+      to the workspace itself, stay at console scope.
 
 components:
   securitySchemes:
@@ -78,6 +81,28 @@ components:
       schema:
         type: string
         enum: [calling, texting]
+    CloudServiceIdPath:
+      name: serviceId
+      in: path
+      required: true
+      description: |
+        A Humanik Cloud service this workspace holds. IDs come from
+        [List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices).
+      schema:
+        type: string
+        examples: [svc_7f3a9c2e]
+    HolderHumaIdPath:
+      name: humaId
+      in: path
+      required: true
+      description: |
+        A huma in this workspace. IDs come from
+        [List humi](/docs/api-reference/humi/humi/listHumas), and the humi
+        that hold a service are under `humas` in
+        [List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices).
+      schema:
+        type: string
+        examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
 
   responses:
     BadRequest:
@@ -260,6 +285,68 @@ components:
           type: [string, 'null']
           format: date-time
       required: [email, domain, domainStatus, assignees, allocatedAt]
+
+    WorkspaceCloudService:
+      type: object
+      description: |
+        One Humanik Cloud service the workspace holds, its live state, and the
+        humi in this workspace that hold it.
+      properties:
+        serviceId:
+          type: string
+          examples: [svc_7f3a9c2e]
+        serviceName:
+          type: string
+          description: The service's name in Humanik Cloud, or the name copied when it was given if Humanik Cloud could not be read.
+        serviceType:
+          type: string
+          description: '`webservice`, `worker`, `cronJob` or `frontend`. See [Service types](/docs/cloud/service-types).'
+        projectId:
+          type: [string, 'null']
+          description: The Humanik Cloud project the service is in.
+        allocatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When it was given to this workspace.
+        allocatedBy:
+          type: [string, 'null']
+          description: Who gave it to this workspace, as a user ID.
+        exists:
+          type: [boolean, 'null']
+          description: |
+            `false` when Humanik Cloud no longer has the service. `null` when
+            Humanik Cloud could not be read for this answer; then
+            `isDeployed`, `deployedAt` and `address` are `null` too.
+        isDeployed:
+          type: [boolean, 'null']
+          description: Whether the service is deployed. `null` when not known.
+        deployedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When it was last deployed. `null` when not known or never deployed.
+        address:
+          type: [string, 'null']
+          description: |
+            Its public address, when it has one. `null` for a service with no
+            address, or when not known. See
+            [Requests and the address](/docs/cloud/requests-and-the-address).
+        humas:
+          type: array
+          description: The humi in this workspace that hold it, sorted by name. Empty when none does.
+          items:
+            type: object
+            properties:
+              humaId: { type: string }
+              name:
+                type: string
+                description: The huma's name, or its ID if it cannot be read.
+              archived: { type: boolean }
+              allocatedAt: { type: [string, 'null'], format: date-time }
+              allocatedBy:
+                type: [string, 'null']
+                description: Who gave it to the huma, as a user ID.
+            required: [humaId, name, archived, allocatedAt, allocatedBy]
+      required: [serviceId, serviceName, serviceType, projectId, allocatedAt, allocatedBy, exists, isDeployed, deployedAt, address, humas]
 
     Workspace:
       type: object
@@ -600,6 +687,10 @@ paths:
         - **Revoked:** connected third-party agents.
         - **Released and kept:** phone numbers, email addresses and Telegram
           groups. They can be given to another workspace afterwards.
+        - **Let go of, and kept:** the Humanik Cloud services the workspace
+          was given. The services stay in your account, and other workspaces
+          that hold them keep them. See
+          [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi#when-something-is-deleted).
         - **Removed from every person and service account:** role assignments
           on the workspace or anything in it.
 
@@ -650,6 +741,7 @@ paths:
                       phoneNumbers: { type: array, items: { type: string } }
                       emailAddresses: { type: array, items: { type: string } }
                       telegramGroups: { type: array, items: { type: string } }
+                      cloudServices: { type: integer, description: How many Humanik Cloud services the workspace let go of. }
                   warnings:
                     type: array
                     items: { type: string }
@@ -2108,4 +2200,256 @@ paths:
                       required: [uid, name, isOwner]
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/cloud-services:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+
+    get:
+      operationId: listWorkspaceCloudServices
+      summary: List a workspace's cloud services
+      tags: [Assets]
+      description: |
+        The Humanik Cloud services this workspace was given, sorted by name,
+        with each one's live state and the humi in this workspace that hold
+        it. This is how a member who works in one workspace sees its
+        services, without any access to the account's whole Humanik Cloud.
+
+        A service appears here once someone who manages Humanik Cloud for the
+        account has given it to this workspace, with
+        [Give a service to a workspace](/docs/api-reference/cloud/allocations/giveCloudServiceToWorkspace).
+        To give one of these services to a huma, use
+        [Give a workspace service to a huma](/docs/api-reference/workspaces/assets/giveWorkspaceCloudServiceToHuma).
+        See [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi).
+
+        The live state (`exists`, `isDeployed`, `deployedAt`, `address`) is
+        read from Humanik Cloud once for the whole list. When Humanik Cloud
+        cannot be read, the list still answers `200`, with those fields
+        `null`. A service Humanik Cloud no longer has shows `exists: false`.
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/assets/cloud-services" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `cloudService:read` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK. An empty array means the workspace holds no services.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  cloudServices:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkspaceCloudService' }
+              example:
+                success: true
+                workspaceId: ws_a1b2c3
+                cloudServices:
+                  - serviceId: svc_7f3a9c2e
+                    serviceName: orders-api
+                    serviceType: webservice
+                    projectId: prj_4a17f3
+                    allocatedAt: '2026-12-20T15:00:00.000Z'
+                    allocatedBy: uid_k29fj3
+                    exists: true
+                    isDeployed: true
+                    deployedAt: '2026-12-19T10:42:00.000Z'
+                    address: https://orders-api-x7k2.humanikcloud.com
+                    humas:
+                      - humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                        name: Front desk
+                        archived: false
+                        allocatedAt: '2026-12-20T15:10:00.000Z'
+                        allocatedBy: uid_k29fj3
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/cloud-services/{serviceId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/CloudServiceIdPath'
+
+    get:
+      operationId: getWorkspaceCloudService
+      summary: Get one of a workspace's cloud services
+      tags: [Assets]
+      description: |
+        One Humanik Cloud service this workspace holds, in the same shape as a
+        row of
+        [List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices).
+        A service the workspace does not hold answers `404`, even when it
+        exists in the account.
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/assets/cloud-services/svc_7f3a9c2e" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `cloudService:read` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  cloudService: { $ref: '#/components/schemas/WorkspaceCloudService' }
+        '400':
+          description: '`error: invalid_input`. `serviceId` is not a valid service ID.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found`. The service is not one of this workspace''s services.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: not_found
+                message: This service is not one of this workspace's services.
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/cloud-services/{serviceId}/holders/{humaId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/CloudServiceIdPath'
+      - $ref: '#/components/parameters/HolderHumaIdPath'
+
+    post:
+      operationId: giveWorkspaceCloudServiceToHuma
+      summary: Give a workspace service to a huma
+      tags: [Assets]
+      description: |
+        Gives one of this workspace's Humanik Cloud services to a huma in this
+        workspace. The workspace must hold the service; if it does not, the
+        answer is `409 service_not_in_workspace` and nothing changes. Any
+        number of humi can hold the same service.
+
+        Giving it to a huma that already holds it answers `alreadyHeld: true`
+        and keeps the first `allocatedAt`, so the call is safe to repeat. An
+        archived huma cannot be given a service.
+
+        The huma's own page does the same with
+        [Give a huma a database, calendar or cloud service](/docs/api-reference/humi/allocations/assignHumaAllocation)
+        (`kind: cloudServices`).
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/assets/cloud-services" \
+          -H "Authorization: Bearer $HOS_KEY"
+
+        curl -X POST "$HOS_API/w/ws_a1b2c3/assets/cloud-services/svc_7f3a9c2e/holders/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `cloudService:manage` @ `workspace/{workspaceId}`
+        **and** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: Given, or already held.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  serviceId: { type: string }
+                  humaId: { type: string }
+                  alreadyHeld:
+                    type: boolean
+                    description: True when the huma held the service before this call.
+                required: [success, workspaceId, serviceId, humaId, alreadyHeld]
+              example:
+                success: true
+                workspaceId: ws_a1b2c3
+                serviceId: svc_7f3a9c2e
+                humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                alreadyHeld: false
+        '400':
+          description: '`error: invalid_input`. `serviceId` is not a valid service ID.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: huma_not_found`. No huma with that ID in this workspace.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: |
+            `error: service_not_in_workspace` (this workspace does not hold
+            the service), or `error: huma_archived`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: service_not_in_workspace
+                message: This service is not one of this workspace's services. It is given to the workspace first, in Humanik Cloud.
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      operationId: takeWorkspaceCloudServiceFromHuma
+      summary: Take a workspace service from a huma
+      tags: [Assets]
+      description: |
+        Takes a Humanik Cloud service from one huma in this workspace. Only
+        that huma changes: the service stays in the workspace, and the other
+        humi that hold it keep it. A huma that does not hold the service
+        answers `200` with `released: false`, so the call is safe to repeat.
+
+        Taking a service from the whole workspace is done on the console,
+        with
+        [Take a service from a workspace](/docs/api-reference/cloud/allocations/takeCloudServiceFromWorkspace).
+
+        ```bash
+        curl -X DELETE "$HOS_API/w/ws_a1b2c3/assets/cloud-services/svc_7f3a9c2e/holders/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `cloudService:manage` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: Taken away, or nothing to take.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  workspaceId: { type: string }
+                  serviceId: { type: string }
+                  humaId: { type: string }
+                  released:
+                    type: boolean
+                    description: False when the huma did not hold the service.
+                required: [success, workspaceId, serviceId, humaId, released]
+              example:
+                success: true
+                workspaceId: ws_a1b2c3
+                serviceId: svc_7f3a9c2e
+                humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                released: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: huma_not_found`. No huma with that ID in this workspace.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '500': { $ref: '#/components/responses/ServerError' }

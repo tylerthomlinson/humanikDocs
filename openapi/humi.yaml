@@ -187,10 +187,10 @@ components:
       name: kind
       in: path
       required: true
-      description: What is being given or taken away. Only these two kinds are changed here.
+      description: What is being given or taken away. Only these three kinds are changed here.
       schema:
         type: string
-        enum: [databases, calendars]
+        enum: [databases, calendars, cloudServices]
 
   schemas:
     Error:
@@ -875,10 +875,10 @@ components:
       properties:
         id:
           type: string
-          description: The thing's id in its own system (a namespace, calendar, phone number and so on).
+          description: The thing's id in its own system (a namespace, calendar, phone number, Humanik Cloud service and so on).
         type:
           type: string
-          description: The kind of thing within the kind, for example `namespace`.
+          description: The kind of thing within the kind, for example `namespace`, or a service type such as `webservice` for `cloudServices`.
         label:
           type: string
           description: A name for lists.
@@ -891,16 +891,17 @@ components:
         access:
           type: string
           enum: [read, readWrite]
-          description: '`databases` only. Stored and shown, but not checked: the huma''s roles set read or write. Being in the list is what lets the huma use the database; see [Databases a huma can use](/docs/humi/databases).'
+          description: '`databases`: stored and shown, but not checked: the huma''s roles set read or write. Being in the list is what lets the huma use the database; see [Databases a huma can use](/docs/humi/databases). `cloudServices`: always `read`.'
         source:
           type: string
           enum: [direct]
           description: |
             `direct`: given to the huma itself rather than copied from an office.
-            Today only phone numbers: the one it answers calls on (picked on its
-            Voice page, `settings.voice: true`) and the one it answers texts on
+            Phone numbers: the one it answers calls on (picked on its Voice
+            page, `settings.voice: true`) and the one it answers texts on
             (`settings.sms: true`). Each also carries `settings.e164` and `use`.
-            Missing means copied from the office the huma runs on, or ran on.
+            Every `cloudServices` item is `direct` too. Missing means copied
+            from the office the huma runs on, or ran on.
         use:
           type: string
           enum: [calling, texting]
@@ -919,14 +920,15 @@ components:
       properties:
         kind:
           type: string
-          enum: [databases, calendars]
+          enum: [databases, calendars, cloudServices]
         id: { type: string }
         officeCopy:
           type: string
           enum: [written, skipped, failed]
           description: |
             The office's link. `written`: the huma runs on an office and its
-            link was changed. `skipped`: the huma does not run on an office.
+            link was changed. `skipped`: the huma does not run on an office,
+            or the kind is `cloudServices`, which has no office link.
             `failed` (removing only): the office's link could not be removed.
 
     HumaContentOrigin:
@@ -4537,6 +4539,7 @@ paths:
         | `browser` | Kept in the answer for older clients |
         | `calendars` | Calendars |
         | `databases` | Databases (namespaces). The only ones the huma can use; see [Databases a huma can use](/docs/humi/databases) |
+        | `cloudServices` | Humanik Cloud services, given from the services its workspace holds. Only services the workspace still holds are listed. See [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi) |
 
         No item carries a secret. A channel that needs one, such as a bot
         token, names where it is kept instead.
@@ -4564,6 +4567,7 @@ paths:
                       browser: { type: array, items: { $ref: '#/components/schemas/HumaAllocationItem' } }
                       calendars: { type: array, items: { $ref: '#/components/schemas/HumaAllocationItem' } }
                       databases: { type: array, items: { $ref: '#/components/schemas/HumaAllocationItem' } }
+                      cloudServices: { type: array, items: { $ref: '#/components/schemas/HumaAllocationItem' } }
               example:
                 success: true
                 allocations:
@@ -4596,6 +4600,14 @@ paths:
                       access: readWrite
                       allocatedAt: '2026-12-06T12:00:00.000Z'
                       allocatedBy: uid_k29fj3
+                  cloudServices:
+                    - id: svc_7f3a9c2e
+                      type: webservice
+                      label: orders-api
+                      access: read
+                      source: direct
+                      allocatedAt: '2026-12-20T15:10:00.000Z'
+                      allocatedBy: uid_k29fj3
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/HumaNotFound' }
@@ -4604,10 +4616,10 @@ paths:
   /w/{workspaceId}/humas/{humaId}/allocations/{kind}:
     post:
       tags: [Allocations]
-      summary: Give a huma a database or calendar
+      summary: Give a huma a database, calendar or cloud service
       operationId: assignHumaAllocation
       description: |
-        Two kinds can be given here. The others (`channels`, `voice`,
+        Three kinds can be given here. The others (`channels`, `voice`,
         `apps`, `websites`) are given on the office's own pages in the console
         and answer `400` here. A phone number is given with
         [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
@@ -4619,13 +4631,24 @@ paths:
         | --- | --- | --- | --- |
         | `databases` | A namespace ID, from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces) | **Required**: the database's name | Anywhere. On a huma that is not on an office it is recorded on the huma only (`officeCopy: skipped`) |
         | `calendars` | A calendar ID, from [List calendars](/docs/api-reference/calendars/calendars/listCalendars) | Optional | An office. The calendar's member is the office |
+        | `cloudServices` | A service ID the huma's workspace holds, from [List a workspace's cloud services](/docs/api-reference/workspaces/assets/listWorkspaceCloudServices) | Not used: the service's own name is stored | Anywhere. Always `officeCopy: skipped` |
+
+        `cloudServices` can only be given a service the huma's workspace
+        already holds; otherwise the answer is
+        `409 service_not_in_workspace` and nothing changes. A service is
+        given to a workspace on the console, with
+        [Give a service to a workspace](/docs/api-reference/cloud/allocations/giveCloudServiceToWorkspace).
+        Giving a cloud service also needs `cloudService:manage` on the
+        workspace. See
+        [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi).
 
         `calendars` can only be given to a huma that runs on an
         office today: otherwise the answer is `409 needs_office_until_cutover`.
         On an office, the office is added as the calendar's
         member first; if that is refused, nothing is written.
 
-        Giving the same `id` again replaces the item.
+        Giving the same `id` again replaces the item. For `cloudServices`,
+        it keeps the first `allocatedAt` and `allocatedBy`.
 
         **A huma can use only the databases given to it here.** Every other
         database is refused, on every tool, SQL statement and API call. What it
@@ -4638,9 +4661,15 @@ paths:
           -H "Authorization: Bearer $HOS_KEY" \
           -H "Content-Type: application/json" \
           -d '{ "id": "ns_4k2j9x", "label": "Orders" }'
+
+        curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/allocations/cloudServices" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "id": "svc_7f3a9c2e" }'
         ```
 
-        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`,
+        and for `cloudServices` also `cloudService:manage` @ `workspace/{workspaceId}`
       parameters:
         - $ref: '#/components/parameters/WorkspaceIdPath'
         - $ref: '#/components/parameters/HumaIdPath'
@@ -4655,18 +4684,21 @@ paths:
               properties:
                 id:
                   type: string
-                  description: The namespace or calendar ID. See the table above for where each comes from.
+                  description: The namespace, calendar or service ID. See the table above for where each comes from.
                 label:
                   type: string
-                  description: A name shown in lists. Required for `databases`.
+                  description: A name shown in lists. Required for `databases`. Not used for `cloudServices`.
                 access:
                   type: string
                   enum: [read, readWrite]
-                  description: '`databases` only. Stored, not checked: the huma''s roles decide its access. Default `readWrite`. Sent for another kind, it is refused with `400`.'
+                  description: '`databases` only. Stored, not checked: the huma''s roles decide its access. Default `readWrite`. Sent for `calendars`, it is refused with `400`. Not used for `cloudServices`, which are always `read`.'
             examples:
               database:
                 summary: A database
                 value: { id: ns_4k2j9x, label: Orders }
+              cloudService:
+                summary: A Humanik Cloud service
+                value: { id: svc_7f3a9c2e }
       responses:
         '200':
           description: OK.
@@ -4683,8 +4715,9 @@ paths:
         '400':
           description: |
             `error: invalid_input`. An unknown `kind`, a kind that is not given
-            here, `id` missing, `label` missing for `databases`, or the office
-            link was refused (the message says why).
+            here, `id` missing, `label` missing for `databases`, an `id` that
+            is not a valid service ID for `cloudServices`, or the office link
+            was refused (the message says why).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -4697,9 +4730,11 @@ paths:
         '404': { $ref: '#/components/responses/HumaNotFound' }
         '409':
           description: |
-            `error: huma_archived` (an archived huma cannot be changed), or
+            `error: huma_archived` (an archived huma cannot be changed),
             `error: needs_office_until_cutover` (`calendars` on a
-            huma that does not run on an office).
+            huma that does not run on an office), or
+            `error: service_not_in_workspace` (`cloudServices`: the huma's
+            workspace does not hold the service).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -4708,7 +4743,7 @@ paths:
   /w/{workspaceId}/humas/{humaId}/allocations/{kind}/{itemId}:
     delete:
       tags: [Allocations]
-      summary: Take a database or calendar away from a huma
+      summary: Take a database, calendar or cloud service away from a huma
       operationId: unassignHumaAllocation
       description: |
         Removes the item from the huma. On a huma that runs on an office, the
@@ -4719,7 +4754,10 @@ paths:
         be removed; then `officeCopy` is `failed`. Removing an item the huma
         does not have answers `200`.
 
-        Only `databases` and `calendars` are taken away here.
+        Only `databases`, `calendars` and `cloudServices` are taken away
+        here. Taking a cloud service from a huma changes only that huma: its
+        workspace keeps the service, and so do the other humi that hold it.
+        It has no office link, so `officeCopy` is `skipped`.
 
         **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
       parameters:

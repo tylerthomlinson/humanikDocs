@@ -22,6 +22,7 @@ API, keys and permissions.
 | [Humi](/docs/humi) and [Workplaces](/docs/workplaces) | A huma runs on managed agents, a shared service here, or on an office, which runs on its own machine here. See [Managed agents](/docs/managed-agents) and [Offices](/docs/cloud/offices) |
 | [Billing and spend](/docs/spend) | Machine time is charged every hour from your prepaid credit balance |
 | [The Humanik IAM layer](/docs/access-control/actions) | `cloud:read` lets someone see every service, deployment and log. `cloud:manage` lets them create, deploy and configure services |
+| [Workspaces](/docs/workspaces) | A service can be given to one or more workspaces, and each workspace gives it to its humi. A huma can then read the services it holds, their state, deploys and logs, with [read-only tools](/docs/cloud/workspaces-and-humi#what-a-huma-can-read-the-given-service-tools). See [Give services to workspaces and humi](/docs/cloud/workspaces-and-humi) |
 | [Tether](/docs/devices) | A computer you own that a huma thinks with. Your machine thinks. Humanik acts: the huma still runs here, and its tool calls, secrets and permission checks stay here |
 
 ## What runs here
@@ -223,9 +224,14 @@ The console shows when a service has changes that are not applied yet.
     description="Roles, giving access to people and humi, and what is recorded."
   />
   <Card
+    title="Give services to workspaces and humi"
+    href="/docs/cloud/workspaces-and-humi"
+    description="Give a service to workspaces, let each give it to its humi, what a huma can read on it, and take it away."
+  />
+  <Card
     title="Agents and Humanik Cloud"
     href="/docs/cloud/agents"
-    description="What Nova can read and change on your services, and what waits for your approval."
+    description="What Nova can read and change on your services, what waits for your approval, and what a huma can read."
   />
   <Card
     title="Where work runs"

@@ -23,6 +23,11 @@ info:
     and the namespace in the path both selects the permission you need and
     scopes the row you get back.
 
+    The one exception is a **shared folder**: a member with `datasource:share`
+    can share one folder with a person by email, and that person can then open
+    that folder, and nothing else, without any role in your organization. See
+    the Sharing endpoints.
+
     ## The response says `asset`
 
     The path says `object` and the response body says `asset`. This is a partial
@@ -51,6 +56,8 @@ tags:
     description: Finding a file by describing it rather than naming it.
   - name: Editing
     description: Viewing and editing a text file, replacing a file's contents, and a file's earlier versions.
+  - name: Sharing
+    description: Sharing a folder with people who have a HumanikOS account, inside or outside your organization.
 
 components:
   securitySchemes:
@@ -82,6 +89,14 @@ components:
       schema:
         type: string
         format: uuid
+
+    ShareId:
+      name: shareId
+      in: path
+      required: true
+      description: 'The folder share. From [List folder shares](/docs/api-reference/buckets/sharing/listFolderShares).'
+      schema:
+        type: string
 
     ObjectId:
       name: objectId
@@ -361,6 +376,92 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    ShareAccess:
+      type: string
+      enum: [read, readWrite]
+      description: |
+        `read`: open the folder, its subfolders and files, and download them.
+        `readWrite`: also upload, create and delete subfolders, move and rename
+        files within the folder, and delete files. Nothing can be moved out of
+        the shared folder, and the shared folder itself cannot be deleted
+        through the share.
+
+    FolderSharePerson:
+      type: object
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+        access:
+          $ref: '#/components/schemas/ShareAccess'
+        addedBy:
+          type: string
+          description: The uid of the member who added this person.
+        addedAt:
+          type: string
+          format: date-time
+
+    FolderShare:
+      type: object
+      properties:
+        shareId:
+          type: string
+        path:
+          type: string
+          description: The shared folder.
+          examples: ['/clients/acme/']
+        link:
+          type: string
+          description: |
+            The page the person opens. It works only for the people on the
+            share, after they sign in; anyone else is told it is not shared
+            with them.
+          examples: ['https://app.humanik.io/shared/Xq3cW9pLm2RtYb7NvK1a']
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/FolderSharePerson'
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ShareFolderResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: true
+        share:
+          $ref: '#/components/schemas/FolderShare'
+        link:
+          type: string
+        added:
+          type: boolean
+          description: True when the person was new on the share.
+        emailed:
+          type: boolean
+          description: True when the email with the link was sent. False when the person was already on the share, or the email failed.
+
+    ShareError:
+      type: object
+      description: A sharing failure. `code` is a stable machine code.
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: string
+        code:
+          type: string
+          enum: [bad_request, bad_path, no_account, not_found]
+      required: [success, error, code]
 
   responses:
     BadRequest:
@@ -1421,6 +1522,209 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/buckets/{bucketId}/shares:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/BucketId'
+
+    get:
+      tags: [Sharing]
+      summary: List folder shares
+      operationId: listFolderShares
+      description: |
+        Every shared folder in the bucket, with its link and the people it is
+        shared with. Requires `datasource:share`.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  shares:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FolderShare'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      tags: [Sharing]
+      summary: Share a folder with a person
+      operationId: shareFolder
+      description: |
+        Shares a folder with the HumanikOS account that uses `email`. Requires
+        `datasource:share`.
+
+        A folder has one share and one link. The first person creates it; each
+        later call adds a person to it, or changes their access if they are
+        already on it. A person added for the first time gets an email with the
+        link.
+
+        The person does not have to be a member of your organization. They open
+        the link, sign in, and see only this folder and what is under it,
+        including files added later. A folder inside a shared folder can be
+        shared on its own; each share is separate.
+
+        The bucket root cannot be shared, and the folder must exist (a file in
+        it, or one created with [Create a folder](/docs/api-reference/buckets/folders/createFolder)).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, email, access]
+              properties:
+                path:
+                  type: string
+                  description: The folder. A trailing slash is optional.
+                  examples: ['/clients/acme/']
+                email:
+                  type: string
+                  description: The email of the person's HumanikOS account. Case does not matter.
+                  examples: ['sam@example.com']
+                access:
+                  $ref: '#/components/schemas/ShareAccess'
+      responses:
+        '201':
+          description: The person was added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareFolderResult'
+        '200':
+          description: The person was already on the share. Their access is now the one sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareFolderResult'
+        '400':
+          description: A field is missing, the path could not be parsed (`bad_path`), or it is the bucket root.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareError'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: |
+            `no_account`: no HumanikOS account uses this email. `not_found`: no
+            such bucket, or no folder at that path.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareError'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/buckets/{bucketId}/shares/{shareId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/BucketId'
+      - $ref: '#/components/parameters/ShareId'
+
+    delete:
+      tags: [Sharing]
+      summary: Stop sharing a folder
+      operationId: revokeFolderShare
+      description: |
+        Removes the share for everyone on it. The link stops working at once;
+        a download link already handed out lasts at most 5 more minutes.
+        Requires `datasource:share`. The files are not touched.
+
+        A share also ends when its bucket is deleted, or when the folder (or a
+        folder above it) is deleted.
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/buckets/{bucketId}/shares/{shareId}/grantees/{uid}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/BucketId'
+      - $ref: '#/components/parameters/ShareId'
+      - name: uid
+        in: path
+        required: true
+        description: The person, as `people[].uid` in the share.
+        schema:
+          type: string
+
+    patch:
+      tags: [Sharing]
+      summary: Change a person's access
+      operationId: changeFolderShareAccess
+      description: Requires `datasource:share`. Takes effect on the person's next request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [access]
+              properties:
+                access:
+                  $ref: '#/components/schemas/ShareAccess'
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Sharing]
+      summary: Remove a person from a share
+      operationId: removeFolderSharePerson
+      description: |
+        Requires `datasource:share`. When the last person is removed, the share
+        itself is removed and its link stops working.
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  shareDeleted:
+                    type: boolean
+                    description: True when this was the last person, so the share is gone.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/buckets/{bucketId}/objects/search:

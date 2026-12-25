@@ -1,0 +1,131 @@
+---
+title: Sharing a folder
+description: Give one person one folder of a bucket, by email, with view or edit access. They do not need a role in your organization.
+---
+
+You can share a folder of a bucket with a person by email. They open a link,
+sign in with their HumanikOS account, and see that folder and everything under
+it. Nothing else in your organization is shown to them: no workspace, no other
+folders, no other buckets.
+
+This is how you give a client, a contractor or a colleague in another
+organization a place to view or drop files, without making them a member.
+
+## Who can share
+
+Sharing needs the `datasource:share` action on the namespace. It is a separate
+action on purpose: sharing sends files out of your organization, which is a
+different risk from editing them, so `datasource:manage` and `datasource:write`
+do not include it.
+
+| Role | Can share |
+| --- | --- |
+| Full Admin, Workspace Admin | Yes |
+| Data Source Manager | Yes |
+| A custom role at **Manage** on Databases | Yes, because Manage gives `datasource:*` |
+| A custom role with **Share folders with people outside** ticked | Yes |
+| Viewer, Tenant member | No |
+| Huma and office agents | No. Sharing is something a person does |
+
+See [Datasource actions](/docs/access-control/actions#datasource).
+
+## Sharing from the console
+
+1. Open the bucket and find the folder. Select **Share** on its row, or open the
+   folder and select the share button at the top.
+2. Enter the email of the person's HumanikOS account and choose **Can view** or
+   **Can edit**.
+3. Select **Share**. The person gets an email with the link. You can also copy
+   the link from the same dialog.
+
+The same dialog lists everyone the folder is shared with. You can change each
+person's access, remove a person, or select **Stop sharing** to remove the share
+for everyone. Folders that are shared show a **Shared** mark in the bucket.
+
+A folder has **one share and one link**. Everyone you add to it gets the same
+link. The link opens nothing on its own: the page checks that the person who
+signed in is on the share, and anyone else is told it is not shared with them.
+So a forwarded link is of no use to the person it was forwarded to.
+
+<Callout type="info">
+  **The person needs a HumanikOS account first.** If no account uses the email,
+  sharing is refused. Ask them to create an account, then share again. Anyone
+  can create one; it does not make them a member of your organization.
+</Callout>
+
+## What the person sees
+
+The link opens a page with no workspace header and no sidebar, only the folder.
+The shared folder is the top of what they see: its name is the first step of
+the path, and the folders above it never appear. Folders they are shared with
+are also listed at `/shared`.
+
+| | Can view | Can edit |
+| --- | --- | --- |
+| Open folders inside it, search it | Yes | Yes |
+| Open and download files | Yes | Yes |
+| Upload files, create folders | No | Yes |
+| Move and rename files | No | Yes, within the shared folder |
+| Delete files and folders inside it | No | Yes |
+| Delete the shared folder itself | No | No |
+
+**Nothing can leave the shared folder.** Every path a person sends is checked
+against the shared folder before anything happens, including both ends of a
+move. A file can be moved anywhere under it, but not above it or into another
+folder of the bucket.
+
+A download link lasts **5 minutes**, shorter than the one your own people get.
+
+<Callout type="warn">
+  **Can edit includes deleting.** A person with Can edit can delete any file
+  or folder under the shared folder, including files your own people put there.
+  The delete is permanent, as it is for a member.
+</Callout>
+
+## Files a person uploads
+
+A file uploaded through a share is an ordinary file of your bucket. It has the
+same 50 MB limit, it is prepared for
+[search by meaning](/docs/namespaces/files/searching-files) when that is on for
+the namespace, and that preparation uses platform credit as it does for your
+own uploads. Your people and your humi see it like any other file.
+
+## When a share ends
+
+| What happens | The share |
+| --- | --- |
+| You select **Stop sharing**, or remove the last person | Ends at once |
+| The folder is deleted, or a folder above it | Ends |
+| The bucket is deleted | Ends |
+| The folder is shared again later | A new share and a new link |
+| A file is moved out of the shared folder | The file leaves the share; the share stays |
+| The member who shared it leaves, or loses `datasource:share` | **Stays.** The share belongs to the bucket, not to the person who made it |
+
+Because a share stays when the person who made it leaves, check a bucket's
+shared folders when someone leaves your organization. Each share lists who
+added each person.
+
+## From the API
+
+The same actions are available to a service account with `datasource:share`:
+[List folder shares](/docs/api-reference/buckets/sharing/listFolderShares),
+[Share a folder with a person](/docs/api-reference/buckets/sharing/shareFolder),
+[Change a person's access](/docs/api-reference/buckets/sharing/changeFolderShareAccess),
+[Remove a person from a share](/docs/api-reference/buckets/sharing/removeFolderSharePerson)
+and [Stop sharing a folder](/docs/api-reference/buckets/sharing/revokeFolderShare).
+
+The pages the person uses are not part of the API. They work with the person's
+own sign-in, not with a key.
+
+## What sharing does not do
+
+- **No public links.** There is no "anyone with the link" setting. Every person
+  is added by email and signs in.
+- **No invitations to an email with no account.** The account has to exist when
+  you share.
+- **No expiry.** A share lasts until it is stopped or its folder or bucket is
+  deleted.
+- **No sharing the whole bucket.** Share a folder in it instead.
+- **No access to anything else.** A shared person has no role in your
+  organization, so they cannot see your workspaces, your humi or your other
+  files.

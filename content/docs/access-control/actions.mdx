@@ -747,6 +747,7 @@ granted at the workspace above it to cover every office in it.
 | `datasource:read` | Read a data namespace and what is in it, including running a SQL `SELECT` on it. | `workspace` |
 | `datasource:write` | Write data in a namespace: insert, update and delete rows, run SQL that writes (`INSERT`, `UPDATE`), add tables and columns, and add, change, move and delete files and folders in an existing bucket. Does not drop tables, remove columns, or build sources or buckets. | `workspace` |
 | `datasource:manage` | Build and change a namespace's structure: namespaces, dropping tables and removing columns, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
+| `datasource:share` | Share a bucket folder with a person by email, change or remove the people on a share, and stop sharing. Not included in `datasource:manage`; a role with `datasource:*` has it. See [Sharing a folder](/docs/namespaces/files/sharing-folders). | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `datasource:read` (45)">
@@ -852,6 +853,13 @@ granted at the workspace above it to cover every office in it.
 - [Update an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/updatePromptSubscription)
 - [Rename a source](/docs/api-reference/namespaces/sources/updateSource)
 - [Update an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/updateWorkspacePromptSubscription)
+</Accordion>
+<Accordion title="Endpoints that need `datasource:share` (5)">
+- [Change a person's access](/docs/api-reference/buckets/sharing/changeFolderShareAccess)
+- [List folder shares](/docs/api-reference/buckets/sharing/listFolderShares)
+- [Remove a person from a share](/docs/api-reference/buckets/sharing/removeFolderSharePerson)
+- [Share a folder with a person](/docs/api-reference/buckets/sharing/shareFolder)
+- [Stop sharing a folder](/docs/api-reference/buckets/sharing/revokeFolderShare)
 </Accordion>
 </Accordions>
 

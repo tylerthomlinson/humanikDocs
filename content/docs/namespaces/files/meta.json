@@ -1,4 +1,10 @@
 {
   "title": "Files",
-  "pages": ["index", "how-search-works", "searching-files", "searching-rows"]
+  "pages": [
+    "index",
+    "sharing-folders",
+    "how-search-works",
+    "searching-files",
+    "searching-rows"
+  ]
 }

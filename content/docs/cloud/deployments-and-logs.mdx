@@ -109,7 +109,8 @@ connected to your Humanik Cloud account (see [Before you start](/docs/cloud/web-
 **That GitHub account must be an admin of the repository**, since GitHub lets only
 admins add webhooks. Two services on the same repository share one webhook.
 Turning auto deploy off on the last service that uses a repository, or deleting
-that service, removes the webhook.
+that service, removes the webhook. The webhook is added a few seconds after you
+save, not at the first push: until then the status line says it is being added.
 
 <Callout type="warn">
   **Anyone who can push to the branch can now deploy this service.** A push is a

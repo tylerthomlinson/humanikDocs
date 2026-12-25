@@ -411,7 +411,15 @@ components:
               enum: [active, error, none]
               description: |
                 `active`: the webhook is on the repository. `error`: it could not be
-                added; `lastError` says why. `none`: there is no webhook.
+                added; `lastError` says why. `none`: there is no webhook. Right
+                after auto deploy is turned on, `none` comes with `adding: true`
+                for a few seconds while the webhook is added.
+            adding:
+              type: boolean
+              description: |
+                `true` while auto deploy is on and the webhook is being added: the
+                state is `none` but nothing has failed. Read the status again after
+                a few seconds. Absent otherwise.
             lastDeliveryAt:
               type: string
               description: When GitHub last sent an event (ISO 8601).

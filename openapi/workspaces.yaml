@@ -217,7 +217,17 @@ components:
             `answering`: a calling huma, a texting huma, Nova or an office
             holds it. `free`: none does. `needsFix`: the office that receives
             its inbound no longer exists.
-      required: [phoneNumber, phoneNumberSid, allocatedAt, allocatedBy, voiceHuma, callingHuma, textingHuma, textingNova, inboundOffice, status]
+        inboundAccess:
+          type: string
+          enum: [anyone, members]
+          description: |
+            Who can text and call the number. `anyone` (the default, and the
+            value when the setting was never changed) or `members`: only the
+            members of your organization whose phone number is confirmed in
+            their profile. Change it with
+            [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess).
+            See [Members only](/docs/phone/who-answers-in-order#members-only).
+      required: [phoneNumber, phoneNumberSid, allocatedAt, allocatedBy, voiceHuma, callingHuma, textingHuma, textingNova, inboundOffice, status, inboundAccess]
 
     WorkspaceEmailAddress:
       type: object
@@ -1716,6 +1726,9 @@ paths:
         number, use
         [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder).
 
+        `inboundAccess` says whether the number is members only. Change it
+        with [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess).
+
         **Permission:** `phone:read` @ `workspace/{workspaceId}`
       responses:
         '200':
@@ -1813,6 +1826,166 @@ paths:
                 success: false
                 error: not_found
                 message: This number is not one of this workspace's numbers.
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /w/{workspaceId}/assets/phone-numbers/{e164}/inbound-access:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/PhoneNumberE164Path'
+
+    get:
+      operationId: getPhoneNumberInboundAccess
+      summary: Get who can reach a number
+      tags: [Assets]
+      description: |
+        Whether anyone can text and call this number (`anyone`, the default)
+        or only the members of your organization whose phone number is
+        confirmed in their profile (`members`). See
+        [Members only](/docs/phone/who-answers-in-order#members-only). The
+        same value is on each row of
+        [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers).
+
+        `members` and `confirmedMembers` count the whole organization, not
+        this workspace: `confirmedMembers` is how many people could still
+        reach the number while it is members only. Change the setting with
+        [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess).
+
+        ```bash
+        curl "$HOS_API/w/ws_a1b2c3/assets/phone-numbers/%2B16135550142/inbound-access" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **Permission:** `phone:read` @ `workspace/{workspaceId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  e164: { type: string, examples: ['+16135550142'] }
+                  inboundAccess:
+                    type: string
+                    enum: [anyone, members]
+                    description: '`anyone` when the setting was never changed.'
+                  confirmedMembers:
+                    type: integer
+                    description: People in the organization with a confirmed profile phone number.
+                  members:
+                    type: integer
+                    description: People in the organization.
+                required: [success, e164, inboundAccess, confirmedMembers, members]
+              example:
+                success: true
+                e164: '+16135550142'
+                inboundAccess: members
+                confirmedMembers: 4
+                members: 9
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found`. The number is not one of this workspace''s numbers.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: not_found
+                message: No such number in this workspace
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    put:
+      operationId: setPhoneNumberInboundAccess
+      summary: Set who can reach a number
+      tags: [Assets]
+      description: |
+        Sets the number to `members` (only members of your organization with
+        a confirmed profile phone number can text or call it) or back to
+        `anyone`. It applies to the number's texts and calls together, for
+        every huma, Nova or office that answers it, from the next text or
+        call. It is the same setting a tenant admin changes under **Who can
+        reach it** on the number's Overview in the console.
+
+        While it is `members`:
+
+        | From | What happens |
+        | --- | --- |
+        | Anyone who is not a member with a confirmed number | Texts are dropped with no reply and no contact record (`STOP`, `START` and `HELP` still work). Calls are rejected before they ring |
+        | A member with a confirmed number | Texts reach Nova on a Nova number, or the member's own direct message with the huma picked for texting. On a number with neither, or for a member who may not send messages in the workspace or use that huma, the text is dropped too. Calls follow the number's usual call order |
+
+        A text to a members-only number never creates a contact. A member's
+        call is kept the way it is on any number: in their direct message
+        when the huma answers it itself and they may use that huma, otherwise
+        on a contact in the CRM (a call that rings your people first, goes to
+        voicemail, or fails the access checks). The setting stays with the
+        number when it is taken out of the workspace. See
+        [Members only](/docs/phone/who-answers-in-order#members-only).
+
+        Setting the value it already has answers `200` with that value, so the
+        call is safe to repeat.
+
+        ```bash
+        curl -X PUT "$HOS_API/w/ws_a1b2c3/assets/phone-numbers/%2B16135550142/inbound-access" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "inboundAccess": "members" }'
+        ```
+
+        **Permission:** `phone:manage` @ `workspace/{workspaceId}`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inboundAccess:
+                  type: string
+                  enum: [anyone, members]
+                  description: '`members` for members only, `anyone` to let everyone reach the number again.'
+              required: [inboundAccess]
+            example:
+              inboundAccess: members
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  e164: { type: string, examples: ['+16135550142'] }
+                  inboundAccess: { type: string, enum: [anyone, members] }
+                required: [success, e164, inboundAccess]
+              example:
+                success: true
+                e164: '+16135550142'
+                inboundAccess: members
+        '400':
+          description: |
+            `error: invalid_input`. `inboundAccess` is missing, or is not
+            `anyone` or `members`. Checked before the number is looked up.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: invalid_input
+                message: "inboundAccess must be 'anyone' or 'members'"
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found`. The number is not one of this workspace''s numbers.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                success: false
+                error: not_found
+                message: No such number here
         '500': { $ref: '#/components/responses/ServerError' }
 
   /w/{workspaceId}/assets/email-addresses:

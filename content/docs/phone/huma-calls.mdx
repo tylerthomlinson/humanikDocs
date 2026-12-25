@@ -1,14 +1,17 @@
 ---
 title: A huma's phone calls
-description: How a huma on managed agents answers its number and calls people. The order a call is answered in, what the huma knows and can do on a call, the three ways a call is started and who approves it, following and hanging up a call, the limits, and what is kept.
+description: How a huma on managed agents answers its number and calls people. The order a call is answered in, how a caller is matched and checked, what the huma knows and can do on a call, the three ways a call is started and who approves it, following and hanging up a call, the limits, and what is kept.
 ---
 
 A [huma](/docs/humi) on [managed agents](/docs/managed-agents) answers calls on
 its own number and phones people from it, as itself, with the tools you allow on
-calls. Every call lands in the contact's conversation in the [CRM](/docs/crm),
-with a summary and a transcript.
+calls. Every call is kept with a summary and a transcript: a customer's in their
+conversation in the [CRM](/docs/crm), and a call a member of your organization
+makes to the huma, when the huma answers it itself, in their direct message with
+the huma (see [What is kept](#what-is-kept)).
 
-This page covers incoming calls, then what the huma knows and can do on a call,
+This page covers incoming calls, then how a caller is matched and checked, what
+the huma knows and can do on a call,
 then the calls it places, how to follow and hang up a call, the limits, what
 each refusal looks like, and what is kept. Setting up the number is on
 [Give a huma a phone number](/docs/phone/huma-number). A huma on an office
@@ -29,6 +32,11 @@ applies takes the call:
 4. **Otherwise, the huma of the office that holds the number**, if there is one.
 5. **Otherwise, voicemail.**
 
+**A number set to [Members only](/docs/phone/who-answers-in-order#members-only)
+rejects everyone else first.** A caller who is not a member of your organization
+with a confirmed phone number is rejected before step 1, so nothing rings and
+nothing is recorded.
+
 A number assigned to [Nova](/docs/nova/texting) follows the same steps: Nova
 cannot answer phone calls yet, so its calls go to the huma picked for calling,
 otherwise to voicemail. The order for texts is on
@@ -48,22 +56,70 @@ through a [tool session](/docs/managed-agents/tool-sessions) that lasts as long
 as the call and ends with it. That tool session is locked to the voice provider's
 connection: its token works for nothing else. See [Voice](/docs/humi/voice#how-a-spoken-conversation-works).
 
+## How a caller is matched
+
+Before the call starts, Humanik works out who is on the other end, from the
+caller's number:
+
+1. **A member of your organization.** The number is the confirmed phone number in
+   a member's profile (Settings, Profile, **Confirm with a code**). Members of any
+   workspace in your organization are matched.
+2. **A contact.** The number belongs to a contact in the workspace's
+   [CRM](/docs/crm).
+3. **Nobody you know.** Neither of the above.
+
+For a call the huma places, the other end is the contact with that number (one is
+made if there is none), even when the number is a member's. The call is kept in
+the CRM.
+
+**A member's call is kept in their direct message only when they may use it.**
+They need permission to send messages in the workspace (`groupchat:send`) and to
+use that huma (`huma:use`), the same as opening the direct message in the app.
+A member without both is kept as a contact, the way any caller is.
+
+### How the carrier verifies a call
+
+Phone carriers sign each call with how sure they are that the caller owns the
+number they show. The standard is called STIR/SHAKEN, and the signature carries one
+of three levels of attestation:
+
+| Level | What the carrier says |
+| --- | --- |
+| **A**, full | It knows the caller and that they may use this number |
+| **B**, partial | It knows the caller, but not that they may use this number |
+| **C**, gateway | It only knows where the call entered its network |
+
+**Only full attestation (A) counts as verified.** A call with B, C or no
+attestation at all is not verified. Many calls from mobile phones arrive below A,
+so a real customer calling from their own phone is often not verified.
+
+**A call the huma places counts as verified.** It dialled the number, so the
+person who answers is reached at that number.
+
+The level changes only what the huma is told about a **contact**. A member's call
+is handled the same way at every level.
+
 ## What the huma knows on a call
 
-| It is told | Where it comes from |
+| Who is on the line | The huma is told |
 | --- | --- |
-| **Who is on the line** | The CRM contact with the other person's number: name, job and company, stage, tags, whether they opted out, and the 5 newest staff notes |
-| **Earlier calls** | Summaries of the last 3 finished calls this huma had with this number |
+| **A member of your organization** | That they are a member, not a customer, so it does not ask who they are. Their name, email and account role, and their direct message with this huma: the newest messages, up to 20, with summaries of earlier calls. This is the same whether or not the carrier verified the call |
+| **A contact, verified**: a call the huma placed, or an incoming call with full attestation | The contact on record: name, job and company, stage, tags, whether they opted out, and the 5 newest staff notes. Who on your staff looks after them, and up to 5 open deals by name and stage, without amounts. Their conversation so far: the newest messages, up to 20, with texts, email and summaries of earlier calls, whoever took them |
+| **A contact, not verified**: an incoming call without full attestation | Name and stage, and whether they opted out. Nothing else from the record. It still greets them by the name on record, as on any call where the number matches. It is told the caller is not proven to be this contact: beyond the name, it does not confirm or read out anything from the record, does not act on their account, and offers a callback to the number on record for anything only the contact may have |
+| **Nobody you know** | The number, and summaries of the last 3 finished calls this huma had with it. If a name would help, it asks for one once |
 | **Why it is calling** (calls it places) | The purpose given when the call was started |
 | **Your phone instructions** | The huma's **Phone instructions**, put first |
 
 What the huma is told for a call, and what is said on it, is sent to the voice
-provider that runs the call.
+provider that runs the call. What it is told about the other person is read when
+the call starts, at most 7,000 characters.
 
-**A caller's number can be faked.** The huma is told so: it uses notes and tags
-but does not read them out, and it does not hand out account details or other
-people's information because of the number alone. Do not give it phone
-tools that would hand private data to whoever says the right name.
+**A caller's number can be faked.** That is why a contact's call without full
+attestation gets only the name and stage. On every call the huma is also told not
+to give out account figures, other people's information or what staff notes say
+because of the number alone. When it has notes and tags, it uses them but does
+not read them out. Do not give it phone tools that would hand private data to
+whoever calls from the right number.
 
 ## What the huma can do on a call
 
@@ -211,6 +267,7 @@ to `queued` (ringing) to `connected`, then ends as `completed`, `busy`,
 | --- | --- | --- |
 | **Where it can call** | Canada and the US: `+1` and ten digits. Toll-free numbers are allowed | `422` `call_destination_refused` |
 | **Refused numbers** | Premium and special numbers, service codes such as 911, fictional 555-01xx numbers, and its own number | `422` `call_destination_refused` |
+| **Opted out** | A person who asked not to be contacted: their contact is opted out, or the number texted STOP. A refused call does not count toward the 20 a day | `422` `call_destination_refused` |
 | **Calls a day** | 20 for each huma, the day in UTC. A call counts once it passes the checks (number, destination, purpose), even if the phone network then does not place it (`502`). A refused request does not count | `429` `call_limit_reached` |
 | **Calls at once** | 2 for each huma | `429` `call_limit_reached`; **On 2 calls** in the CRM |
 | **Rings for** | 30 seconds | The call ends as `no-answer` |
@@ -225,7 +282,7 @@ limits on the huma, not the API [rate limit](/docs/rate-limits).
 | Situation | Result |
 | --- | --- |
 | The huma has no phone number, or it is archived | `409` `voice_needs_number` |
-| The number cannot be called | `422` `call_destination_refused`, and `message` says why |
+| The number cannot be called, or the person opted out | `422` `call_destination_refused`, and `message` says why |
 | 20 calls today, or 2 calls now | `429` `call_limit_reached`, and `message` says which |
 | Its phone calls are off, it is not on managed agents, its voice agent is not ready or its last voice change was not taken, or voice is off for the service | `501` `voice_not_live` |
 | The phone network did not take the call | `502` `call_not_placed`. It still counts toward the 20 a day |
@@ -233,10 +290,16 @@ limits on the huma, not the API [rate limit](/docs/rate-limits).
 
 ## What is kept
 
-**Every call lands in the contact's conversation**, next to their texts and
-email: who, which direction, the status, how long it lasted, a summary, and the
-transcript, with each turn labelled as the huma or the other person. Steps where
-the huma used a tool are not in the transcript. See [CRM](/docs/crm).
+**A customer's call lands in their conversation**, next to their texts and email,
+in the [CRM](/docs/crm). **A member's call to the huma lands in their direct
+message with the huma**, next to what they typed in the app and texted. The huma
+sees its summary on their next call and their next talk in the app. Each keeps who, which direction, the status, how long it
+lasted, a summary, and the transcript, with each turn labelled as the huma or the
+other person. Steps where the huma used a tool are not in the transcript.
+
+A member who may not send messages in the workspace or use that huma is kept as a
+contact, the way any caller is. See
+[Direct messages and groups](/docs/humachat/direct-messages-and-groups#texts-and-calls-from-your-phone).
 
 **The transcript arrives after the call ends**, not turn by turn. A call nobody
 answered is closed with its status.
@@ -246,8 +309,13 @@ directions. See [Recording and transcripts](/docs/phone/recording-and-transcript
 
 ## What is not guaranteed
 
-- **A matched caller is a guess.** The contact is found by the caller's number,
-  and a number can be faked.
+- **A matched caller is a match on the number.** The member or contact is found
+  by the caller's number, and a number can be faked. A contact gets their full
+  record only on a verified call.
+- **A member's call is kept in their direct message only when the huma answers it
+  straight away.** A call that rings your people first, or goes to voicemail, is
+  kept in the contact's conversation. So is a call the huma places to a member's
+  number.
 - **A dropped call may have no transcript.** The transcript comes from the voice
   provider after the call; if it never arrives, the call keeps its status and
   length only.
@@ -271,6 +339,6 @@ directions. See [Recording and transcripts](/docs/phone/recording-and-transcript
   <Card
     title="CRM"
     href="/docs/crm"
-    description="The contact's conversation, where every call lands."
+    description="The contact's conversation, where a customer's calls land."
   />
 </Cards>

@@ -463,13 +463,14 @@ granted at the workspace above it to cover every office in it.
 
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `phone:read` | See the phone numbers a workspace holds. | `workspace` |
+| `phone:read` | See the phone numbers a workspace holds, and who can reach each one. | `workspace` |
 | `phone:send` | Send a text message from a workspace number. | `workspace` |
 | `phone:call` | Place a call from the browser, or have a huma call someone. | `workspace` |
-| `phone:manage` | Allocate and deallocate the numbers a workspace holds, pick the number a huma answers calls on and the one it answers texts on, and release either holder. Claiming a number no workspace holds yet also needs `tenant:manage`. | `workspace` |
+| `phone:manage` | Allocate and deallocate the numbers a workspace holds, pick the number a huma answers calls on and the one it answers texts on, release either holder, and set a number to members only. Claiming a number no workspace holds yet also needs `tenant:manage`. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `phone:read` (1)">
+<Accordion title="Endpoints that need `phone:read` (2)">
+- [Get who can reach a number](/docs/api-reference/workspaces/assets/getPhoneNumberInboundAccess)
 - [List a workspace's phone numbers](/docs/api-reference/workspaces/assets/listWorkspacePhoneNumbers)
 </Accordion>
 <Accordion title="Endpoints that need `phone:send` (5)">
@@ -485,11 +486,12 @@ granted at the workspace above it to cover every office in it.
 - [List humi that can call now](/docs/api-reference/humi/phone-calls/listHumaCallers)
 - [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall)
 </Accordion>
-<Accordion title="Endpoints that need `phone:manage` (4)">
+<Accordion title="Endpoints that need `phone:manage` (5)">
 - [See what you can send a document from](/docs/api-reference/signing/documents/listSigningSenders)
 - [Release a number's huma](/docs/api-reference/workspaces/assets/releasePhoneNumberHolder)
 - [Set the huma's texting number](/docs/api-reference/humi/texting/setHumaTextingNumber)
 - [Set the huma's phone number](/docs/api-reference/humi/voice/setHumaVoiceNumber)
+- [Set who can reach a number](/docs/api-reference/workspaces/assets/setPhoneNumberInboundAccess)
 </Accordion>
 </Accordions>
 

@@ -9,7 +9,9 @@ a booking all resolve to the same person and the same conversation.
 
 That join is the point of it. A huma that answers a text and then follows
 up by email is continuing one conversation, not starting a second one, and the
-person on the other end experiences it that way too.
+person on the other end experiences it that way too. How a huma writes its texts
+to a customer is on
+[How a huma texts a customer back](/docs/phone/texting#how-a-huma-texts-a-customer-back).
 
 ## One person, one thread
 
@@ -28,13 +30,21 @@ conversation holds everything, in order, whatever channel it arrived on.
 is why a contact is not a phone number: one person can hold several numbers, and
 the record has to outlive any of them.
 
-A call a huma holds lands here too, with a summary, and its transcript after the
-call ends.
+A call a huma holds with a customer lands here too, with a summary, and its
+transcript after the call ends.
 
 ## How someone becomes a contact
 
 Most of the time this happens by itself. Someone texts a number you own, and a
 contact exists before anyone has done anything.
+
+There are two exceptions. A member of your organization who texts the huma picked
+for a number's texts, or calls a huma that answers the call itself, from their
+confirmed number, and who may send messages in the workspace and use that huma,
+reaches their own direct message with the huma instead (see
+[A member of your team texts a huma](/docs/phone/texting#a-member-of-your-team-texts-a-huma)).
+And a text to a [Members only](/docs/phone/who-answers-in-order#members-only) number never
+creates a contact.
 
 What that resolution does depends on how they arrived, and the differences
 matter:
@@ -145,8 +155,8 @@ rather than printing the raw token.
 ## Opting out
 
 One flag per contact covers **every** channel. Marking someone opted out stops
-texts, emails and calls together, and it is checked in four separate places
-before anything leaves.
+texts, emails and calls together, and it is checked before anything leaves,
+including a call a huma places.
 
 Someone replying STOP to a text sets it themselves. Their contact is marked opted
 out, so STOP stops email to them as well as texts.

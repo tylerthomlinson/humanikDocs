@@ -1,14 +1,15 @@
 ---
 title: Text messaging
-description: Inbound texts, automatic replies, and the keywords you are obliged to honour.
+description: Inbound texts, automatic replies, how a huma texts a customer back and how to make it end without texting (NO_REPLY), member texts, and the keywords you are obliged to honour.
 ---
 
 A number that can carry text messages does so from the moment it is allocated. An
 inbound text reaches the [huma](/docs/humi) picked to answer the number's texts or, when no huma
 is picked, the huma on the office that holds the number. That huma replies.
 
-Everything lands in the same conversation as that person's calls and email. There
-is no separate messaging inbox.
+A customer's texts land in the same conversation as their calls and email. There
+is no separate messaging inbox. A member of your organization is the exception:
+see [A member of your team texts a huma](#a-member-of-your-team-texts-a-huma).
 
 <Callout>
   **This page describes a number that answers your customers**, through a huma
@@ -21,9 +22,13 @@ is no separate messaging inbox.
 
 ## Inbound
 
-A text arrives, the sender is matched to a contact or a new one is created, and
-the message is added to their conversation. Then, if automatic replies are on, one
-huma is woken to answer:
+A text arrives. If it is from a member of your organization with a confirmed
+number who may use the huma picked for the number's texts, it goes to that
+member's own chat with the huma (below).
+Otherwise the sender is matched to a contact, or a new one is created, and the
+message is added to their conversation. A text to a
+[Members only](/docs/phone/who-answers-in-order#members-only) number never creates
+a contact. Then, if automatic replies are on, one huma is woken to answer:
 
 | The number has | Who answers |
 | --- | --- |
@@ -41,23 +46,112 @@ and [Who answers a call or a text](/docs/phone/who-answers-in-order#texts).
 number the huma answers texts on, so the person keeps seeing one number. A huma
 with no texting number replies from its office's number.
 
+### How a huma texts a customer back
+
+**Everything a huma posts in a customer's conversation is texted to them.** The
+conversation is wired to their phone: there is no internal side and no draft. A
+huma on [managed agents](/docs/managed-agents) answering a customer's text is
+told this, and follows these built-in rules:
+
+- **Its answer is the next text, written to the customer.** It is never a note
+  about its own work, such as what it sent or who it told. Notes for your staff
+  go on the contact or to a person.
+- **It can send several short texts.** It sends the earlier ones with
+  [Send an SMS to a contact](/docs/api-reference/crm/messaging/sendContactMessage)
+  and makes its answer the last one, usually 2 to 4 in all. One is fine when one
+  is enough.
+- **It can end without texting**, with the answer `NO_REPLY` (below): when the
+  message needs no answer (an "ok", a thumbs up), when it already sent
+  everything, or when a person should answer.
+- **Hard cases go to a person.** Complaints, refunds, threats and anything it is
+  unsure of: it tells your staff and tells the customer someone will follow up.
+- **It writes like a person texting.** Short and plain, about 25 words a text and
+  one idea each, with no markdown, lists, headings, label openers such as "Quick
+  update:" or assistant phrases. It replies in the customer's language and
+  answers what they actually said.
+- **It reads the whole conversation first.** That includes texts your staff sent
+  by hand: it does not ask for something already given, and does not repeat or
+  contradict what was sent.
+- **Only what is true and on record.** It does not promise a time unless a person
+  confirmed it, and makes no claims beyond its instructions.
+- **It does not add opt out wording.** That is added for it when it is required
+  (below).
+
+**A run that failed or was stopped is never texted to the customer.** Its line
+("I couldn't finish this one", "Stopped.") stays in the conversation for your
+staff to see.
+
+These rules are added to what the huma is told. Its own instructions still decide
+who it writes as and what it says. A huma on an office answers by its own
+instructions.
+
+### Ending without a text
+
+**When a huma's final answer is exactly `NO_REPLY`, nothing is posted, so nothing
+is texted.** Humanik checks this on every finished answer from a huma on
+managed agents, in any conversation it answers in. The built-in rules above tell
+the huma about it only when it answers a customer's text.
+
+| The final answer | What happens |
+| --- | --- |
+| `NO_REPLY`, `no_reply` or `NO_REPLY.` | Nothing is posted and nothing is texted. Case, spaces around it and one full stop at the end are ignored |
+| `NO_REPLY` with any other words, such as `NO_REPLY, thanks` | Treated like any other answer: the whole text is posted as written. Only the word on its own ends without a text |
+| Anything else | Posted. It is texted in a customer's conversation, and to a member who texted their chat with the huma |
+| Any answer from a run that failed or was stopped | Its line is posted in the conversation and never texted |
+
+**You decide when your huma uses it, in its own instructions.** Write the cases
+in its **Operating** text (see
+[Memory and files](/docs/humi/memory-and-files#soul-and-operating)) or as a
+[protocol](/docs/humi/protocols). For example:
+
+- "If a customer only replies with a thumbs up, ok or thanks, answer NO_REPLY."
+- "When a customer asks for a price, text them that someone will follow up with a
+  quote, tell your staff, then answer NO_REPLY."
+- "If a message is clearly meant for someone else, answer NO_REPLY and leave a
+  note on the contact."
+
+In the second example the huma sends one text itself, then ends without a second
+one. Write the word exactly,
+and say what the huma should do before it, because anything it writes next to the
+word is sent. The check applies only to humi on managed agents, not to a huma on
+an office. It is for written answers: what a huma says on a call is shaped by its
+**Phone instructions** (see
+[A huma's phone calls](/docs/phone/huma-calls#what-the-huma-can-do-on-a-call)).
+
 ### A member of your team texts a huma
 
 When the sender is a member of your organization, they are not treated as a
 customer. Humanik checks the number against members' profiles first. A member
-whose number is confirmed (Settings, Profile, **Confirm with a code**) and who
-can send messages in the workspace gets no contact record. Their text goes to
-their own private chat with that huma, the same chat they use in the app.
+whose number is confirmed (Settings, Profile, **Confirm with a code**), who can
+send messages in the workspace (`groupchat:send`) and who may use that huma
+(`huma:use`) gets no contact record. Their text goes to their own private chat
+with that huma, the same chat they use in the app. See
+[Texts and calls from your phone](/docs/humachat/direct-messages-and-groups#texts-and-calls-from-your-phone).
 
 - The message shows **Sent from phone** with the number, so the chat shows how
   it arrived.
 - The huma is told it came by text, and its answer goes back to the member by
   text from the same number. An answer to something typed in the app stays in
   the app.
+- A long answer is shortened to fit about four text messages, with a note that it
+  was cut short and the full answer is in the app. Markdown is removed. Curly
+  quotes become straight quotes, en and em dashes become a hyphen, the ellipsis
+  character becomes three full stops, and a non-breaking space becomes a plain
+  space. Emoji, accented letters and other scripts are kept. The whole answer
+  stays in the chat.
+- An answer from a run that failed or was stopped is not texted. Its line stays
+  in the chat in the app.
 - With automatic replies off, the text is stored in that chat and the huma is
   not woken, the same as for any other sender.
-- A number that is not confirmed is treated like any other sender: the text
-  goes to a contact's conversation, as above.
+- This happens only on a number with a huma picked for texting. A member who
+  texts a number that only an office answers is treated like any other sender.
+  On a members-only number it is dropped instead.
+- A member of any workspace in your organization is matched. Then their own roles
+  decide.
+- A number that is not confirmed, or a member who may not send messages in the
+  workspace or use that huma, is treated like any other sender: the text goes to
+  a contact's conversation, as above. On a members-only number it is dropped
+  instead.
 
 To let only your own people reach a number, turn on
 [Members only](/docs/phone/who-answers-in-order#members-only).
@@ -126,9 +220,11 @@ The first text a person receives from one of your numbers carries instructions
 for stopping them, added for you. You do not have to remember it, and neither
 does a huma writing the message.
 
-This applies to every text that leaves the number: one typed by a person in the
-console, one sent by a huma answering a conversation, and one sent by a
-workflow step.
+This applies to every text that leaves the number for a customer: one typed by a
+person in the console, one sent by a huma answering a conversation, and one sent
+by a workflow step. Replies to members of your organization (a huma answering a
+member's text, and Nova) carry no opt out instructions, because they are not
+messages to customers.
 
 | | |
 | --- | --- |

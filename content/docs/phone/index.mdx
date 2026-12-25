@@ -86,8 +86,14 @@ A number does not have to answer as the business. It can be assigned to **Nova**
 and then texting it reaches the assistant belonging to whoever sent the message,
 with that person's own permissions and budget.
 
-The difference is who the number speaks for. A huma on an office holding a number answers
-your customers as the business, and anyone can text it. A number assigned to Nova
+The difference is who the number speaks for. A huma holding a number answers
+your customers as the business, and anyone can text it, unless the number is set to
+[Members only](/docs/phone/who-answers-in-order#members-only). A member of your
+organization who texts a huma, or calls a huma that answers the call itself, from
+their confirmed number, and who may send messages in the workspace and use that
+huma, is answered as themselves, in
+their own chat with the huma (see
+[A member of your team texts a huma](/docs/phone/texting#a-member-of-your-team-texts-a-huma)). A number assigned to Nova
 answers only the people in that workspace who have added and confirmed their own
 mobile number, and it answers each of them as themselves.
 
@@ -197,8 +203,9 @@ without `phone:call` cannot place calls itself, but a person or key with
 `huma:use` on it and `phone:call` on the workspace can still ask it to call.
 To stop every call from a huma on managed agents, switch **Answer calls** off or pick **No number** on its Voice page. A huma without `phone:send` cannot text.
 
-**An incoming call or text does not start a workflow.** They land in the
-conversation and reach the huma. They are not a trigger.
+**An incoming call or text does not start a workflow.** It lands in the contact's
+conversation, or in a member's own chat with the huma, and reaches the huma. It is
+not a trigger.
 
 **Routing is per number, not per organization.** There are no business hours, no
 queues, and no overflow groups.

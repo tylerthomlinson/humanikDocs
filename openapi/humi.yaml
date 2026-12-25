@@ -5495,7 +5495,9 @@ paths:
           description: |
             `error: call_destination_refused`. The number is outside Canada
             and the US, premium or special, a service code, fictional, or the
-            huma's own. `message` says which.
+            huma's own, or the person asked not to be contacted (their contact
+            is opted out, or the number texted STOP). `message` says which.
+            A refused call does not count toward the day's limit.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

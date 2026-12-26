@@ -25,7 +25,7 @@ do not include it.
 | A custom role at **Manage** on Databases | Yes, because Manage gives `datasource:*` |
 | A custom role with **Share folders with people outside** ticked | Yes |
 | Viewer, Tenant member | No |
-| Huma and office agents | No. Sharing is something a person does |
+| Office agent (every huma's own role) | No. A huma can share only if you give its account a role that can, see [Asking Nova or a huma to share](#asking-nova-or-a-huma-to-share) |
 
 See [Datasource actions](/docs/access-control/actions#datasource).
 
@@ -35,12 +35,22 @@ See [Datasource actions](/docs/access-control/actions#datasource).
    folder and select the share button at the top.
 2. Enter the email of the person's HumanikOS account and choose **Can view** or
    **Can edit**.
-3. Select **Share**. The person gets an email with the link. You can also copy
-   the link from the same dialog.
+3. Leave **Notify people by email** ticked to send them the link, or untick it
+   to share without an email and send the link yourself.
+4. Select **Share**. You can copy the link from the same dialog at any time.
 
 The same dialog lists everyone the folder is shared with. You can change each
-person's access, remove a person, or select **Stop sharing** to remove the share
-for everyone. Folders that are shared show a **Shared** mark in the bucket.
+person's access, send someone the email again, remove a person, or select
+**Stop sharing** to remove the share for everyone. Folders that are shared show
+a **Shared** mark in the bucket.
+
+### Every shared folder in one place
+
+Select **Shared** at the top of a bucket, at any folder, to see every folder in
+that bucket that is shared: its path, who it is shared with and with what
+access. From there you can open the folder, copy its link, open its Share
+dialog with **Manage**, or stop sharing it. You do not need to remember where
+the shared folders are.
 
 A folder has **one share and one link**. Everyone you add to it gets the same
 link. The link opens nothing on its own: the page checks that the person who
@@ -52,6 +62,21 @@ So a forwarded link is of no use to the person it was forwarded to.
   sharing is refused. Ask them to create an account, then share again. Anyone
   can create one; it does not make them a member of your organization.
 </Callout>
+
+## The email
+
+The person gets one email when they are added to a share, unless you unticked
+**Notify people by email**. It names the folder (never the folders above it),
+the workspace and their access, and has a button that opens the link. It comes
+from Humanik under your name, as "Your Name (via Humanik)", and a reply goes to
+you.
+
+No email is sent when you change someone's access, remove them, stop sharing,
+or when the folder or bucket is deleted. The link stops working; the email does
+not say so.
+
+To send the email again, select the mail button next to the person in the
+Share dialog. It can be sent once every 10 minutes for each person on a share.
 
 ## What the person sees
 
@@ -105,14 +130,34 @@ Because a share stays when the person who made it leaves, check a bucket's
 shared folders when someone leaves your organization. Each share lists who
 added each person.
 
+## Asking Nova or a huma to share
+
+You can ask [Nova](/docs/nova) to share a folder for you, for example "share the
+contracts folder in the clients bucket with sam@acme.com, view only". Nova uses
+the same actions as the Share dialog and is checked as you: it can share only
+when you could share it yourself, and it gives you the link.
+
+If you do not say who to share with, Nova shows a Share card in the chat. Type
+the email, choose the access and whether to email them, and select **Share**.
+Nothing is shared until you do, and it is checked as you again at that moment.
+You can also answer in your own words instead. Nova never guesses an email. Nova can also list what is shared in a bucket, change
+someone's access, remove someone, stop sharing, and send the email again.
+
+A [huma](/docs/humi) has the same tools in its database skill, and is checked as
+its own account. Its Office agent role does not include `datasource:share`, so a
+huma's request to share is refused until you give its account a role that can.
+A huma that may share sends the email under its own name.
+
 ## From the API
 
 The same actions are available to a service account with `datasource:share`:
 [List folder shares](/docs/api-reference/buckets/sharing/listFolderShares),
 [Share a folder with a person](/docs/api-reference/buckets/sharing/shareFolder),
 [Change a person's access](/docs/api-reference/buckets/sharing/changeFolderShareAccess),
-[Remove a person from a share](/docs/api-reference/buckets/sharing/removeFolderSharePerson)
+[Remove a person from a share](/docs/api-reference/buckets/sharing/removeFolderSharePerson),
+[Send the share email again](/docs/api-reference/buckets/sharing/resendFolderShareEmail)
 and [Stop sharing a folder](/docs/api-reference/buckets/sharing/revokeFolderShare).
+Send `notify: false` when you share to skip the email.
 
 The pages the person uses are not part of the API. They work with the person's
 own sign-in, not with a key.

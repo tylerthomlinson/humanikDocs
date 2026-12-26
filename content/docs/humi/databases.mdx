@@ -54,10 +54,13 @@ its workspace. In a database allocated to it, that role lets the huma:
 | Read tables, rows and files, and run a SQL `SELECT` | Drop a table |
 | Insert, update and delete rows, and run a SQL `INSERT` or `UPDATE` | Create, change or delete a namespace |
 | Create tables and add columns | Create sources, imports or buckets |
-| Upload, write, move and delete files in an existing bucket | |
+| Upload, write, move and delete files in an existing bucket | Share a folder with people outside |
 
 The first column is `datasource:read` and `datasource:write`. The second needs
-`datasource:manage`, which the Office Agent role does not hold. The actions are
+`datasource:manage`, which the Office Agent role does not hold, or for sharing,
+`datasource:share`. A huma has the folder share tools, but a share it asks for
+is refused until you give its account a role that can share. See
+[Asking Nova or a huma to share](/docs/namespaces/files/sharing-folders#asking-nova-or-a-huma-to-share). The actions are
 listed on [Actions](/docs/access-control/actions#datasource).
 
 **To hold a huma to reading**, give its identity a role with only

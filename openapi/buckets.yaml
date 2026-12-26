@@ -402,6 +402,13 @@ components:
         addedAt:
           type: string
           format: date-time
+        lastEmailedAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            When the share email last went to this person. `null` when they
+            were added without one. [Send the share email again](/docs/api-reference/buckets/sharing/resendFolderShareEmail)
+            is refused for 10 minutes after this.
 
     FolderShare:
       type: object
@@ -447,7 +454,7 @@ components:
           description: True when the person was new on the share.
         emailed:
           type: boolean
-          description: True when the email with the link was sent. False when the person was already on the share, or the email failed.
+          description: True when the email with the link was sent. False when the person was already on the share, `notify` was `false`, or the email failed.
 
     ShareError:
       type: object
@@ -460,7 +467,10 @@ components:
           type: string
         code:
           type: string
-          enum: [bad_request, bad_path, no_account, not_found]
+          enum: [bad_request, bad_path, no_account, not_found, too_soon, not_sent]
+        retryAfterSeconds:
+          type: integer
+          description: With `too_soon` only. Seconds until the email can be sent again.
       required: [success, error, code]
 
   responses:
@@ -1566,7 +1576,7 @@ paths:
         A folder has one share and one link. The first person creates it; each
         later call adds a person to it, or changes their access if they are
         already on it. A person added for the first time gets an email with the
-        link.
+        link, unless `notify` is `false`. Changing access sends no email.
 
         The person does not have to be a member of your organization. They open
         the link, sign in, and see only this folder and what is under it,
@@ -1593,6 +1603,10 @@ paths:
                   examples: ['sam@example.com']
                 access:
                   $ref: '#/components/schemas/ShareAccess'
+                notify:
+                  type: boolean
+                  default: true
+                  description: Email the person the link when they are new on the share. Send `false` to share without an email.
       responses:
         '201':
           description: The person was added.
@@ -1725,6 +1739,76 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/buckets/{bucketId}/shares/{shareId}/grantees/{uid}/notify:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/BucketId'
+      - $ref: '#/components/parameters/ShareId'
+      - name: uid
+        in: path
+        required: true
+        description: The person, as `people[].uid` in the share.
+        schema:
+          type: string
+
+    post:
+      tags: [Sharing]
+      summary: Send the share email again
+      operationId: resendFolderShareEmail
+      description: |
+        Sends the person the share email again, with their access as it is
+        now. Requires `datasource:share`. No body.
+
+        It can be sent once every 10 minutes for each person on a share,
+        counted from `lastEmailedAt`. A call inside that window is refused
+        with `429` and changes nothing.
+      responses:
+        '200':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  emailed:
+                    type: boolean
+                    const: true
+                  lastEmailedAt:
+                    type: string
+                    format: date-time
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`not_found`: no such share in this bucket, or the person is not on it.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareError'
+        '429':
+          description: |
+            `too_soon`: an email went to this person less than 10 minutes ago.
+            `retryAfterSeconds` (and the `Retry-After` header) says when it can
+            be sent again.
+          headers:
+            Retry-After:
+              description: Seconds until it can be sent again.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareError'
+        '502':
+          description: '`not_sent`: the email could not be sent. Nothing changed, so you can try again at once.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareError'
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/buckets/{bucketId}/objects/search:

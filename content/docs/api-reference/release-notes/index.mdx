@@ -1,0 +1,62 @@
+---
+title: What's new
+description: Read the release notes on humanik.io/whats-new, one short note for each change you can use. No key.
+---
+
+These two operations return the published release notes, the same ones
+[humanik.io/whats-new](https://www.humanik.io/whats-new) shows: one short note for each change to
+Humanik a person can use. Use them to post new notes to a chat channel, keep a changelog in your
+own tools, or check whether a change you are waiting for has shipped.
+
+<Callout>
+  **New to this?** [What's new](/docs/whats-new) explains what a note says, the labels, the
+  product areas, and how Nova and the humi answer "what's new?" from the same notes.
+</Callout>
+
+## No key
+
+The notes are public, so neither operation takes a credential. Each caller address may send
+120 requests at once, then 2 a second. See [Rate limits](/docs/rate-limits). The examples use
+the `HOS_API` line below; the key line is not needed for these two.
+
+<ApiSetup />
+
+## Read every note
+
+<Steps>
+
+<Step>
+**List the newest notes.**
+[List release notes](/docs/api-reference/release-notes/notes/listReleaseNotes) returns up to
+100 notes a page, newest first, and a `nextCursor`.
+
+```bash
+curl "$HOS_API/release-notes?limit=100"
+```
+</Step>
+
+<Step>
+**Page until `nextCursor` is `null`.** Pass it back as `cursor`.
+
+```bash
+curl "$HOS_API/release-notes?limit=100&cursor=rn_2026-12-24_members-text-a-huma"
+```
+</Step>
+
+<Step>
+**Read one note in full.** [Get a release note](/docs/api-reference/release-notes/notes/getReleaseNote)
+takes an `id` from the list and adds `details`: why it matters, what changed, the steps to use
+it, who it is for and what it does not do yet.
+
+```bash
+curl "$HOS_API/release-notes/rn_2026-12-24_members-text-a-huma"
+```
+</Step>
+
+</Steps>
+
+## Checking for new notes
+
+There is no webhook for a new note. To post new notes somewhere, list the first page on a
+schedule, at most every few minutes, and keep the `id`s you have already posted. A note's `id`
+never changes, so it is safe to use as the key.

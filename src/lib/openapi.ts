@@ -61,4 +61,5 @@ export const apis = [
   system('signing', 'signing.yaml'),
   system('buckets', 'buckets.yaml'),
   system('connected-agents', 'connected-agents.yaml'),
+  system('release-notes', 'release-notes.yaml'),
 ];

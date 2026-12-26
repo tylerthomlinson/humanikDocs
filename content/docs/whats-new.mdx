@@ -1,0 +1,182 @@
+---
+title: What's new
+description: Every change to Humanik you can use, one short note each, on humanik.io/whats-new. What a note says, the product areas, asking Nova or a huma, and the API.
+---
+
+Every change to Humanik that a person can use gets one short note on
+[humanik.io/whats-new](https://www.humanik.io/whats-new): what changed, which products it touches,
+where to find it, and which docs page explains it. This page covers what a note says, the labels
+and product areas, how to ask Nova or a huma what changed, and how to read the notes with the API.
+The operations themselves are in the [What's new API reference](/docs/api-reference/release-notes).
+
+## What a note says
+
+A note is meant to be read in about ten seconds. Each one has the same parts:
+
+| Part | What it is | Example |
+| --- | --- | --- |
+| Label | New, Improved or Fixed (below) | New |
+| Products | One or two product areas (below) | Phone, HumaChat |
+| Title | At most 10 words | Members can text a huma and get a text back |
+| Summary | One or two sentences | The text lands in their direct message with that huma, and the answer comes back by text. |
+| Where | Where to find it, as a path through the screens, or "API" | Console › Assets › Phone numbers › a number › Overview |
+| Docs | Up to three docs pages that explain it, or none | [Texting](/docs/phone/texting) |
+| Date | The day it was released | 24 December 2026 |
+
+Each note also has its own page, at `humanik.io/whats-new/{id}`, with the longer version in the
+same sections every time:
+
+| Section | What it says |
+| --- | --- |
+| Why it matters | One or two sentences on what you can now do |
+| What changed | Up to four short paragraphs |
+| How to use it | The steps, in order, when there is something to do |
+| Who it is for | One line |
+| What it does not do yet | Only the limits that are true today |
+
+The list on humanik.io can be searched, and filtered by date, type of change and product. Every
+filter is part of the page address, so a filtered view can be shared as a link.
+
+## Types of change
+
+| Label | Means |
+| --- | --- |
+| **New** | Something you could not do before |
+| **Improved** | Something that already worked, now better |
+| **Fixed** | Something that was broken, now works |
+
+A change is live for everyone unless its note says otherwise. Two tags mark the exceptions:
+
+| Tag | Means |
+| --- | --- |
+| **Rolling out** | On for some workspaces now, the rest soon |
+| **Beta** | On, and may still change |
+
+## Product areas
+
+Each note names one or two products, using the names on the humanik.io menu. The API returns the
+id in the first column.
+
+| Id | Product | Docs |
+| --- | --- | --- |
+| `humanikos` | HumanikOS | [Docs home](/docs) |
+| `cloud` | Humanik Cloud | [Humanik Cloud](/docs/cloud) |
+| `tether` | Tether: what your computer does for your humi | [Tether](/docs/devices) |
+| `app` | Humanik app: the desktop app and the program it runs | [Humanik app](/docs/app) |
+| `nova` | Nova | [Nova](/docs/nova) |
+| `humi` | AI employees (humi) | [Humi](/docs/humi) |
+| `permissions` | Permissions | [Access control](/docs/access-control) |
+| `models` | Models and frameworks | [Models](/docs/models) |
+| `integrations` | Connect your tools | [Custom Plugins](/docs/plugins) |
+| `agents` | Bring your agents | [Connected agents](/docs/connected-agents) |
+| `humachat` | HumaChat | [HumaChat](/docs/humachat) |
+| `data` | Data | [Namespaces](/docs/namespaces) |
+| `crm` | CRM | [CRM](/docs/crm) |
+| `calendars` | Calendars | [Calendars](/docs/calendars) |
+| `phone` | Phone | [Phone](/docs/phone) |
+| `email` | Email | [Email templates](/docs/crm/email-templates) |
+| `scheduling` | Scheduling | [Booking links](/docs/calendars/booking-links) |
+| `humadocs` | HumaDocs | [HumaDocs](/docs/signing) |
+| `sdk` | SDK | [TypeScript SDK](/docs/sdks) |
+| `docs` | Docs: a change to these pages | [Docs home](/docs) |
+
+The line between two that touch: **Humanik app** is the software you install, including
+installing it, updating it, its screens and its releases. **Tether** is the work your computer
+does for your humi once it is connected: jobs, models, Claude Code and browsers that run on it.
+
+## Ask Nova or a huma
+
+You can ask Nova, or a huma on [managed agents](/docs/workplaces/managed-agents), what changed.
+They read the same published notes the page shows, through two tools that are always on:
+
+| Tool | What it does |
+| --- | --- |
+| `listReleaseNotes` | Finds notes by a word or two, a product area, a type of change and dates, newest first |
+| `getReleaseNote` | Reads one note with its longer version |
+
+Questions they answer this way:
+
+- "What's new this week?"
+- "Did anything change for texting?"
+- "I couldn't deploy a frontend through the API last week. Is that fixed?"
+
+The answer comes from the notes, with the note's date and a link to its page. Nova and the humi
+say something was fixed or changed only when a note says so. When no note covers the question,
+they say that no change about it has been announced yet, and help with the problem as it is today.
+
+Humi in an [office](/docs/workplaces/offices) do not have these tools yet. Ask Nova instead.
+
+## Read the notes with the API
+
+The notes are public, so the two operations take no key. Call them from a script or a server to
+post new notes to a chat channel or keep your own changelog. The examples use the `HOS_API`
+line below; the key line is not needed here.
+
+<ApiSetup />
+
+```bash
+curl "$HOS_API/release-notes?limit=20"
+```
+
+```json
+{
+  "success": true,
+  "notes": [
+    {
+      "id": "rn_2026-12-24_members-text-a-huma",
+      "date": "2026-12-24",
+      "label": "new",
+      "areas": ["phone", "humachat"],
+      "title": "Members can text a huma and get a text back",
+      "summary": "When a member of your team texts a huma's number, the text lands in their direct message with that huma and the answer comes back by text. A number can also be set to members only.",
+      "where": "Console › Assets › Phone numbers › a number › Overview",
+      "docs": [{ "title": "Texting", "href": "/docs/phone/texting" }],
+      "media": null,
+      "status": "live"
+    }
+  ],
+  "nextCursor": "rn_2026-12-24_members-text-a-huma"
+}
+```
+
+The list pages the usual way: pass `nextCursor` back as `cursor` until it is `null`
+([Pagination](/docs/pagination)). [Get a release note](/docs/api-reference/release-notes/notes/getReleaseNote)
+adds `details`, the longer version.
+
+## What a request sees
+
+| Situation | Result |
+| --- | --- |
+| A list, under the limit | `200` with up to `limit` notes (default 50, at most 100), newest first, and `nextCursor` |
+| The last page | `200`, `nextCursor` is `null` |
+| A `cursor` that is not a published note | `200` with the first page |
+| One note by its `id` | `200` with the note and `details` (`null` when the longer version is not written) |
+| An `id` that is not a published note | `404`, `error: "Release note not found"` |
+| More than 120 requests at once, or more than 2 a second after that, from one address | `429` with `Retry-After` ([Rate limits](/docs/rate-limits)) |
+
+## What you should do
+
+**Key on the note's `id`.** It never changes, so it is the right key for "have I posted this
+already". A note's text can be corrected after it is published.
+
+**Poll gently.** There is no webhook for a new note. Read the first page every few minutes at
+most, and post only the `id`s you have not seen.
+
+**Link the page, not a copy.** Each note's page at `https://www.humanik.io/whats-new/{id}` always
+shows its current text and its longer version.
+
+## What is not guaranteed
+
+- **Not every change gets a note.** Notes cover changes a person can use. Changes inside the
+  platform that you would not notice do not get one.
+- **A note does not promise more than it says.** The limits on a note's page are part of the
+  note. A change is announced once it is released, not before.
+- **The date is the release day**, not the hour. Several notes can share a day.
+
+## Next steps
+
+<Cards>
+  <Card title="What's new API reference" href="/docs/api-reference/release-notes" description="The two operations, their fields and errors." />
+  <Card title="Nova" href="/docs/nova" description="The assistant that runs your workspace, and answers what changed." />
+  <Card title="Updating the Humanik app" href="/docs/app/updating" description="How the desktop app gets each new release." />
+</Cards>

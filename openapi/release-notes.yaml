@@ -1,0 +1,316 @@
+openapi: 3.1.0
+
+info:
+  title: HumanikOS API, What's new
+  version: v1
+  summary: Read the release notes on humanik.io/whats-new, one short note for each change you can use.
+  description: |
+    Every change to Humanik that a person can use gets one short note: what
+    changed, which products it touches, where to find it and which docs page
+    explains it. These operations return the same published notes that
+    [humanik.io/whats-new](https://www.humanik.io/whats-new) shows, so you can
+    pull them into your own tools, a chat channel or a changelog.
+
+    **No key.** The notes are public, so neither operation takes a credential.
+    Both are limited per caller address.
+
+    Guide: [What's new](/docs/whats-new).
+
+# `servers` is injected at load time from NEXT_PUBLIC_HOS_API_URL.
+# See src/lib/openapi.ts. Do not add a host here.
+
+security: []
+
+tags:
+  - name: Notes
+    description: |
+      List the published notes, newest first, and read one note with its
+      longer version.
+
+components:
+  parameters:
+    NoteId:
+      name: noteId
+      in: path
+      required: true
+      description: |
+        The note's `id`, as `rn_{date}_{slug}`. Values come from
+        [List release notes](/docs/api-reference/release-notes/notes/listReleaseNotes),
+        and the same id ends the note's page address,
+        `https://www.humanik.io/whats-new/{noteId}`.
+      schema:
+        type: string
+        examples: [rn_2026-12-24_members-text-a-huma]
+
+  responses:
+    TooManyRequests:
+      description: |
+        Rate limited: more than 120 requests at once, or more than 2 a second
+        after that, from one caller address. `Retry-After` and `retryAfter`
+        carry the wait in seconds. See [Rate limits](/docs/rate-limits).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, const: false }
+              error: { type: string, examples: [Rate limit exceeded] }
+              message: { type: string }
+              retryAfter: { type: integer, description: Seconds to wait. }
+    ServerError:
+      description: Server side failure. Safe to retry with backoff.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, const: false }
+        error: { type: string }
+      required: [success, error]
+
+    ReleaseNote:
+      type: object
+      description: One change, in the short form the list shows.
+      required: [id, date, label, areas, title, summary, where, docs, media, status]
+      properties:
+        id:
+          type: string
+          description: |
+            Stable for the life of the note. Pass it to
+            [Get a release note](/docs/api-reference/release-notes/notes/getReleaseNote).
+          examples: [rn_2026-12-24_members-text-a-huma]
+        date:
+          type: string
+          format: date
+          description: The day the change was released, `YYYY-MM-DD`.
+          examples: ['2026-12-24']
+        label:
+          type: string
+          enum: [new, improved, fixed]
+          description: |
+            `new`: something you could not do before. `improved`: something
+            that already worked, now better. `fixed`: something that was
+            broken, now works.
+        areas:
+          type: array
+          minItems: 1
+          maxItems: 2
+          description: |
+            The one or two products the change touches. The full list, with
+            the docs section for each, is in
+            [What's new](/docs/whats-new#product-areas).
+          items:
+            type: string
+            enum:
+              - humanikos
+              - cloud
+              - tether
+              - app
+              - nova
+              - humi
+              - permissions
+              - models
+              - integrations
+              - agents
+              - humachat
+              - data
+              - crm
+              - calendars
+              - phone
+              - email
+              - scheduling
+              - humadocs
+              - sdk
+              - docs
+          examples: [[phone, humachat]]
+        title:
+          type: string
+          description: At most 10 words and 80 characters.
+          examples: [Members can text a huma and get a text back]
+        summary:
+          type: string
+          description: One or two sentences, at most 300 characters.
+        where:
+          type: [string, 'null']
+          description: |
+            Where to find the change, as a path through the screens ("Console ›
+            Assets › Phone numbers"), or a place such as "API". `null` when
+            there is nothing to find because it just works.
+          examples: ['Console › Assets › Phone numbers › a number › Overview']
+        docs:
+          type: array
+          maxItems: 3
+          description: The docs pages that explain the change. Empty when no docs page changed.
+          items:
+            type: object
+            required: [title, href]
+            properties:
+              title: { type: string, examples: [Texting] }
+              href:
+                type: string
+                description: A path on docs.humanik.io, starting with `/docs/`.
+                examples: [/docs/phone/texting]
+        media:
+          description: A picture or a short video of the change, or `null`.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [kind, src, alt]
+              properties:
+                kind: { type: string, enum: [image, video] }
+                src: { type: string, format: uri, description: An `https` address. }
+                alt: { type: string, description: What the picture shows, in words. }
+        status:
+          type: string
+          enum: [live, rolling_out, beta]
+          description: |
+            `live`: on for everyone. `rolling_out`: on for some workspaces now,
+            the rest soon. `beta`: on, and may still change.
+
+    ReleaseNoteDetails:
+      type: object
+      description: |
+        The longer version, in the same sections for every note. `null` on a
+        note whose longer version is not written yet.
+      required: [why, whatChanged, steps, whoFor, limits]
+      properties:
+        why:
+          type: string
+          description: Why it matters, in one or two sentences.
+        whatChanged:
+          type: array
+          minItems: 1
+          maxItems: 4
+          description: What changed, one paragraph per item.
+          items: { type: string }
+        steps:
+          type: array
+          maxItems: 8
+          description: How to use it, in order. Empty when there is nothing to do.
+          items: { type: string }
+        whoFor:
+          type: [string, 'null']
+          description: Who the change is for, in one line.
+        limits:
+          type: array
+          maxItems: 5
+          description: What it does not do yet. Empty when there is nothing to say.
+          items: { type: string }
+
+paths:
+  /release-notes:
+    get:
+      operationId: listReleaseNotes
+      summary: List release notes
+      tags: [Notes]
+      security: []
+      description: |
+        The published notes, newest first. Notes from the same day come in a
+        stable order. Each note is the short form; read one note with
+        [Get a release note](/docs/api-reference/release-notes/notes/getReleaseNote)
+        for its longer version.
+
+        **Paging.** Pass `nextCursor` back as `cursor` until `nextCursor` is
+        `null`. A cursor that is not a published note id gives the first page.
+        See [Pagination](/docs/pagination).
+
+        **No key.** The notes are public.
+      parameters:
+        - name: limit
+          in: query
+          description: Notes per page, 1 to 100. A value outside that range is moved to the nearest end; a value that is not a number means 50.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          description: |
+            `nextCursor` from the previous page of this list. Leave it out for
+            the first page.
+          schema: { type: string }
+      responses:
+        '200':
+          description: One page of notes.
+          headers:
+            X-RateLimit-Limit:
+              description: The ceiling being applied.
+              schema: { type: integer }
+            X-RateLimit-Remaining:
+              description: Requests left before the limit is reached.
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, notes, nextCursor]
+                properties:
+                  success: { type: boolean, const: true }
+                  notes:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReleaseNote' }
+                  nextCursor:
+                    type: [string, 'null']
+                    description: Pass back as `cursor` for the next page. `null` on the last page.
+              example:
+                success: true
+                notes:
+                  - id: rn_2026-12-24_members-text-a-huma
+                    date: '2026-12-24'
+                    label: new
+                    areas: [phone, humachat]
+                    title: Members can text a huma and get a text back
+                    summary: When a member of your team texts a huma's number, the text lands in their direct message with that huma and the answer comes back by text. A number can also be set to members only.
+                    where: Console › Assets › Phone numbers › a number › Overview
+                    docs:
+                      - title: Texting
+                        href: /docs/phone/texting
+                    media: null
+                    status: live
+                nextCursor: rn_2026-12-24_members-text-a-huma
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /release-notes/{noteId}:
+    parameters:
+      - $ref: '#/components/parameters/NoteId'
+    get:
+      operationId: getReleaseNote
+      summary: Get a release note
+      tags: [Notes]
+      security: []
+      description: |
+        One published note with its longer version, `details`: why it
+        matters, what changed, how to use it, who it is for and what it does
+        not do yet. The same content as the note's page on humanik.io.
+
+        **No key.** The notes are public.
+      responses:
+        '200':
+          description: The note.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, note]
+                properties:
+                  success: { type: boolean, const: true }
+                  note:
+                    allOf:
+                      - $ref: '#/components/schemas/ReleaseNote'
+                      - type: object
+                        required: [details]
+                        properties:
+                          details:
+                            oneOf:
+                              - type: 'null'
+                              - $ref: '#/components/schemas/ReleaseNoteDetails'
+        '404':
+          description: |
+            No published note has this id. `error` is `Release note not
+            found`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }

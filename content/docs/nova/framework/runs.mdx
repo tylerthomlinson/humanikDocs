@@ -47,6 +47,8 @@ run is stopped rather than risk the token being reused.
 | --- | --- | --- |
 | The model answered | Completed | The reply |
 | 10 passes reached | Completed, with a summary | A summary of what it did and what is left |
+| The reply was cut off three times in a row at its [length limit](/docs/managed-agents/limits#long-replies) | Failed | A message that says to ask for smaller parts |
+| The model provider stopped the reply, or it broke off | Failed | The reason |
 | Stopped by someone | Cancelled | Any part of the reply that was written |
 | Balance or budget | Stopped | The chat says why |
 | Run time limit reached | Failed | The deadline, in the message |

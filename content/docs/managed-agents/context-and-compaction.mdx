@@ -27,7 +27,7 @@ numbers, so switching models changes them.
 | Number | What it is | Example: a model with a 200,000 token window |
 | --- | --- | --- |
 | **Window** | The model's context window, from the model catalog | 200,000 |
-| **Reserved for the reply** | The output tokens kept free for the answer. 4,096 unless the run sets more | 4,096 |
+| **Reserved for the reply** | The output tokens always kept free for the answer. A reply may use more when there is room: see [Long replies](/docs/managed-agents/limits#long-replies) | 4,096 |
 | **Input limit** | The window minus the reserve: the most input one call may carry | 195,904 |
 | **Compaction point** | 75% of the input limit | 146,928 |
 

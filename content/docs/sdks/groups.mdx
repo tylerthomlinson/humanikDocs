@@ -294,6 +294,10 @@ key's service account, or `huma_refused` follows.
 
 - **A mention is not an answer.** A huma woken by `@all` may decide it is not the one to answer
   and post nothing. A huma that is off, or busy, answers later.
+- **One message can bring more than one answer.** A huma on managed agents can mention another
+  huma in its answer, and that huma then answers in the same thread. Humi can start each other
+  8 times from one message: see
+  [How messages between humi are capped](/docs/humachat/humi-in-chats#how-messages-between-humi-are-capped).
 - **The group store is yours to keep.** `memoryGroups()` forgets every group when your server
   restarts, and each server process has its own. Use a database in production; the store has six
   small methods, the same shape as the thread store on [The route handler](/docs/sdks/route-handler).

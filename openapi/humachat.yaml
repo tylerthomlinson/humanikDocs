@@ -152,7 +152,7 @@ components:
 
         | `kind` | `code` | Meaning |
         | --- | --- | --- |
-        | `run_not_started` | `huma_not_placed`, `huma_archived`, `huma_has_no_identity`, `huma_busy`, `run_in_progress`, `managed_not_live`, `not_supported_yet`, `office_has_no_huma`, `insufficient_balance`, `budget_exceeded`, `unreachable` | The message did not start the huma's work. Nothing else will come for it |
+        | `run_not_started` | `huma_not_placed`, `huma_archived`, `huma_has_no_identity`, `huma_busy`, `run_in_progress`, `managed_not_live`, `not_supported_yet`, `office_has_no_huma`, `insufficient_balance`, `budget_exceeded`, `chain_limit`, `unreachable` | The message did not start the huma's work. Nothing else will come for it |
         | `run_failed` | `timeout` | The work started and ran out of time. The line is the huma's answer |
         | `run_failed` | `error` | The work started and failed. The line is the huma's answer |
         | `run_failed` | `no_answer` | The work is still going after 2 hours. Its answer will not be posted in this chat |

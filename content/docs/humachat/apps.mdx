@@ -348,6 +348,7 @@ the text**, which can change.
 | --- | --- | --- | --- |
 | `run_not_started` | `huma_busy` | The huma is working in as many conversations at once as it may | "Busy, try again in a moment." Send the message again later |
 | `run_not_started` | `run_in_progress` | The huma is already working in this thread on work that did not come through HumaChat | "Busy, try again in a moment." Send it again when that work ends |
+| `run_not_started` | `chain_limit` | Another huma's answer mentioned this huma, but humi have already started each other 8 times since a person or an app last wrote. The line replies to that answer | Nothing went wrong with your message. Send a new message to carry on |
 | `run_not_started` | `unreachable` | The huma's office could not be reached | "Not available right now." Send it again in a moment |
 | `run_not_started` | `insufficient_balance` | The account has no credit to start the work | "Not available right now." Add credit in **Billing** |
 | `run_not_started` | `budget_exceeded` | The office has used its spending budget | "Not available right now." Raise the budget, or wait for it to reset |

@@ -18,6 +18,7 @@ agents do not do today. How a turn works is on
 | --- | --- | --- |
 | **Run deadline** | 600 seconds by default, 2 hours on Tether Runtime. You can set 30 to 7200 seconds on the huma's **Config** page ([Run time limit](/docs/humi/run-time-limit)) | The run fails: "run deadline reached (the huma's timeout is N s)" |
 | **Input in one model call** | The model's input limit: its context window minus the reply's reserve. A chat is compacted at 75% of it. See [Context and compaction](/docs/managed-agents/context-and-compaction) | Nothing, as a rule: the older part of the chat is summarized before the limit is reached |
+| **Length of one reply** | Up to 64,000 output tokens, or less when the model's own maximum or the room left in its context window is smaller. A model the model catalog does not know gets 4,096 | The reply is continued. See [Long replies](#long-replies) |
 | **Passes in one turn** | 10 model calls | The huma is asked once more, with no tools, to sum up what it did and what is left. That summary is the reply |
 | **Turns in one chat at a time** | 1 | `409 run_in_progress`: "This huma is still working on the last message in this chat." |
 | **Conversations one huma is in at once** | 4 by default. You can set 1 to 16 on the huma's **Config** page | `429 huma_busy`: "This huma is already in N conversations at once, its limit. Try again when one finishes." |
@@ -35,6 +36,23 @@ that fires once is tried again a minute later. See
 **`409` and `429` clear on their own.** Both mean a turn is still going. Wait
 for it to end and send the message again. If a huma is often busy, raise how many
 conversations it may be in at once.
+
+## Long replies
+
+One reply can reach its output limit before the model is done, for example while it
+writes a long file or a long SQL statement. The turn does not end there:
+
+- **The model is told it was cut off** and goes on, in smaller pieces.
+- **A tool call that was cut off is not run.** The model gets an error that says so, and
+  sends the call again. Tool calls it had already finished in that reply do run.
+- **After three cut-off replies in a row the run fails**, and the message says to ask for
+  the work in smaller parts.
+
+Each reply counts as one of the turn's 10 passes. Some models think before they write,
+and that thinking counts toward the limit too.
+
+This covers replies from cloud models. When a huma thinks with
+[Tether](/docs/devices), the model on your machine keeps its own limits.
 
 ## Busy answers inside a run
 

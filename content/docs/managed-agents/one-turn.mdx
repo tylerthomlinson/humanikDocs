@@ -136,6 +136,8 @@ conversations a huma may be in at once is on
 | --- | --- |
 | **Answered** | The huma's reply |
 | **10 passes reached** | A summary reply of what it did and what is left. In HumaChat it follows the text of the earlier passes |
+| **The reply kept reaching its length limit** | The run fails after three cut-off replies in a row, and says to ask for smaller parts. See [Long replies](/docs/managed-agents/limits#long-replies) |
+| **The model provider stopped the reply** for safety, or its answer broke off | The run fails with the reason. It is never shown as finished |
 | **Run deadline reached** | The run fails: "run deadline reached (the huma's timeout is N s)" |
 | **Balance too low** | The turn stops, and the chat says to add credits to continue |
 | **Budget reached** | The turn stops, and the chat names the budget that stopped it |

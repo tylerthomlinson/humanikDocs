@@ -24,7 +24,7 @@ whatever model answers.
 | **A tool** | `{ "name", "description", "input_schema" }`, where `input_schema` is a JSON Schema for the inputs |
 | **A tool call**, in the model's reply | A `tool_use` content block: `{ "type": "tool_use", "id", "name", "input" }`, with `input` an object |
 | **A result**, sent back | A `tool_result` content block in the next user message: `{ "type": "tool_result", "tool_use_id", "content", "is_error" }` |
-| **Why the reply stopped** | `stop_reason`: `tool_use` when it asked for tools, `end_turn` when it is done |
+| **Why the reply stopped** | `stop_reason`: `tool_use` when it asked for tools, `end_turn` when it is done, `max_tokens` when it was cut off (see [Long replies](/docs/managed-agents/limits#long-replies)) |
 
 **Why one shape.** The loop, the tool checks, the history and the saved
 conversation are written once, against one format. Adding a model provider means

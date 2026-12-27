@@ -98,6 +98,7 @@ second call can rely on the first having run.
 | --- | --- | --- |
 | **Answered** | A reply with no tool call (`stop_reason` `end_turn`) | The reply |
 | **10 passes reached** | The model kept asking for tools | It is called once more with no tools, to sum up what it did and what is left. That summary is the reply |
+| **Reply too long** | Three replies in a row reached the output limit. Before that, a cut-off reply is continued: see [Long replies](/docs/managed-agents/limits#long-replies) | The run fails and says to ask for smaller parts |
 | **Stopped** | Someone stopped the run | Any part of the reply that was written |
 | **Out of balance or budget** | The billing check said stop | The chat says why |
 | **Run time limit** | A huma's run deadline, 600 seconds by default | The run fails with the deadline in the message |

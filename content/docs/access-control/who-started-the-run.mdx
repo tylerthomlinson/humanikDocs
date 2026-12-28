@@ -1,0 +1,108 @@
+---
+title: Who started the run
+description: How the platform decides which person a huma is working for, why it is sometimes nobody, and why a scheduled Nova cannot lead a huma to ask your Nova for a change.
+---
+
+A huma acts with its own permissions. Two things it can do use a **person's** permissions instead:
+asking that person's [Nova](/docs/nova) for a change, and asking another huma for help on their
+behalf. Before either one, the platform has to know who the huma is working for, and it answers
+that with one question: **who started this run?**
+
+This page covers how that is decided, when the answer is nobody, and what a huma can and cannot do
+then. What Nova may do once it is asked is on
+[Nova hands work to a huma](/docs/nova/employees#a-huma-asks-your-nova).
+
+<Callout type="warn" title="A scheduled Nova cannot lead a huma to ask your Nova">
+  A [Nova scheduled task](/docs/nova/scheduled-tasks) runs as you, with your permissions. But when
+  that task messages a huma, **the huma's run counts as started by nobody**. The huma does its own
+  work and answers. It cannot ask your Nova for a change, on managed agents or on an office. If a
+  scheduled job needs a change only you can approve, write to the huma yourself. See
+  [Scheduled work](#scheduled-work).
+</Callout>
+
+## One person, or nobody
+
+A run is one piece of work by a huma, from the message that wakes it to its answer. When it begins,
+the platform records who started it.
+
+| What woke the huma | Who started the run |
+| --- | --- |
+| Your message to it, in a direct message or a group chat | You |
+| Work your Nova handed it while you were using Nova, in the app or by text | You |
+| Several messages waiting together, all from you | You |
+| Messages waiting together from two or more people | Nobody |
+| Your Nova, from a scheduled task | Nobody |
+| Your Nova, in a run a program started with an API key | Nobody |
+| Your Nova, answering something the huma asked | Nobody |
+| The huma's own schedule, or a workflow | Nobody |
+| Another huma, or a [connected agent](/docs/connected-agents) | Nobody |
+| Your own app, with a [service account](/docs/access-control/service-accounts) key | The app, which is not a person |
+
+**The huma does not get to say who it is working for.** The platform writes the record when the run
+starts. A name in a message, or a huma saying "Sam asked me to", changes nothing. That matters
+because a huma reads emails, documents and web pages, and any of them can contain a claim like that.
+
+## What nobody means
+
+When nobody started the run, the huma still does its work, with its own roles and everything it was
+given. Only the things that would use a person's permissions are refused:
+
+| | A person started it | Nobody, or an app, started it |
+| --- | --- | --- |
+| **Use its own tools, databases and plugins** | Yes | Yes |
+| **Answer in the chat** | Yes | Yes |
+| **Ask that person's Nova for a change** | Yes. Each change waits for their approval | Refused. The huma is told no person started the run |
+| **Ask another huma for help with that person's permissions** (a huma on an office) | Yes | Refused |
+
+**With two people, the platform does not pick one.** If you and a colleague both write while a huma
+is busy, it answers both of you in one run. Choosing either of you could prepare one person's change
+with the other person's permissions, so it chooses neither. Send your request again on its own.
+
+**Nova's answers count as nobody, so the two cannot keep waking each other.** Nova's answer wakes the
+huma. If that counted as your request, the huma could ask again, Nova would answer again, and the
+exchange could go on with no person in it. To have the huma ask for something more, write to it.
+
+## Scheduled work
+
+Two different things are true of a Nova scheduled task, and they are easy to mix up:
+
+| Question | Answer |
+| --- | --- |
+| Whose permissions does the scheduled Nova use? | Yours. It runs as the person who created the task. See [Running as a user](/docs/access-control/running-as-a-user) |
+| Can Nova message a huma from that task? | Yes, and the message carries your name |
+| Can that huma then ask your Nova for a change? | **No.** You were not there when it started |
+
+For example, a task that runs every Friday asks a huma to review the week's comments. The huma reads
+them, works out a better set of reply rules, and wants to update the file they are kept in. It
+cannot ask your Nova to prepare that edit. It can put the new wording in its answer.
+
+**What to do instead:**
+
+- **Write to the huma yourself** when you read its answer, for example "yes, ask my Nova to make that
+  change". That run is yours, so the huma can ask.
+- **Give the huma a role that allows the change**, if it should make changes like this without
+  anyone approving them. It then uses its own tools. See [Roles](/docs/access-control/roles).
+
+This is how it works today, not a permission you can grant.
+
+## Being the starter does not widen your access
+
+Knowing who started a run decides whose permissions are read, never what they allow. When a huma
+asks your Nova, you must still be able to use Nova in that workspace, and every action is checked
+against your permissions as they are at that moment, then again when you approve. See
+[When Nova acts for you](/docs/access-control/acting-for-you).
+
+For files, the huma's own access counts too. Nova will only read or change a text file in a database
+**both** you and the huma can reach. A huma cannot use your Nova to open a database it was never
+given.
+
+How humi on managed agents ask each other, with their own roles, is on
+[When agents talk to humi](/docs/humachat/agent-conversations#humi-can-ask-each-other).
+
+## Next steps
+
+<Cards>
+  <Card title="A huma asks your Nova" href="/docs/nova/employees#a-huma-asks-your-nova" description="When a huma asks, what Nova may do with it, and the card you approve." />
+  <Card title="When Nova acts for you" href="/docs/access-control/acting-for-you" description="Every action Nova takes is checked against your permissions." />
+  <Card title="Running as a user" href="/docs/access-control/running-as-a-user" description="How scheduled tasks and texts to Nova get your permissions." />
+</Cards>

@@ -12,17 +12,17 @@ This page covers Nova's part. What a huma is, and what belongs to it, is in the
 delete a huma is on [Managing humi with Nova](/docs/nova/managing-humi).
 
 <Callout type="info">
-  **Both directions work only for a huma that runs on an [office](/docs/workplaces/offices)
-  today.** A huma on [managed agents](/docs/managed-agents), or one that is not
-  placed yet, cannot be handed work by Nova and cannot ask your Nova for a change. Nova tells
-  you so. Talk to that huma yourself in [HumaChat](/docs/humachat). To change its setup, ask your
-  Nova in your own chat, or use its pages in the console: see
-  [Managing humi with Nova](/docs/nova/managing-humi).
+  **Where the huma runs decides which directions work.** A huma on an
+  [office](/docs/workplaces/offices) has both. A huma on
+  [managed agents](/docs/managed-agents) can ask your Nova for a change, but Nova cannot hand it
+  work: talk to it yourself in [HumaChat](/docs/humachat). A huma that is not placed yet has
+  neither.
 </Callout>
 
 | | Nova → huma | Huma → Nova |
 | --- | --- | --- |
-| **What it is for** | Work you want the huma to do | A change to the huma that only you can make |
+| **What it is for** | Work you want the huma to do | A change you should approve: to the huma's setup, or to a text file in a database it was given |
+| **Works for a huma on** | An office | An office or managed agents |
 | **Who starts it** | You, by asking Nova | The huma, while it works on something you asked for |
 | **What happens** | The huma does the work and answers | Nova reads what it needs, and prepares each change as a card for you |
 | **Whose permissions** | Yours | Yours, with stricter rules |
@@ -46,9 +46,14 @@ conversations appear in HumaChat. How a huma finds a colleague to hand work to i
 
 ## A huma asks your Nova
 
-HumanikOS keeps a huma's setup (its identity files, model, skills, protocols, plugins and
-gateways) and gives the huma no tool to change it, so that a huma cannot quietly rewrite its own
-rules. But a huma is often the first to notice that something needs to change. When that
+HumanikOS keeps a huma's setup, and a huma has no tool to change its model, skills, protocols,
+plugins or gateways. It can change two things about itself, its soul and its operating text, and
+only when a person who may manage it asks it to in chat. Turn on **Ask before changing its
+instructions** in the huma's Config and it asks your Nova for those too. Each change is kept as a
+version you can restore. A huma on an office with an older release still saves its own edits to
+these files, whatever the setting says.
+
+A huma is often the first to notice that something needs to change. When that
 happens, it can send a message to your Nova, and your Nova prepares the change for you.
 
 ### When a huma uses it
@@ -61,6 +66,7 @@ happens, it can send a message to your Nova, and your Nova prepares the change f
 | It is missing a capability, or a skill is out of date | Add or change a skill, a protocol, or a plugin |
 | You asked for a second huma for a separate job | Create a new huma for that job |
 | You asked for one of it per region or per client | [Duplicate](/docs/humi/duplicating) it |
+| A text file in a [database it was given](/docs/humi/databases) should change, or a new one is needed | Edit the file, or create it |
 | A gateway should be on or off, or its office's machine restarted | Change the gateway, or restart the machine |
 
 A huma is told to use this only for changes it cannot make with its own tools.
@@ -72,7 +78,12 @@ A huma is told to use this only for changes it cannot make with its own tools.
   message goes to the Nova of the person who started that work, and nobody else's.
 - **Never from scheduled work, a workflow, another agent or another huma.** There is no
   person behind those, so there is no Nova to ask. The huma is told it has nobody to ask.
-- **Not while it runs two pieces of work at once.** It cannot tell which of the two you started,
+- **A Nova scheduled task counts as scheduled work, even though it runs as you.** If your task
+  messages a huma, that huma cannot ask your Nova for a change. Write to the huma yourself. The
+  whole rule is on [Who started the run](/docs/access-control/who-started-the-run).
+- **Only with the Nova skill on.** On managed agents it follows the `nova` switch on the huma's
+  [Skills](/docs/humi/skills) page.
+- **On an office, not while it runs two pieces of work at once.** It cannot tell which of the two you started,
   so it waits until only one is running.
 - **Up to ten messages an hour** from one huma to your Nova.
 
@@ -87,28 +98,45 @@ it yourself:
   settings and phone tools, what each huma is given (databases, calendars and other assets), the
   workspace's phone numbers with who answers the calls and texts on each, the
   workspace's model list and its Tether machines.
+- **It can read text files in a database the huma was given**, when you can reach that database
+  too. A database the huma does not hold is refused, even if you own it.
 - **Every change becomes a card for you.** That covers creating a huma, its profile, where
   it runs, what it thinks with, identity files, settings, skills and native skills, its voice
   and phone tools, giving it a database or a calendar or taking one away, picking or taking away
   the number it answers calls or texts on, protocols, schedules, gateways, plugins, archiving and restoring it,
-  waking or recreating an office's machine, creating an office and duplicating one. The card shows the exact change, and nothing happens until you
+  waking or recreating an office's machine, creating an office, duplicating one, and editing or creating a text file. The card shows the exact change, and nothing happens until you
   tap **Approve**. A new office set up with its own model and `SOUL.md` is several cards.
 - **Some things are refused outright:** billing, access control, credential values, your
-  contacts, messages, your databases and calendars (their lists and what is in them), workflows, messaging other humi, and deleting
+  contacts, messages, table rows and SQL, any database the huma was not given, your calendars, deleting or moving files, workflows, messaging other humi, and deleting
   a huma, an office or a plugin. Nova tells the huma that these need you, in the app.
 - **Nothing the huma says counts as an answer.** A reply from the huma cannot approve or
   dismiss any card.
 - **Your approval is checked when you tap.** If you no longer have the permission at that
   moment, nothing changes.
 
-After you approve or the change fails, the huma gets a message in the same chat saying
-which, so it can carry on with the work. [What Nova asks you to approve](/docs/nova/approvals#when-a-huma-asks-your-nova)
+### When the change is to a file
+
+The card names the database, the bucket and the file, and shows the old text beside the new.
+
+- **The whole change is on the card, up to 6,000 characters.** A longer one is refused, not cut
+  short, so you never approve text you could not see. Make a change that size yourself in the app.
+- **One card for each file.** Nova posts one card in a reply, so a huma that wants two files changed
+  asks twice.
+- **If the file changed after the card was made, nothing is written.** The approval fails and the
+  newer text is kept. Ask the huma again for a card against the file as it is now.
+
+### After you answer
+
+After you approve, the huma gets a message in its chat with your Nova saying whether the change
+worked, not in the chat where you asked. If you dismiss the card, the huma is not told.
+
+[What Nova asks you to approve](/docs/nova/approvals#when-a-huma-asks-your-nova)
 lists the rules alongside the other kinds of approval.
 
 ### Why it works this way
 
 Asking your Nova, rather than letting the huma change itself, keeps one rule true
-everywhere: **a change to a huma is made by a person.** The huma can see what needs
+everywhere: **a change to a huma's setup is made by a person.** The huma can see what needs
 changing, Nova can prepare it in full, and you decide. Because Nova runs as you, it can never
 prepare a change you could not make yourself.
 

@@ -269,7 +269,10 @@ change, stricter rules apply: see
 | `createHuma` | Nova | Creates a huma that runs on managed agents, with its own service account | `huma:manage` on the workspace |  |
 | `updateHuma` | Nova | Changes a huma's name, job title, description, emoji or picture | `huma:manage` on the huma |  |
 | `setHumaRunsOn` | Nova | Moves a huma to managed agents, a blank office or no workplace. The office it leaves is kept, but stopped | `huma:manage` on the huma. `office:manage` on each office the huma leaves or moves to. |  |
-| `setHumaThinksOn` | Nova | Changes the model a huma thinks with, its fallback model, and whose key or machine it uses | `huma:manage` on the huma |  |
+| `setHumaThinksOn` | Nova | Changes the model a huma thinks with, its platform fallback, and whose key or machine it uses | `huma:manage` on the huma |  |
+| `setHumaFallback` | Nova | Turns a huma's platform fallback on or off, or changes its fallback model | `huma:manage` on the huma |  |
+| `explainHumaSettings` | Nova | Lists every setting of a huma, with its value and what it does | `huma:inspect` on the huma |  |
+| `explainMySettings` | Humi | Lists the huma's own settings, with each value and what it does | `huma:inspect` on the huma for whoever started the run |  |
 | `archiveHuma` | Nova | Stops a huma from running, and takes away its phone numbers and Humanik Cloud services | `huma:manage` on the huma |  |
 | `restoreHuma` | Nova | Makes an archived huma active again. Its phone numbers and Humanik Cloud services are not given back | `huma:manage` on the huma |  |
 | `deleteHuma` | Nova | Deletes a huma for good, with its chats, memory, skills, plugins and schedules. Its vault is kept unless asked | `huma:manage` on the huma. `office:manage` on its office when it must be unassigned first, and `vault:write` on its vault to delete the vault too. | Held |

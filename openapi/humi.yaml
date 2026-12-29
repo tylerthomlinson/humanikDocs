@@ -632,9 +632,21 @@ components:
                 out it is read from the machine, which must then be online.
         fallback:
           type: object
-          description: A platform model kept with the setting. Default `anthropic/claude-sonnet-5`. It cannot be a machine's model.
+          description: |
+            The platform fallback. For a huma that thinks with a machine, a run
+            nobody is watching moves to this model when the machine cannot answer.
+            A field left out keeps its saved value.
           properties:
-            model: { type: string }
+            model:
+              type: string
+              description: A platform model. Default `anthropic/claude-sonnet-5`. It cannot be a machine's model.
+            enabled:
+              type: boolean
+              default: true
+              description: |
+                `false`: the run fails with the reason instead, and nothing is
+                billed. Not used on an office yet. When it was never set it is
+                left out of the answer, and it is on.
 
     HumaConfigPatch:
       type: object

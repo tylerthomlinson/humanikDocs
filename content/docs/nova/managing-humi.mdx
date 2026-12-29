@@ -69,6 +69,15 @@ such as scheduled runs, when the machine is offline, and on an office when the
 workspace's own key fails, as
 [Thinks with](/docs/humi/thinks-with#when-the-machine-is-offline) describes.
 
+**Nova can turn the platform fallback on or off.** Ask "turn off the platform fallback for the
+front desk". With it off, a run nobody is waiting on fails with the reason when the machine cannot
+answer, and no credit is spent. It is on unless you turn it off, and Nova can set it while it puts a
+huma on a machine. See
+[Turning the platform fallback off](/docs/devices/fallback#turning-the-platform-fallback-off).
+
+**Nova can explain every setting.** Ask "how is the front desk set up?" and Nova lists the huma's
+settings, each with its value and what it does.
+
 **A machine must be in the list to be picked.** A machine shows there once it has been given to
 the workspace and has reported its models, also while it is offline, marked offline, with the
 models it last reported. A machine that has never reported its models has no rows in the list, so saving it for a huma is refused until it has.
@@ -342,7 +351,9 @@ in the last column, as you.
 | `updateHuma` | Changes its name, title, description, emoji or picture | `huma:manage` |
 | `setHumaRunsOn` | Moves it to managed agents, a blank office, or nowhere | `huma:manage`, and `office:manage` on each office the move touches |
 | `assignHumaToOffice` | Places a huma on managed agents, or one that runs nowhere, on a blank office | `huma:manage`, and `office:manage` on that office |
-| `setHumaThinksOn` | Sets what it thinks with, and the fallback model | `huma:manage` |
+| `setHumaThinksOn` | Sets what it thinks with, the fallback model, and whether the platform fallback is on | `huma:manage` |
+| `setHumaFallback` | Turns the platform fallback on or off, or changes the fallback model | `huma:manage` |
+| `explainHumaSettings` | Lists every setting, with its value and what it does | `huma:inspect` |
 | `listModels` | Reads the workspace's model list, 25 rows by default, at most 100 | `nova:read` on the workspace |
 | `listTetherMachines` | Lists the workspace's Tether machines, with owner, online or last seen, Tether mode, models and the humi that think with each | `huma:read` on the workspace; `nova:read` on the workspace for the models |
 | `archiveHuma` | Archives it | `huma:manage` |

@@ -94,7 +94,9 @@ conversations a huma may be in at once is on [Limits](/docs/managed-agents/limit
 
 A huma that thinks with [Tether](/docs/devices) needs the machine online. If it
 is not, a scheduled run does not fail: it moves to the huma's **Fallback model**,
-a Humanik platform model, for the rest of that run, billed to your credit. See
+a Humanik platform model, for the rest of that run, billed to your credit. If the
+huma's [platform fallback is off](/docs/devices/fallback#turning-the-platform-fallback-off),
+the scheduled run fails with the reason instead. See
 [Billing and fallback](/docs/managed-agents/billing-and-fallback).
 
 ## What pauses a schedule

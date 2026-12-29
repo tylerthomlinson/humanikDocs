@@ -1,6 +1,6 @@
 ---
 title: When the machine cannot answer
-description: "What happens to a run when the machine it thinks with is offline or fails: a person's chat fails at once, a run nobody is watching moves to the platform model, and what each one costs."
+description: "What happens to a run when the machine it thinks with is offline or fails: a person's chat fails at once, a run nobody is watching moves to a platform model unless you turn that off, and what each one costs."
 ---
 
 When a run is set to think with a machine and the machine cannot answer, one of
@@ -22,6 +22,7 @@ This covers Nova, and every huma that runs on
 | --- | --- | --- |
 | **A person**, in the app or in HumaChat | The run fails at once, with `Local device unavailable:` and the reason | The run fails, with `LLM call failed:` and the machine's own error |
 | **Nobody is watching**: a huma's [scheduled run](/docs/managed-agents/scheduled-runs), a huma run started with an API key, a [Nova scheduled task](/docs/nova/scheduled-tasks), a [text message to Nova](/docs/nova/texting), an office's message to Nova, or a run started with a service account key through `POST /ai/run` | The run uses the fallback model, billed as platform use | The turn is run again in the cloud on the fallback model, billed as platform use |
+| **Nobody is watching, and the platform fallback is off** | The run fails, with `Local device unavailable:`, the reason, and that the fallback is off. Nothing is billed | The run fails, with `LLM call failed:`, the machine's own error, and that the fallback is off. Nothing is billed |
 
 **Why a person's run fails instead.** Choosing a machine is a choice about where
 the conversation goes. A person is there to see the error and fix the machine,
@@ -31,6 +32,27 @@ the cloud rather than lost.
 
 A message posted in a HumaChat chat counts as a person's run, including one that
 arrived from a synced channel.
+
+### Turning the platform fallback off
+
+The platform fallback is **on** unless you turn it off. Turn it off when a run
+must use your machine or not run at all: the work needs that machine's files, its
+content must not go to a cloud model, or you do not want the credit spent.
+
+| For | Where | Who can change it |
+| --- | --- | --- |
+| A huma | Its **Thinks with** page, under **When the machine cannot answer (fallback)**. Or ask Nova: "turn off the platform fallback for the front desk" | `huma:manage` on the huma |
+| Your own Nova | Nova's **Scheduled** page, under **When your machine cannot answer**. It covers your scheduled tasks, your texts to Nova and what humi ask your Nova | `nova:manage` on the workspace |
+
+With it off, a run that fails is not tried again later by itself. A scheduled run
+shows as failed with the reason, and the schedule keeps its next time.
+
+Through the API, a huma's switch is `inference.fallback.enabled` on
+`PATCH /w/{workspaceId}/humas/{humaId}/config`, and Nova's is `fallback.enabled` on
+`PATCH /nova/model-preference`. A missing value means on.
+
+**On an office the switch has no effect yet.** An office follows
+[its own rules](#on-an-office).
 
 ### What "cannot be used" means
 
@@ -55,10 +77,9 @@ whether the machine is still working on the turn.
 ### What a fallback run does
 
 - **It uses the fallback model.** For a huma, that is its own **Fallback model**,
-  chosen on its **Thinks with** page under **When the machine is offline
-  (fallback)**. If none is chosen, and for Nova, which has no Fallback model
-  setting, it is the platform's default model. Either way it is a Humanik
-  platform model, on Humanik's key.
+  chosen on its **Thinks with** page. For Nova, it is the one you chose on
+  Nova's **Scheduled** page. If none is chosen, it is the platform's default
+  model. Either way it is a Humanik platform model, on Humanik's key.
 - **It is billed as platform use**, at the platform's price. See
   [What Tether costs](/docs/devices/billing).
 - **The agent is told.** A notice is added to the run telling the huma or Nova
@@ -94,6 +115,8 @@ in a row it stops falling back for five minutes. The details are on
 **Keep a machine that matters switched on.** A closed laptop is the normal state
 of an enrolled machine, not an error. But if the local part of a job is the
 point, such as reading files on that computer, a fallback cannot do it.
+[Turn the fallback off](#turning-the-platform-fallback-off) for that huma, so the
+run fails with the reason instead.
 
 **Watch for "Fell back to platform" in billing usage.** It is the only record of
 a fallback on managed agents. A steady run of them means the machine is often

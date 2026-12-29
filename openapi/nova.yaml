@@ -145,6 +145,15 @@ components:
             $ref: '#/components/schemas/Error'
 
   schemas:
+    NovaPlatformFallback:
+      type: object
+      description: |
+        What a run nobody is watching does when the chosen machine cannot answer.
+        Left out until it is set, which means on, with the platform default model.
+      properties:
+        enabled: { type: boolean }
+        model: { type: string }
+
     NovaCronSchedule:
       type: object
       description: |
@@ -1698,6 +1707,8 @@ paths:
                       workspaceId: { type: string }
                       userId: { type: string }
                       modelId: { type: string }
+                      cronModelId: { type: string, description: The model for scheduled tasks. Left out when they use `modelId`. }
+                      fallback: { $ref: '#/components/schemas/NovaPlatformFallback' }
                       updatedAt: { type: string, format: date-time }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1709,7 +1720,10 @@ paths:
       summary: Set model preference
       tags: [Preferences]
       description: |
-        Chooses which model Nova runs on for this caller in this workspace.
+        Chooses which model Nova runs on for this caller in this workspace, the
+        model for scheduled tasks, and the platform fallback. Send at least one of
+        `modelId`, `cronModelId` and `fallback`.
+
         The choice belongs to the caller: sent with an API key, it sets the
         key's service account's model, which the console does not show. See
         [Using Nova with a key](/docs/access-control/service-accounts#using-nova-with-a-key).
@@ -1720,7 +1734,7 @@ paths:
         pass an `id` from
         [List models](/docs/api-reference/nova/preferences/listNovaModels).
 
-        **The value is not checked against the catalogue on save.** An id that
+        **`modelId` is not checked against the catalogue on save.** An id that
         does not resolve is stored and surfaces as a failed turn later, so take
         it from the list rather than typing it.
 
@@ -1735,9 +1749,26 @@ paths:
                 workspaceId: { type: string }
                 modelId:
                   type: string
-                  description: Required. `auto`, or an id from the catalogue.
+                  description: '`auto`, or an id from the catalogue.'
                   examples: [auto]
-              required: [workspaceId, modelId]
+                cronModelId:
+                  type: [string, 'null']
+                  description: The model for scheduled tasks. `null` makes them use `modelId`.
+                fallback:
+                  type: object
+                  additionalProperties: false
+                  description: |
+                    The platform fallback, for a run nobody is watching when the
+                    chosen machine cannot answer. A field left out is unchanged.
+                    See [When the machine cannot answer](/docs/devices/fallback).
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: '`false`: the run fails with the reason, and nothing is billed. On until it is set.'
+                    model:
+                      type: [string, 'null']
+                      description: A platform model from the catalogue. It is checked on save. `null` goes back to the platform default.
+              required: [workspaceId]
       responses:
         '200':
           description: Saved.
@@ -1751,9 +1782,11 @@ paths:
                     type: object
                     properties:
                       modelId: { type: string }
+                      cronModelId: { type: string }
+                      fallback: { $ref: '#/components/schemas/NovaPlatformFallback' }
                       updatedAt: { type: string, format: date-time }
         '400':
-          description: '`workspaceId` or `modelId` is missing.'
+          description: '`workspaceId` is missing, nothing to change was sent, or `fallback` is not valid.'
           content:
             application/json:
               schema:
@@ -1762,7 +1795,7 @@ paths:
                 missing:
                   value:
                     success: false
-                    error: modelId is required
+                    error: modelId, cronModelId or fallback is required
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/ServerError' }

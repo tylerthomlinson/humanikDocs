@@ -2940,7 +2940,7 @@ paths:
           description: Allocated.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400':
-          description: '`websiteId` is missing.'
+          description: '`websiteId` is missing, or `workspaceId` was sent in the body too and is not the one in the query.'
           content:
             application/json:
               schema:
@@ -2950,6 +2950,11 @@ paths:
                   value:
                     success: false
                     error: websiteId is required
+                differentWorkspaces:
+                  summary: The query and the body name different workspaces
+                  value:
+                    success: false
+                    error: The workspaceId in the body is not the one in the query. Send the same one in both.
         '403':
           $ref: '#/components/responses/Forbidden'
 
@@ -2963,6 +2968,15 @@ paths:
       description: |
         Allocates a website and, optionally, the plugins it needs, in one
         call. Requires `office:manage`.
+
+        **With plugins, it also requires `huma:manage` on the huma the office
+        runs**, because the plugins are installed on that huma. Without it the
+        call returns `403` and nothing is allocated, the website included.
+        Leave `includeIntegrations` out, or send an empty list, to allocate the
+        website alone with `office:manage`.
+
+        On an office with no huma, the website is allocated and each plugin is
+        reported as failed.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       requestBody:
@@ -2986,7 +3000,7 @@ paths:
           description: Allocated.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400':
-          description: '`websiteId` is missing, or `includeIntegrations` is not an array of strings.'
+          description: '`websiteId` is missing, `includeIntegrations` is not an array of strings, or `workspaceId` was sent in the body too and is not the one in the query.'
           content:
             application/json:
               schema:
@@ -3000,8 +3014,28 @@ paths:
                   value:
                     success: false
                     error: includeIntegrations must be a string[]
+                differentWorkspaces:
+                  summary: The query and the body name different workspaces
+                  value:
+                    success: false
+                    error: The workspaceId in the body is not the one in the query. Send the same one in both.
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: |
+            You lack `office:manage` on the office, or you sent
+            `includeIntegrations` and lack `huma:manage` on the huma the office
+            runs. In the second case nothing was allocated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noHumaManage:
+                  summary: Plugins, without huma:manage on the office's huma
+                  value:
+                    success: false
+                    error: Forbidden
+                    message: "Installing plugins with a website changes the office's huma. You do not have permission to perform 'huma:manage' on workspace/ws_a1b2c3/huma/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90. No role assignments found for user"
+                    action: huma:manage
 
   /offices/{officeId}/iam:
     parameters:

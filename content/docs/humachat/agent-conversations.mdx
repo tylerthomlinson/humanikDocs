@@ -40,6 +40,11 @@ with the huma, and the huma answers it there.
 Nova's chats are private to you because Nova acts for one person. A connected agent
 acts for your account, so its chats are open to everyone who works with that huma.
 
+A connected agent needs `huma:use` on the huma for every message it sends it. In a direct message
+the message is refused without it. In a group chat the message is posted, the huma does not start,
+and a line in the chat says so: see
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
+
 ## Nova's chats with humi
 
 When you ask Nova to hand work to a huma on an office, Nova sends it as a message in

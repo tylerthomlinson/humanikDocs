@@ -9,7 +9,7 @@ huma for the front desk", "which of my humi are on Tether?", "switch Sam to Clau
 console pages, acting as you, so it can only do what you could do on those pages yourself.
 
 This page covers what you can ask for, how Nova picks a model or a machine, how it sets up a
-huma's voice, phone tools and skills, how it gives a huma databases and calendars and the numbers it answers calls and texts on, what it asks before acting and what waits for a card, and what
+huma's voice, phone tools and skills, how it gives a huma databases and calendars and the numbers it answers calls and texts on, how it works with a huma's schedules, what it asks before acting and what waits for a card, and what
 stays in the console. It ends with Nova's tools by name. How Nova hands work to a huma, and how
 a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova/employees).
 
@@ -28,10 +28,10 @@ a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova
 | Archive it, or bring it back | Archives or restores it. See [Archive, restore and delete](/docs/humi/archive-and-delete) | `huma:manage` on the huma |
 | Delete it | Shows a card. The huma is deleted only when you tap **Approve** | `huma:manage` on the huma, and more for its vault and its office (below) |
 | Its Soul or Operating text, skill drafts or plugins | Reads and changes them. See [Memory and files](/docs/humi/memory-and-files), [Skills](/docs/humi/skills) and [Plugins](/docs/humi/plugins) | `huma:inspect` to read, `huma:manage` to change |
-| The schedules of a huma on an office | Reads and changes them | `office:read` on that office to read, `office:manage` to change |
+| Its [schedules](/docs/managed-agents/scheduled-runs), wherever it runs | Lists them, makes one, changes one, turns one on or off, deletes one, or runs one now (see [A huma's schedules](#a-humas-schedules)) | `huma:inspect` to list. `huma:manage` for everything else, and `office:manage` on its office to make one for a huma on an office |
 | Give it a database or a calendar, or take one away | Gives or removes it, the same as the huma's **Asset allocations** page, and tells you what the huma can do in each database (see [Giving a huma databases and calendars](#giving-a-huma-databases-and-calendars)) | `huma:inspect` to see what it has, `huma:manage` to change it |
 | Give it a number for calls or texts, or take one away | Lists the workspace's numbers with who answers the calls and the texts on each, then picks one for calling or for texting (see [Giving a huma a phone number](#giving-a-huma-a-phone-number)) | `huma:inspect` to list. `huma:manage` on the huma and `phone:manage` on the workspace to pick |
-| Its other Config settings, such as limits and timezone | Reads them, and changes them for a huma on an office | `huma:inspect` to read. A change needs `office:manage` on the office it runs on. For a huma on managed agents, use its **Config** page |
+| Its other Config settings, such as limits and timezone | Reads them, and changes them for a huma on an office | `huma:inspect` to read, `huma:manage` on the huma to change, the same as its **Config** page. For a huma on managed agents, use that page |
 
 Using Nova at all needs `nova:manage` on the workspace. The permission each action needs is
 checked as you, every time. See [When Nova acts for you](/docs/access-control/acting-for-you).
@@ -250,12 +250,52 @@ number is also a console step.
 Listing needs `huma:inspect` on the huma. Picking or clearing a number needs `huma:manage` on the
 huma and `phone:manage` on the workspace, checked as you, the same as the console.
 
+## A huma's schedules
+
+A [schedule](/docs/managed-agents/scheduled-runs) starts a huma's work at a set time, once or again
+and again. It holds the message the huma is given each time, such as "check yesterday's bookings".
+Ask Nova "what does Sam do on a schedule?", "have the front desk check yesterday's bookings every
+weekday at 8", "pause Sam's invoice check" or "run the morning report now". It works for a huma on
+managed agents and for one on an office, and it is the same list as the huma's **Crons** tab.
+
+| You ask | Nova | Needs |
+| --- | --- | --- |
+| What is on its schedule | Lists its schedules, with when each runs, the message the huma is given and how the last run went | `huma:inspect` on the huma |
+| A new schedule | Makes it: once at a set time, every so often, or a cron expression. If you name no time zone, a cron expression uses the workspace's | `huma:manage` on the huma, and `office:manage` on its office when it runs on one |
+| A new time, name or message | Changes only what you name. A schedule given a new cron expression keeps its time zone, unless you name another | `huma:manage` on the huma |
+| Turn one off, or on again | Does it. The schedule is kept | `huma:manage` on the huma |
+| Delete one | Deletes it | `huma:manage` on the huma |
+| Run one now | Starts it within about 15 seconds, once. When it runs next does not change | `huma:manage` on the huma |
+
+- **Run now does the real work.** The huma sends, writes and spends as it does at the set time. The
+  schedule must be on. If it is off, ask Nova to turn it on first.
+- **Where you read the results.** For a huma on managed agents, each run of a schedule you asked for
+  is posted in your own HumaChat chat with the huma, while you hold `huma:use` on it. See [Where the
+  answer appears](/docs/managed-agents/scheduled-runs#where-the-answer-appears). For a huma on an
+  office, the run is not posted there: ask Nova how the last run went.
+- **The huma needs an office or managed agents to run on.** A schedule cannot start a huma that
+  has no workplace, runs on a machine only or is archived, and Nova cannot make a new one for it.
+  Nova can still list, change and delete the ones it has.
+- **Nova does not move a schedule to another huma.** Ask it to turn the old one off and make the
+  same one for the other huma.
+- **When a huma asks your Nova** for a schedule to be made, changed, turned on or off, deleted or
+  run now, each one is a card for you. It names the huma and the schedule, and shows the message the
+  huma will be given. Nothing happens until you tap **Approve**, and your permissions are checked again
+  then. Listing needs no card. See [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova).
+
+These are the huma's schedules. The work your own Nova does on a schedule is on
+[Scheduled tasks](/docs/nova/scheduled-tasks).
+
+An older schedule on an office that belongs to no huma is reached through the office instead:
+`office:read` on it to list, `office:manage` to change.
+
 ## What Nova asks first, and what needs a card
 
 **Nova is told to say what it will change and ask before it changes a huma.** That covers
 creating, renaming, moving, changing what it thinks with, archiving, restoring, every voice,
 phone tool, native skill or own skill change, giving or taking away a database or a calendar,
-and picking or clearing the number it answers calls or texts on. It is an instruction Nova follows, not a lock: if your message
+and picking or clearing the number it answers calls or texts on. It does not cover schedules: Nova
+makes, changes, deletes or runs one when you ask for it. Asking first is an instruction Nova follows, not a lock: if your message
 already names the change, Nova may go ahead. To stop someone from changing a huma, leave
 `huma:manage` out of their roles.
 
@@ -274,7 +314,7 @@ Deleting cannot be undone; archiving can. See [Archive, restore and delete](/doc
 | --- | --- | --- |
 | A chat | Done as you | A card. Tap **Approve** |
 | [By text](/docs/nova/texting) or from a [scheduled task](/docs/nova/scheduled-tasks) | Done as you | The card waits in the app |
-| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills, own skills, databases, calendars and phone numbers take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
+| [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills, own skills, databases, calendars, phone numbers and schedules take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
 | A program, with an [API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key) | Done as the key's service account | Done at once, within the key's roles |
 | [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova) | Each change is a card for you. Changing whether a huma asks before it changes its instructions is refused | Refused |
 
@@ -327,9 +367,14 @@ in the last column, as you.
 | `listHumaPhoneNumbers` | Lists the workspace's numbers, with what each can carry, the huma that answers its calls, the huma that answers its texts, whether it is assigned to Nova, and the office that holds it | `huma:inspect` |
 | `setHumaCallingNumber` | Picks or clears the number it answers calls on. Does not switch phone calls on | `huma:manage`, and `phone:manage` on the workspace |
 | `setHumaTextingNumber` | Picks or clears the number it answers texts on. Refuses a number assigned to Nova | `huma:manage`, and `phone:manage` on the workspace |
+| `listCrons` | Lists its schedules | `huma:inspect` |
+| `createCron` | Makes a schedule | `huma:manage`, and `office:manage` on its office when it runs on one |
+| `updateCron` | Changes a schedule, or turns it on or off | `huma:manage` |
+| `deleteCron` | Deletes a schedule | `huma:manage` |
+| `runCron` | Starts a schedule that is on, once, now | `huma:manage` |
 
 Every permission without a scope is on the huma. In a talk, the voice, phone tool, native skill,
-own skill, database, calendar and phone number tools, and `setHumaSelfEdits`, are reached with
+own skill, database, calendar, phone number and schedule tools, and `setHumaSelfEdits`, are reached with
 `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
 
 ## Next steps
@@ -338,4 +383,5 @@ own skill, database, calendar and phone number tools, and `setHumaSelfEdits`, ar
   <Card title="Humi" href="/docs/humi" description="What a huma is, what belongs to it, and the console page for each part." />
   <Card title="Thinks with" href="/docs/humi/thinks-with" description="The three kinds of model a huma can think with, and what each costs." />
   <Card title="What Nova asks you to approve" href="/docs/nova/approvals" description="Every card Nova shows, and how you answer it in each place." />
+  <Card title="Built-in tools" href="/docs/humi/built-in-tools" description="Every other tool Nova has." />
 </Cards>

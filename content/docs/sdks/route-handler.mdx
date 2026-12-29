@@ -321,7 +321,7 @@ put it in the context yourself.
 | `429` | `rate_limited`, `daily_cap` | Over a limit, or HumaChat itself is limiting. `retryAfter` says how many seconds to wait |
 | `500` | `internal_error` | Your `auth()`, `context()` or ownership store threw |
 | `410` | `after_not_found` | The message a long-poll starts after is no longer in the thread, because the chat was cleared. Read the thread again |
-| `502` | `huma_unavailable` | HumaChat answered with an error. The details go to `onError` only |
+| `502` | `huma_unavailable` | HumaChat answered with an error, for example `403` when your key no longer holds `huma:use` on the huma. The details go to `onError` only |
 | `503` | `not_configured` | No key, workspace or huma ID |
 
 **The busy check is a check, not a lock.** The handler reads the thread just before it

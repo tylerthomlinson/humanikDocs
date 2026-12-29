@@ -44,6 +44,16 @@ Opening one is refused when:
 | The id is an office that has no huma on it | `400` | This office has no huma yet. Create one or move one here in Workplaces. |
 | The id is not a huma in this workspace | `400` | Huma not found in this workspace |
 
+**Every message you send to a huma is checked too.** Each message and each file in a direct
+message with a huma needs `huma:use` on it, the same as opening it. If your access was taken away
+after you opened the conversation, the next message is refused with `403` *You don't have access to
+this huma.*, and nothing is posted. You can still read the conversation. The same happens when a
+huma writes to you first and you may not use it: you can read what it wrote, and you can answer once
+an admin gives you a role with `huma:use` on that huma. A direct message between two people needs no
+`huma:use`. In a group chat, and when you write from Telegram, the message is posted instead, and
+only the huma does not start: see
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
+
 A direct message holds two members only. A third cannot be added: make a group chat
 instead.
 
@@ -117,6 +127,12 @@ group your team already uses. An app you add cannot rename the group, delete it 
 change who is in it. How an app takes part is on
 [Put a huma in your app](/docs/humachat/apps#join-a-group-your-team-already-has).
 
+**Adding someone to a group does not let them use its humi.** A person or an app you add can read
+everything in the group, and starts only the humi they hold `huma:use` on. When they mention
+another one, their message is posted, the huma does not start, and a line in the chat says so. An
+admin gives them `huma:use` on that huma, or on the workspace, if they should use it. See
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
+
 **Add**, and the remove button on each member, show only to people who may change the
 group, as the next part explains. Everyone else sees the members without them. To add
 a member over the API, see
@@ -152,6 +168,11 @@ remove members when they hold `groupchat:create`, the same as someone with
 delete a group, or to change who is in it. To make a group over the API, see
 [Make a group chat](/docs/api-reference/humachat/conversations/createGroupChat).
 
+**A huma's own key makes a group with the huma in it.** When the key of a huma, or of the office
+it runs on, makes a group, the huma joins as the owner. That key cannot name `members` in the
+same call; it adds them afterwards. The roles that come with humi and offices do not include
+`groupchat:create`, so this works only when you grant it.
+
 **A service account key can make a group too.** With `groupchat:create` (or
 `groupchat:manage`), a key makes a group as an app: it joins as the owner, adds only humi it
 may use, and changes the groups it made. No one needs console access for it. How it works is on
@@ -174,7 +195,8 @@ a send fails, your text and files stay in the box so you can try again. A file o
 limit is not added, and the box says which file and why.
 
 Mentions work in a message with files too: write `@` and a name in the caption, and
-only the huma you named is woken.
+only the huma you named is woken. The caption is checked like any message: you need `huma:use` on
+the huma.
 
 **Writing a message.** Enter sends. Shift+Enter or Cmd+Enter (Ctrl+Enter on Windows)
 starts a new line. Text you have not sent is kept for each conversation until you
@@ -299,8 +321,8 @@ Talking to a huma takes three calls:
    Send the huma's id as `recipientId`, and set `recipientType` to `"ai"`. If the
    conversation already exists you get it back, so this is safe to call every time.
 2. **Send** with [Send a message](/docs/api-reference/humachat/messages/sendMessage).
-   A message to a huma is what starts its work. You always send as yourself, so leave
-   out `senderId` and `senderType`.
+   A message to a huma is what starts its work. It needs `huma:use` on the huma, checked on
+   every message. You always send as yourself, so leave out `senderId` and `senderType`.
 3. **Wait for the reply** with [List messages](/docs/api-reference/humachat/messages/listMessages).
    The reply arrives as a later message in the same conversation. Pass `after` set to
    your message's id and `wait=50`: the call returns as soon as someone else writes,

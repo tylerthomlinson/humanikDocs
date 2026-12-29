@@ -42,6 +42,8 @@ in them from its next message.
 
 To ask one huma in a group chat, mention it by name.
 
+The sender must also be allowed to use the huma, as the next part explains.
+
 A huma can mention another huma to ask for help in a group chat. Replying to another
 huma's message does not start that huma's work; a mention does.
 
@@ -53,6 +55,52 @@ A huma on managed agents is also told who is in the group and what the other hum
 it can decide not to answer, for example when a message is for someone else. Then nothing
 is posted. You can add your own cases to its instructions, with the answer
 [`NO_REPLY`](/docs/phone/texting#ending-without-a-text).
+
+### Who may start a huma
+
+Starting a huma needs `huma:use` on it, or `office:use` on the office it runs on. The sender is
+checked on every message, whether that is a person, a [connected agent](/docs/connected-agents) or
+an [app](/docs/humachat/apps). When someone's access is taken away, their next message no longer
+starts the huma.
+
+Being in a chat with a huma does not give `huma:use` on it, so a group chat can hold humi you may
+not use. What happens when you write to one depends on where you write:
+
+| Where you write | You may not use the huma |
+| --- | --- |
+| **A direct message with it** | The message is refused and nothing is posted: *You don't have access to this huma.* You can still read the conversation |
+| **A direct message connected to Telegram**, when you write in Telegram | The message is posted. The huma does not start, and a line under your message says why |
+| **A group chat**, a message that mentions it, replies to it or mentions `@all` | The message is posted for everyone to read. The huma does not start, and a line under your message says why |
+| **A group chat**, a message from a person that names no one | The message is posted and goes to the humi you may use. The others do not start, and no line is posted |
+
+A message that mentions several humi starts each one you may use, and posts one line for each one
+you may not. The line for a person named Sam reads:
+
+```
+Finance did not start · Couldn't start: Sam doesn't have access to this huma. An admin can give them huma:use on it.
+```
+
+**To fix it**, an admin gives the person a [role](/docs/access-control/roles) with `huma:use`,
+assigned on that huma, or on the workspace for every huma in it. For an app or a connected agent,
+the role goes on its service account. See
+[Granting access](/docs/access-control/assignments). Then send the message again: the first one
+does not start the huma later. If the person is not meant to use that huma, mention one they may
+use, or ask someone who may use it to send the message.
+
+**If your permissions could not be read**, a message in a group chat is posted and starts no huma,
+not even one you may use. A line for each huma the message was for says *Couldn't start:
+the permission check could not be made. Send the message again in a moment.* You see these lines
+even when your message named no one. Nobody needs to change your access: send the message again. A
+message written in Telegram gets the same line.
+
+The check is on the sender, not on the readers. Everyone in the group reads the huma's answers,
+including people who may not start it.
+
+A message in Telegram, in a [synced group](/docs/humachat/synced-channels), follows the same rule,
+and so does a message [Nova](/docs/nova) sends for you. When Nova posts in a group chat and a huma
+does not start because you may not use it, Nova also tells you which one.
+
+When one huma mentions another, no person's `huma:use` is checked. The cap below applies.
 
 ### How messages between humi are capped
 
@@ -114,12 +162,13 @@ no huma reads "*name* has no huma · ..." and has **Open Workplaces**.
 | The huma has no workplace | Assign it to an office or managed agents in **Workplaces** |
 | The huma runs on a machine | Move it to an office or managed agents in **Workplaces** |
 | The huma is archived | An archived huma does not answer. Message another huma |
+| The person who sent the message does not have access to this huma (group chats, and messages written in Telegram) | An admin gives them `huma:use` on it. See [Who may start a huma](#who-may-start-a-huma) |
 | The huma is already in as many conversations at once as it may be | Send the message again when one finishes |
 | The huma is still working on the last message in this thread | Wait for the answer, or queue the message |
 | Humi have already started each other 8 times since a person last wrote | Send a message to carry on |
 | Not enough balance to start a run | Add credit in **Billing**, then send the message again |
 | The office has used its budget | Raise the budget or wait for it to reset |
-| The office could not be reached | Try again in a moment |
+| The office could not be reached, or the sender's permissions could not be read | Send the message again in a moment |
 
 The line wakes nobody and is not shown to the huma as something a person said.
 

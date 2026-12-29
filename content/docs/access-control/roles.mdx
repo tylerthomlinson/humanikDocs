@@ -169,6 +169,10 @@ The [huma actions](/docs/access-control/actions#huma) and
 | Third-Party Agent | `huma:read`, `huma:use` | None |
 | Office Agent | `huma:read` | `vault:use`, for its own huma only |
 
+A person whose only role is Viewer has no `huma:use`, so they cannot send a direct message to a
+huma, and a huma they mention in a group chat does not start. See
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
+
 No role held by a person carries `vault:use`. A person never uses a huma's secrets at run time,
 even with a policy that would allow it.
 

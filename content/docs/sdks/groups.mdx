@@ -33,6 +33,15 @@ their messages as the app's. Three things follow, and the SDK handles each one:
 that huma, or mentions `all`. This is the same rule as a group in HumaChat, set out on
 [Humi in chats](/docs/humachat/humi-in-chats#which-messages-wake-a-huma).
 
+**Your key needs `huma:use` on each huma it starts.** HumaChat checks it on every message, for the
+app, because every one of your users' messages is the app's. If a message names a huma your key may
+not use, by a mention or by `all`, the send still succeeds and the message is posted. That huma does not
+start, and a line follows in the thread with
+`systemLine: { kind: 'run_not_started', code: 'no_huma_access' }`. The other humi it names start as
+usual. This can happen in a group a person put your app in, and in a group your app made after
+`huma:use` was taken from its key. To fix it, an admin gives the key's service account `huma:use`
+on that huma.
+
 **Threads belong to the group.** Everyone in a group sees the same threads, so a thread one user
 starts is open to the others. Each huma works through its own queue: a message to a huma that is
 already working waits its turn.
@@ -47,7 +56,7 @@ chat your team can read.
 | --- | --- |
 | **The packages** | `@humanikio/sdk` 0.7.0 or later on your server, and `@humanikio/react` 0.5.0 or later for the hooks. For a group's picture (`faces` and `GroupAvatar`), `@humanikio/sdk` 0.8.0 and `@humanikio/react` 0.6.0 |
 | **A key that may make groups** | `groupchat:create` (or `groupchat:manage`) on the workspace, with `groupchat:send` and `groupchat:read`. Who holds these actions is on [Who can make and change a group](/docs/humachat/direct-messages-and-groups#who-can-make-and-change-a-group) |
-| **`huma:use` on each huma** | The key may add only humi it may use. One huma it may not use refuses the whole group, and nothing is made |
+| **`huma:use` on each huma** | The key may add only humi it may use. One huma it may not use refuses the whole group, and nothing is made. It is checked again on every message |
 | **The huma IDs** | Each huma's `id` from [List humi](/docs/api-reference/humi/humi/listHumas) |
 
 Making the key is step 1 of [Put a huma in your app](/docs/humachat/apps#1-make-a-service-account-and-its-key).
@@ -89,7 +98,9 @@ const answer = await sent.waitForAnswer();
 | `threads.stop(id, { humaId })` | Stops one huma's work, named by its entry in `workingBy`. Needed when more than one huma works in the thread |
 | `group.stopAll(threadId)` | Stops every huma working in the thread, one call each |
 
-`waitForAnswer()` returns the first line that answers your message. When several humi answer,
+`waitForAnswer()` returns the first line that answers your message. A `no_huma_access` line counts:
+it returns `outcome: 'not_started'` with that `code`, and other humi you named can still answer
+after it. When several humi answer,
 read the rest with `messages.poll` or `messages.list`, the same as in a direct message. Each line
 from a huma has its id as `senderId` in `raw`.
 
@@ -169,7 +180,8 @@ const groups: GroupStore = {
 ```
 
 Your app cannot rename or delete a group it did not make, or change its members: HumaChat refuses
-those calls.
+those calls. Being added gives it no `huma:use` either: grant its service account `huma:use` on each
+huma of the group that your users should be able to start.
 
 ### The routes
 
@@ -289,6 +301,11 @@ The handler answers with the same codes as the chat handler, listed on
 **A huma on the `humas` list can still be refused.** The list says which humi your users may
 pick; your key's roles say which humi HumaChat lets it use. Share each huma on the list with the
 key's service account, or `huma_refused` follows.
+
+**A message to a huma your key may not use is not an error.** The send answers as usual, and the
+`no_huma_access` line arrives as a message with `systemLine` set. Read
+[`systemLine.code`](/docs/humachat/apps#7-lines-that-are-not-the-humas-words) to show it in your own
+words.
 
 ## What is not guaranteed
 

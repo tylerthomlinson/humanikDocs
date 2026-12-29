@@ -65,7 +65,7 @@ what your team sees in HumaChat. Then give it these actions:
 | --- | --- | --- |
 | `groupchat:send` | `workspace/{workspaceId}` | Open the direct message, make threads and send |
 | `groupchat:read` | `workspace/{workspaceId}` | Read the answers and the thread's activity |
-| `huma:use` | `workspace/{workspaceId}/huma/{humaId}` | Talk to that one huma. If it should [ask another huma](#when-the-huma-asks-another-huma) for your app, grant this on that huma too |
+| `huma:use` | `workspace/{workspaceId}/huma/{humaId}` | Talk to that one huma. Checked when you open the direct message and on every message you send. If it should [ask another huma](#when-the-huma-asks-another-huma) for your app, grant this on that huma too |
 
 No built-in role holds only these, so make a role for them under **Organization →
 IAM → Roles** (see [Roles](/docs/access-control/roles#forking-a-built-in)). Assign
@@ -116,8 +116,9 @@ curl -X POST "$HOS_API/group-chats/pm" \
 
 `groupChat.id` is the conversation for every later call. **The same key and huma always
 get the same conversation back**, with its history, so it is safe to call this every
-time before you send. The check that you hold `huma:use` runs on every call, so a key
-that loses access cannot open it again.
+time before you send. The check that you hold `huma:use` runs on every call, here and on
+every message you send, so a key that loses access can neither open the conversation nor
+send in it. It can still read what is already there.
 
 | Answer | Why |
 | --- | --- |
@@ -199,6 +200,9 @@ The answer is your own message, stored. It says nothing about the huma yet. Keep
 - **Every message in the direct message starts the huma's work.** No mention is needed.
 - **Leave out `senderId` and `senderType`.** The key decides who sends. A body that
   names anyone else is refused with `403`.
+- **Every send needs `huma:use` on the huma.** Without it the send answers `403` *You don't
+  have access to this huma.*, and nothing is posted. In a [group chat](#group-chats-with-several-humi)
+  the message is posted instead, and only the huma does not start.
 - **Do not retry a send that returned `201`.** Every call adds a message and starts
   more work.
 - **An archived thread refuses messages** with `400` until it is restored.
@@ -352,7 +356,7 @@ the text**, which can change.
 | `run_not_started` | `huma_busy` | The huma is working in as many conversations at once as it may | "Busy, try again in a moment." Send the message again later |
 | `run_not_started` | `run_in_progress` | The huma is already working in this thread on work that did not come through HumaChat | "Busy, try again in a moment." Send it again when that work ends |
 | `run_not_started` | `chain_limit` | Another huma's answer mentioned this huma, but humi have already started each other 8 times since a person or an app last wrote. The line replies to that answer | Nothing went wrong with your message. Send a new message to carry on |
-| `run_not_started` | `unreachable` | The huma's office could not be reached | "Not available right now." Send it again in a moment |
+| `run_not_started` | `unreachable` | The huma's office could not be reached, or the sender's permissions could not be read, so no huma was started | "Not available right now." Send it again in a moment |
 | `run_not_started` | `insufficient_balance` | The account has no credit to start the work | "Not available right now." Add credit in **Billing** |
 | `run_not_started` | `budget_exceeded` | The office has used its spending budget | "Not available right now." Raise the budget, or wait for it to reset |
 | `run_not_started` | `huma_not_placed` | The huma has no place to run | "Not available right now." Place it in **Workplaces** |
@@ -361,6 +365,7 @@ the text**, which can change.
 | `run_not_started` | `huma_has_no_identity` | The huma has no service account of its own, so it cannot run on managed agents | "Not available right now." Check the huma's setup in the console |
 | `run_not_started` | `managed_not_live` | The huma runs on managed agents, which cannot run it right now | "Not available right now." |
 | `run_not_started` | `not_supported_yet` | The huma runs on a machine, which cannot answer in HumaChat yet | "Not available right now." Move it to managed agents or an office |
+| `run_not_started` | `no_huma_access` | In a group chat, or for a message written in Telegram. The sender may not use the huma the message was for. The message was posted, and that huma did not start. The line replies to the message | "This huma is not available to you." An admin gives the sender `huma:use` on the huma: your app's service account when your app sent the message. Then send it again |
 | `run_failed` | `timeout` | The work started and ran out of time | "Something went wrong." Send it again if it is safe to repeat |
 | `run_failed` | `error` | The work started and failed | "Something went wrong." Send it again if it is safe to repeat |
 | `run_failed` | `no_answer` | The work is still going after 2 hours. Its answer will not be posted in this thread | "This is taking too long." Do not send it again without checking what the huma already did |
@@ -553,6 +558,7 @@ A group differs from your direct message in four ways:
 | In a group | Rule |
 | --- | --- |
 | **Who works** | A message starts a huma's work only when it mentions that huma in `mentions`, or mentions `all`. **A message from your app that mentions no one wakes no huma**, unlike a person's in the console. See [Who it wakes](/docs/api-reference/humachat/messages/sendMessage) |
+| **`huma:use`** | Checked on your app for each huma a message names. One it may not use does not start: the message is still posted (`201`), and a line with `systemLine: { kind: "run_not_started", code: "no_huma_access" }` follows for that huma. The others start |
 | **Several at once** | Each mentioned huma works through its own queue, and each answers with its own message. [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun) needs `officeId` when more than one works in the thread: a key of the chat's `activity`, the huma's ID on managed agents or its office's ID on an office |
 | **Members** | The app, as the group's maker, renames it, deletes it, and adds or removes humi with [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember) and the calls beside it. It adds only humi it may use, and never people |
 | **Readers** | Anyone with `huma:use` on any of the group's humi can read it in the console, but not post in it |
@@ -566,6 +572,12 @@ and pick your app ([Adding people, humi and apps](/docs/humachat/direct-messages
 `memberType: "app"`. Your app then reads and posts there like any member, next to the people in
 the group. It cannot rename the group, delete it or change its members, and only a signed-in
 person can add it.
+
+**Being added does not give your app `huma:use`.** Grant its service account `huma:use` on each
+huma in the group it should start. When it mentions another one, the message is posted, that huma
+does not start, and a `no_huma_access` line says so. A person in the group follows the same rule
+with their own roles. See
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
 
 Steps 6 to 9 hold in a group too. A message from your app in a group starts a key run, with the
 rules in step 9. On a TypeScript server, [Group chats](/docs/sdks/groups) does all of this, and

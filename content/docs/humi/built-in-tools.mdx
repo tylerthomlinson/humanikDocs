@@ -1,0 +1,557 @@
+---
+title: Built-in tools
+description: Every built-in tool of Nova and of humi on managed agents, with what it does, the permission it needs, whether it waits for approval, and who has it.
+---
+
+Built-in tools are the ones Humanik ships. Nova and your humi use them to read and change things in
+your account. This page lists each one by name, for Nova and for humi on
+[managed agents](/docs/managed-agents). About half of them only Nova has: look at the second
+column. What a tool is, and how a call works, is on [How a huma uses tools](/docs/humi/tools).
+
+A huma on an [office](/docs/workplaces/offices) has a set of its own, with other names. It is not
+listed here yet.
+
+## Whose permissions
+
+| Who calls the tool | Whose permissions are checked |
+| --- | --- |
+| Nova | Yours. See [When Nova acts for you](/docs/access-control/acting-for-you) |
+| A huma on managed agents | The huma's own roles |
+| An agent in a [tool session](/docs/managed-agents/tool-sessions) | The huma's own roles |
+
+The permission is read at each call. For a database, a huma also needs the database
+[allocated to it](/docs/humi/databases). Three tools depend on who started the huma's run instead, and
+say so in their row: see [Who started the run](/docs/access-control/who-started-the-run). What each
+permission allows is on [Actions](/docs/access-control/actions).
+
+**A tool in this list is not a tool every huma has.** Besides a few it always has, a huma gets
+the tools its [native skills](/docs/humi/skills#native-skills) turn on. A tool its roles rule out for the whole
+workspace is left out of its list.
+
+## Approval
+
+| In the table | What happens |
+| --- | --- |
+| **Held** | It waits for you to approve a card. In a huma's scheduled run, and in a run started with an API key or by an app's message, it goes ahead within the caller's roles. In a tool session it is refused |
+| **Card** | It shows a card or a form, because the answer has to come from a person in the app. In a huma's scheduled run, a run started with an API key or by an app's message, and a tool session, it is refused |
+| Empty | It runs when it is called |
+
+A huma's cards do not show in HumaChat today: see
+[Approvals and cards](/docs/managed-agents/approvals-and-cards). When a huma asks your Nova for a
+change, stricter rules apply: see
+[What Nova asks you to approve](/docs/nova/approvals#when-a-huma-asks-your-nova).
+
+## The tools
+
+<Accordions>
+<Accordion title="Databases and files">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listNamespaces` | Nova | Lists the databases in a workspace that the caller may read, with each ID, name and description | Nothing to call it, but it returns only databases where the caller has `datasource:read`. Another workspace than the current one also needs `workspace:read` on it |  |
+| `readDatabaseSettings` | Nova, Humi, Tool sessions | Reads whether search by meaning is on for a database's rows and for its files. It cannot change either | `datasource:read` on the database |  |
+| `listTables` | Nova, Humi, Tool sessions | Lists the tables in a database, with their column counts and creation dates | `datasource:read` on the database |  |
+| `describeTable` | Nova, Humi, Tool sessions | Reads a table's columns, with their types, defaults and whether they can be empty | `datasource:read` on the database |  |
+| `readRows` | Nova, Humi, Tool sessions | Reads rows from a table, filtered by exact values, 100 at a time unless told otherwise | `datasource:read` on the database |  |
+| `searchRecords` | Nova, Humi, Tool sessions | Finds rows in a table by meaning. Works only when row search is on, and it is off by default | `datasource:read` on the database |  |
+| `createTable` | Nova, Humi, Tool sessions | Creates a table with the columns given. Refuses a name the database already uses | `datasource:write` on the database |  |
+| `addColumn` | Nova, Humi, Tool sessions | Adds a column to a table | `datasource:write` on the database |  |
+| `insertRow` | Nova, Humi, Tool sessions | Adds one row to a table | `datasource:write` on the database |  |
+| `insertRows` | Nova, Humi, Tool sessions | Adds many rows to a table, in batches of 1,000. A bad row fails its whole batch | `datasource:write` on the database |  |
+| `updateRows` | Nova, Humi, Tool sessions | Changes every row that matches the filters. Refuses to run without a filter | `datasource:write` on the database |  |
+| `deleteRows` | Nova, Humi, Tool sessions | Deletes every row that matches the filters, for good. Refuses to run without a filter | `datasource:write` on the database |  |
+| `dropTable` | Nova, Humi, Tool sessions | Deletes a table and all its rows, for good | `datasource:manage` on the database |  |
+| `validateSQL` | Nova, Humi, Tool sessions | Checks a SQL statement against the rules without running it. Does not check that its tables exist | Nothing. It looks only at the text it is given |  |
+| `executeSQL` | Nova, Humi, Tool sessions | Runs one SQL statement. `DELETE`, `DROP` and `TRUNCATE` are refused, and `UPDATE` needs a `WHERE` | `datasource:read` on the database. `INSERT` and `UPDATE` also need `datasource:write`. |  |
+| `proposeSql` | Nova, Humi | Shows a SQL statement in the chat with a Run button. Nothing runs until the person presses it | `datasource:write` on the database | Card |
+| `listBuckets` | Nova, Humi, Tool sessions | Lists the buckets in a database | `datasource:read` on the database |  |
+| `readBucket` | Nova, Humi, Tool sessions | Reads one bucket's name, description and details, not its files | `datasource:read` on the database |  |
+| `createBucket` | Nova, Humi, Tool sessions | Creates a bucket for files in a database | `datasource:manage` on the database |  |
+| `updateBucket` | Nova, Humi, Tool sessions | Changes a bucket's name or description | `datasource:manage` on the database |  |
+| `deleteBucket` | Nova, Humi, Tool sessions | Deletes a bucket with every file in it and their earlier versions, for good, and ends its folder shares | `datasource:manage` on the database |  |
+| `listObjects` | Nova, Humi, Tool sessions | Lists the files and folders in a bucket, one folder at a time or everything below a folder | `datasource:read` on the database |  |
+| `searchObjects` | Nova, Humi, Tool sessions | Finds files by what is in them, across a database or in one bucket. Needs file search on, as it is by default | `datasource:read` on the database |  |
+| `resolveObject` | Nova, Humi, Tool sessions | Finds one file by its path in a bucket | `datasource:read` on the database |  |
+| `readObject` | Nova, Humi, Tool sessions | Reads a file's details and gives a temporary download link. It does not return the text | `datasource:read` on the database |  |
+| `getObjectContent` | Nova, Humi, Tool sessions | Reads the text of a document, spreadsheet or text file, up to 50,000 characters. Not images or PDFs | `datasource:read` on the database |  |
+| `viewTextFile` | Nova, Humi, Tool sessions | Reads a text file as numbered lines, up to 2,000 at a time, with the version number an edit needs | `datasource:read` on the database |  |
+| `writeTextFile` | Nova, Humi, Tool sessions | Creates a text file of up to 2 MB, or replaces one when given its current version | `datasource:write` on the database |  |
+| `editTextFile` | Nova, Humi, Tool sessions | Changes parts of a text file. All the edits in one call are saved, or none | `datasource:write` on the database |  |
+| `uploadObject` | Nova, Humi, Tool sessions | Uploads a file, such as an image, PDF or spreadsheet, to a bucket | `datasource:write` on the database |  |
+| `createFolder` | Nova, Humi, Tool sessions | Creates an empty folder in a bucket. Saving a file to a path makes its folders without this | `datasource:write` on the database |  |
+| `moveObject` | Nova, Humi, Tool sessions | Moves or renames one file. Refuses when a file is already at the new path | `datasource:write` on the database |  |
+| `listFileVersions` | Nova, Humi, Tool sessions | Lists a file's earlier versions, up to the last 20, with who saved each one and when | `datasource:read` on the database |  |
+| `restoreFileVersion` | Nova, Humi, Tool sessions | Brings back an earlier version of a file as a new version, so the restore can be undone | `datasource:write` on the database |  |
+| `deleteObject` | Nova, Humi, Tool sessions | Deletes a file and its earlier versions, for good | `datasource:write` on the database |  |
+| `deleteFolder` | Nova, Humi, Tool sessions | Deletes a folder with every file and folder inside it, for good, and ends their shares | `datasource:write` on the database |  |
+| `listFolderShares` | Nova, Humi, Tool sessions | Lists the shared folders in a bucket, with each link and who can view or edit | `datasource:share` on the database |  |
+| `shareFolder` | Nova, Humi, Tool sessions | Shares one folder with a person who has a HumanikOS account, and emails them the link unless told not to | `datasource:share` on the database |  |
+| `shareFolderForm` | Nova, Humi | Shows a card to share a folder, where the person types the email. Nothing is shared until they press Share | `datasource:share` on the database | Card |
+| `changeFolderShareAccess` | Nova, Humi, Tool sessions | Changes one person on a shared folder between can view and can edit. Sends them no email | `datasource:share` on the database |  |
+| `resendFolderShareEmail` | Nova, Humi, Tool sessions | Emails a person their shared folder link again, at most once every 10 minutes | `datasource:share` on the database |  |
+| `unshareFolder` | Nova, Humi, Tool sessions | Removes one person from a shared folder, or everyone, which ends the link. Sends no email | `datasource:share` on the database |  |
+| `listSources` | Nova, Humi, Tool sessions | Lists the sources in a database. Their Live and Test URLs are shown only with datasource:manage on it | `datasource:read` on the database |  |
+| `readSource` | Nova, Humi, Tool sessions | Reads one source: its table and its status, and with datasource:manage its Live and Test URLs | `datasource:read` on the database |  |
+| `createSource` | Nova, Humi, Tool sessions | Creates a source that writes to an existing table, with a Live and a Test URL | `datasource:manage` on the database |  |
+| `updateSource` | Nova, Humi, Tool sessions | Changes a source's name, table or status | `datasource:manage` on the database |  |
+| `deleteSource` | Nova, Humi, Tool sessions | Deletes a source with its URLs, key mapping, transform and payloads. The table and its rows stay | `datasource:manage` on the database |  |
+| `enableIngestion` | Nova, Humi, Tool sessions | Turns a source back on with the same URLs, or creates its Live and Test URLs if it has none | `datasource:manage` on the database |  |
+| `disableIngestion` | Nova, Humi, Tool sessions | Stops a source from accepting payloads at both its URLs. The URLs are kept | `datasource:manage` on the database |  |
+| `getKeyMapping` | Nova, Humi, Tool sessions | Reads which payload field fills which column, with the example payload, which can be real customer data | `datasource:read` on the database |  |
+| `deriveMapping` | Nova, Humi, Tool sessions | Suggests a key mapping from an example payload. Saves nothing | Nothing. It looks only at the example it is given |  |
+| `saveKeyMapping` | Nova, Humi, Tool sessions | Saves a source's key mapping, replacing the one it had | `datasource:manage` on the database |  |
+| `clearKeyMapping` | Nova, Humi, Tool sessions | Deletes a source's key mapping. The Live URL refuses payloads until a new one is saved | `datasource:manage` on the database |  |
+| `getSamplePayload` | Nova, Humi, Tool sessions | Builds the JSON body a source expects, with its URLs if you have datasource:manage. Can fill it from a real payload when asked | `datasource:read` on the database |  |
+| `listTestPayloads` | Nova, Humi, Tool sessions | Lists the payloads a source's Test URL captured, up to 100 | `datasource:read` on the database |  |
+| `readTestPayload` | Nova, Humi, Tool sessions | Reads one captured test payload in full | `datasource:read` on the database |  |
+| `sendTestPayload` | Nova, Humi, Tool sessions | Sends a payload to a source's Test URL. Writes no row and starts no workflow | `datasource:manage` on the database |  |
+| `deleteTestPayload` | Nova, Humi, Tool sessions | Deletes one captured test payload, for good | `datasource:manage` on the database |  |
+| `getIngestTransform` | Nova, Humi, Tool sessions | Reads the SQL a source runs on each record as it arrives, if it has any | `datasource:read` on the database |  |
+| `testIngestTransform` | Nova, Humi, Tool sessions | Tries a transform on up to 5 of the source's stored payloads, then undoes it. Saves nothing | `datasource:manage` on the database |  |
+| `saveIngestTransform` | Nova, Humi, Tool sessions | Tests a transform and shows it on a card to save. Turning one off or deleting it happens at once | `datasource:manage` on the database | Card to save one. None to turn it off or delete it |
+| `listPromptSubscriptions` | Nova, Humi, Tool sessions | Lists a database's AI subscriptions. Ones that cover more than it are listed only with datasource:read on the workspace | `datasource:read` on the database |  |
+| `createPromptSubscription` | Nova, Humi, Tool sessions | Creates an AI subscription, which sends a prompt to offices each time a record arrives. Covering more than the database needs datasource:manage on the workspace. Each one is a billed run | `datasource:manage` on the database |  |
+| `updatePromptSubscription` | Nova, Humi, Tool sessions | Changes an AI subscription: its prompt, offices, sources and protocols, or turns it on or off | `datasource:manage` on the database |  |
+| `deletePromptSubscription` | Nova, Humi, Tool sessions | Deletes an AI subscription. Its history stays | `datasource:manage` on the database |  |
+| `listSubscriptionHistory` | Nova, Humi, Tool sessions | Lists when AI subscriptions fired for a database, the prompt sent, and whether each office got it | `datasource:read` on the database |  |
+| `testPromptSubscription` | Nova, Humi, Tool sessions | Fires one AI subscription for real, and says which offices took the prompt | `datasource:manage` on the database |  |
+
+</Accordion>
+<Accordion title="CRM">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listContacts` | Nova, Humi, Tool sessions | Lists a workspace's contacts, up to 100 at a time, with search by the start of a name, email or phone number | `contact:read` on the workspace |  |
+| `getContact` | Nova, Humi, Tool sessions | Reads one contact in full, with tags and whether the person asked not to be contacted | `contact:read` on the workspace |  |
+| `findContactByPhone` | Nova, Humi, Tool sessions | Finds the contact with a phone number. It never creates one | `contact:read` on the workspace |  |
+| `findContactByEmail` | Nova, Humi, Tool sessions | Finds the contact with an email address. It never creates one | `contact:read` on the workspace |  |
+| `createContact` | Nova, Humi, Tool sessions | Creates a contact from a name, phone number, email or company | `contact:manage` on the workspace |  |
+| `updateContact` | Nova, Humi, Tool sessions | Changes a contact's details, restores an archived contact, or sets or clears do-not-contact | `contact:manage` on the workspace |  |
+| `archiveContact` | Nova, Humi, Tool sessions | Archives a contact and keeps its history. `updateContact` can restore it | `contact:manage` on the workspace |  |
+| `readContactThread` | Nova, Humi, Tool sessions | Reads the conversation with a contact: texts, emails and call records together, newest first | `contact:read` on the workspace |  |
+| `sendContactSms` | Nova, Humi, Tool sessions | Texts a contact from one of the workspace's numbers, at once. Refused when the contact opted out | `phone:send` on the workspace |  |
+| `listMyEmailAddresses` | Nova, Humi, Tool sessions | Lists the addresses the caller can send email from | `email:send` or `email:me:use` on the workspace. With `email:send` it lists every address in the account, with only `email:me:use` the ones assigned to the caller. |  |
+| `sendContactEmail` | Nova, Humi, Tool sessions | Sends a plain text email to a contact, at once. Refused when the contact opted out | `email:send` or `email:me:use` on the workspace. With only `email:me:use`, the email must go from an address assigned to the caller. |  |
+| `placeCall` | Humi | Phones a number in Canada or the US from the huma's own number and talks by voice | `phone:call` on the workspace. The huma must have a phone number, with phone calls on. | Held |
+| `listContactNotes` | Nova, Humi, Tool sessions | Lists the internal notes on a contact, newest first | `contact:read` on the workspace |  |
+| `addContactNote` | Nova, Humi, Tool sessions | Adds an internal note to a contact. The contact never sees it | `contact:manage` on the workspace |  |
+| `listContactTags` | Nova, Humi, Tool sessions | Lists the tags the workspace has | `contact:read` on the workspace |  |
+| `createContactTags` | Nova, Humi, Tool sessions | Adds up to 50 tags to the workspace's tag list, without tagging any contact | `contact:manage` on the workspace |  |
+| `tagContact` | Nova, Humi, Tool sessions | Adds tags to a contact. A new tag also joins the workspace's tag list | `contact:tag` or `contact:manage` on the workspace |  |
+| `untagContact` | Nova, Humi, Tool sessions | Takes tags off one contact. They stay in the workspace's tag list | `contact:tag` or `contact:manage` on the workspace |  |
+| `deleteContactTag` | Nova, Humi | Deletes a tag from the workspace and takes it off every contact. It cannot be undone | `contact:manage` on the workspace | Held |
+| `listContactCustomFields` | Nova, Humi, Tool sessions | Lists the workspace's custom contact fields, with their types and options | `contact:read` on the workspace |  |
+| `createContactCustomField` | Nova, Humi, Tool sessions | Creates a custom field on contacts. Its key and type can never change afterwards | `customField:manage` on the workspace |  |
+| `updateContactCustomField` | Nova, Humi, Tool sessions | Changes a custom field's label, help text or options. New options replace the whole list | `customField:manage` on the workspace |  |
+| `deleteContactCustomField` | Nova, Humi | Deletes a custom field and its value on every contact. It cannot be undone | `customField:manage` on the workspace | Held |
+| `listPipelines` | Nova, Humi, Tool sessions | Lists the workspace's sales pipelines with their stages | `opportunity:read` on the workspace |  |
+| `createPipeline` | Nova, Humi, Tool sessions | Creates a sales pipeline with its stages | `opportunity:manage` on the workspace |  |
+| `updatePipeline` | Nova, Humi, Tool sessions | Renames a pipeline or replaces its list of stages. A stage left out of the new list is removed | `opportunity:manage` on the workspace |  |
+| `deletePipeline` | Nova, Humi, Tool sessions | Deletes a pipeline and every opportunity in it, with their notes. It cannot be undone | `opportunity:manage` on the workspace |  |
+| `listOpportunities` | Nova, Humi, Tool sessions | Lists opportunities, all of them or those of one pipeline or one contact | `opportunity:read` on the workspace |  |
+| `getOpportunity` | Nova, Humi, Tool sessions | Reads one opportunity in full | `opportunity:read` on the workspace |  |
+| `createOpportunity` | Nova, Humi, Tool sessions | Creates an opportunity in a pipeline stage | `opportunity:manage` on the workspace |  |
+| `updateOpportunity` | Nova, Humi, Tool sessions | Changes an opportunity, moves it to another stage, or marks it won or lost | `opportunity:manage` on the workspace |  |
+| `deleteOpportunity` | Nova, Humi, Tool sessions | Deletes an opportunity and its notes. It cannot be undone | `opportunity:manage` on the workspace |  |
+| `listOpportunityNotes` | Nova, Humi, Tool sessions | Lists the internal notes on an opportunity, newest first, 20 unless more are asked for | `opportunity:read` on the workspace |  |
+| `addOpportunityNote` | Nova, Humi, Tool sessions | Adds an internal note to an opportunity. The contact never sees it | `opportunity:manage` on the workspace |  |
+| `listContactTokens` | Nova, Humi, Tool sessions | Lists the placeholders that email templates can fill in from a contact, custom fields included | `email:read` or `email:me:use` on the workspace |  |
+| `listEmailTemplates` | Nova, Humi, Tool sessions | Lists the workspace's email templates with their names and subjects | `email:read` or `email:me:use` on the workspace |  |
+| `getEmailTemplate` | Nova, Humi, Tool sessions | Reads one email template: its subject and HTML, with the placeholders not filled in | `email:read` or `email:me:use` on the workspace |  |
+| `previewEmailTemplate` | Nova, Humi, Tool sessions | Fills in a template for a contact and reports placeholders that do not work. Sends nothing | `email:read` or `email:me:use` on the workspace. For a named contact, `contact:read` |  |
+| `createEmailTemplate` | Nova, Humi, Tool sessions | Creates an email template that people and workflows can use at once | `emailTemplate:manage` on the workspace |  |
+| `updateEmailTemplate` | Nova, Humi, Tool sessions | Overwrites the parts of an email template it is given. The earlier version is not kept | `emailTemplate:manage` on the workspace |  |
+
+</Accordion>
+<Accordion title="Email domains and addresses">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listDomains` | Nova | Lists the account's email domains, with their status and the DNS records each one needs | `email:read` on the account |  |
+| `getDomain` | Nova | Reads one email domain's status and DNS records, as they were at the last check | `email:read` on the account |  |
+| `listEmailAddresses` | Nova | Lists the account's email addresses, on every domain or one, with the workspace each belongs to | `email:read` on the account |  |
+| `connectDomain` | Nova | Adds an email domain and returns the DNS records to add where the domain is registered. It does not add them | `email:manage` on the account |  |
+| `verifyDomain` | Nova | Checks an email domain's DNS records again and saves the result | `email:manage` on the account |  |
+| `createEmailAddress` | Nova | Creates an email address on a verified domain. It does not give the address to a workspace or a person | `email:manage` on the account |  |
+
+</Accordion>
+<Accordion title="HumaChat">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listMyGroupChats` | Nova, Humi, Tool sessions | Lists the caller's own chats. For Nova, the person's chats in all their workspaces | Nothing. It lists only chats the caller is in |  |
+| `listSharedGroupChats` | Nova, Humi, Tool sessions | Lists the chats the caller shares with one other member | Nothing. It lists only chats the caller is in |  |
+| `listGroupChatsInWorkspace` | Nova, Humi, Tool sessions | Lists every chat in a workspace, direct messages included. It shows names, not messages | `groupchat:manage` on the workspace. Conversations with customers are listed only with `contact:read` |  |
+| `getGroupChat` | Nova, Humi, Tool sessions | Reads one chat's name, description and details, not its messages | `groupchat:read` on the chat. The caller must also be in the chat, or hold `groupchat:read:all`. A conversation with a customer needs `contact:read` instead |  |
+| `listGroupChatMembers` | Nova, Humi, Tool sessions | Lists the people, humi and apps in a chat | `groupchat:read` on the chat. The caller must also be in the chat, or hold `groupchat:read:all`. A conversation with a customer needs `contact:read` instead |  |
+| `listGroupChatMessages` | Nova, Humi, Tool sessions | Reads the messages of a chat, newest first. Shows 50 unless asked for more, up to 100 | `groupchat:read` on the chat. The caller must also be in the chat, or hold `groupchat:read:all`. A conversation with a customer needs `contact:read` instead |  |
+| `getTelegramLinkStatus` | Nova, Humi, Tool sessions | Reads whether a chat is linked to Telegram | `groupchat:read` on the chat. The caller must also be in the chat, or hold `groupchat:read:all` |  |
+| `sendGroupChatMessage` | Nova, Humi, Tool sessions | Posts a message in a chat, as the person using Nova or as the huma itself. Tagging a huma starts its work. In a group chat, a huma the person may not use does not start, and the result names it | `groupchat:send` on the chat, and being in it. In a direct message with a huma, `huma:use` on that huma |  |
+| `createPm` | Nova, Humi, Tool sessions | Opens a direct message, or finds the one that exists. It does not send a message | For Nova, `groupchat:send` on the workspace, and `huma:use` when it is with a huma. For a huma, `groupchat:create-pm` on the workspace, and only with a person who can use HumaChat there |  |
+| `askHuma` | Humi | Asks another huma in the workspace for help. The answer arrives later. Not available in scheduled runs | `huma:use` on both humi, for the person or app that started the run. A person must also be able to use HumaChat there |  |
+| `createGroupChat` | Nova, Humi, Tool sessions | Creates a group chat, with the maker in it as owner. A huma adds other members afterwards | `groupchat:create` or `groupchat:manage` on the workspace |  |
+| `updateGroupChat` | Nova, Humi, Tool sessions | Changes a group chat's name or description | `groupchat:manage` on the group, or `groupchat:create` when the caller made the group. The caller must also be in the group, or hold `groupchat:read:all` |  |
+| `addGroupChatMember` | Nova, Humi, Tool sessions | Adds a person or a huma to a group chat. Direct messages are refused | `groupchat:manage` on the group, or `groupchat:create` when the caller made the group. The caller must also be in the group, or hold `groupchat:read:all` |  |
+| `removeGroupChatMember` | Nova, Humi, Tool sessions | Removes a member from a group chat. Direct messages are refused | `groupchat:manage` on the group, or `groupchat:create` when the caller made the group. The caller must also be in the group, or hold `groupchat:read:all` |  |
+| `deleteGroupChat` | Nova, Humi, Tool sessions | Deletes a group chat with all its messages and files, for everyone. Direct messages are refused | `groupchat:manage` on the group, or `groupchat:create` when the caller made the group. The caller must also be in the group, or hold `groupchat:read:all` |  |
+
+</Accordion>
+<Accordion title="Calendars and booking links">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listCalendars` | Nova, Humi, Tool sessions | Lists every calendar in the account, or one workspace's, and says which ones the caller is a member of | `calendar:read` on the account |  |
+| `getCalendar` | Nova, Humi, Tool sessions | Reads one calendar's settings and the accounts connected to it, not its events | `calendar:read` on the calendar |  |
+| `createCalendar` | Nova, Humi, Tool sessions | Creates a calendar in a workspace, with the caller as its owner and first member | `calendar:manage` on the account |  |
+| `listAvailableCalendarSources` | Nova, Humi, Tool sessions | Lists the connected Google and Outlook accounts, and the calendars in each, that a calendar can use | `calendar:read` on the account |  |
+| `bindCalendarSource` | Nova, Humi, Tool sessions | Connects a Google or Outlook calendar to a calendar, so its events show there. It copies nothing | `calendar:manage` on the calendar |  |
+| `listCalendarEvents` | Nova, Humi, Tool sessions | Lists a calendar's events in a period, 30 days from today unless told otherwise. Tasks are separate | `calendar:read` on the calendar. The caller must also be a member of the calendar. |  |
+| `createCalendarEvent` | Nova, Humi, Tool sessions | Creates an event in a connected account and emails invitations to its guests, unless told not to | `calendar:use` on the calendar. The caller must also be a member of the calendar. |  |
+| `updateCalendarEvent` | Nova, Humi, Tool sessions | Changes an event in the connected account and emails its guests, unless told not to | `calendar:use` on the calendar. The caller must also be a member of the calendar. |  |
+| `deleteCalendarEvent` | Nova, Humi, Tool sessions | Deletes an event from the connected account and emails its guests, unless told not to | `calendar:use` on the calendar. The caller must also be a member of the calendar. |  |
+| `listCalendarTasks` | Nova, Humi, Tool sessions | Lists a calendar's tasks from its connected task lists, by due date if asked. Events are separate | `calendar:read` on the calendar. The caller must also be a member of the calendar. |  |
+| `createCalendarTask` | Nova, Humi, Tool sessions | Creates a task in a task list connected to the calendar | `calendar:use` on the calendar. The caller must also be a member of the calendar. |  |
+| `updateCalendarTask` | Nova, Humi, Tool sessions | Changes a task, marks it done or opens it again | `calendar:use` on the calendar. The caller must also be a member of the calendar. |  |
+| `deleteCalendarTask` | Nova, Humi, Tool sessions | Deletes a task from the connected task list. To mark it done, `updateCalendarTask` is used instead | `calendar:use` on the calendar. The caller must also be a member of the calendar. |  |
+| `listBookingLinks` | Nova, Humi, Tool sessions | Lists a calendar's booking links, reusable and one-time | `calendar:read` on the calendar |  |
+| `getBookingLink` | Nova, Humi, Tool sessions | Reads one booking link's settings, such as its length, hours and notice | `calendar:read` on the calendar |  |
+| `listBookingSlots` | Nova, Humi, Tool sessions | Lists the times still open on a booking link in a given period | `calendar:read` on the calendar |  |
+| `createBookingLink` | Nova, Humi, Tool sessions | Creates a public booking page, live at once. The calendar needs a connected account first | `calendar:manage` on the calendar |  |
+| `generateSingleUseLink` | Nova, Humi, Tool sessions | Creates a one-time booking link from a reusable one. Later changes to the reusable link do not reach it | `calendar:manage` on the calendar |  |
+| `updateBookingLink` | Nova, Humi, Tool sessions | Changes a booking link's settings. A new address breaks every link already shared | `calendar:manage` on the calendar |  |
+| `setBookingLinkEnabled` | Nova, Humi, Tool sessions | Turns a booking link's public page on or off | `calendar:manage` on the calendar |  |
+| `deleteBookingLink` | Nova, Humi, Tool sessions | Deletes a booking link, its one-time links and booking records. The events stay on the calendar. Refuses while it has upcoming bookings, unless told to go on | `calendar:manage` on the calendar |  |
+
+</Accordion>
+<Accordion title="HumaDocs">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listChatFiles` | Nova, Humi, Tool sessions | Lists the PDFs attached to the current chat with Nova, so one can be used in HumaDocs | Nothing. It reads only the caller's own chat with Nova |  |
+| `listSigningTemplates` | Nova, Humi, Tool sessions | Lists the workspace's document templates, the roles that sign each one, and whether it is ready to send | `signing:read` on the workspace |  |
+| `createSigningTemplate` | Nova, Humi, Tool sessions | Creates a template from a PDF or from an existing document. One made from a PDF has no fields yet | `signing:manage` on the workspace. A PDF from a bucket also needs `datasource:read` on its database. |  |
+| `duplicateSigningTemplate` | Nova, Humi, Tool sessions | Copies a template, with its PDF, roles and fields, into a new one | `signing:manage` on the workspace |  |
+| `replaceTemplatePdf` | Nova, Humi | Puts a new PDF behind a template's fields, which stay in place. The old PDF is not kept | `signing:manage` on the workspace. A PDF from a bucket also needs `datasource:read` on its database. | Held |
+| `listSigningDocuments` | Nova, Humi, Tool sessions | Lists the workspace's documents, up to 50 at a time, with their status and how many people signed | `signing:read` on the workspace |  |
+| `getSigningDocument` | Nova, Humi, Tool sessions | Reads one document: its status, who signs, and its latest events. It never shows signing links | `signing:read` on the workspace |  |
+| `createSigningDocument` | Nova, Humi, Tool sessions | Creates a draft document from a template or a PDF. Sends nothing | `signing:send` on the workspace. A PDF from a bucket also needs `datasource:read` on its database. |  |
+| `duplicateSigningDocument` | Nova, Humi, Tool sessions | Copies any document, sent ones included, into a new draft without its people or filled-in values | `signing:send` on the workspace |  |
+| `replaceDocumentPdf` | Nova, Humi | Puts a new PDF behind a draft's fields, which stay in place. The old PDF is not kept | `signing:send` on the workspace. A PDF from a bucket also needs `datasource:read` on its database. | Held |
+| `listFieldTypes` | Nova, Humi, Tool sessions | Lists the kinds of field a document can have, such as signature, date and checkbox | Nothing. The list is the same for every account |  |
+| `getFieldLayout` | Nova, Humi, Tool sessions | Reads the roles and fields of a template or document, with where each field is on the page | `signing:read` on the workspace |  |
+| `readPageText` | Nova, Humi, Tool sessions | Reads the printed words on up to 3 pages of a template or document. It cannot read a scanned PDF | `signing:read` on the workspace |  |
+| `detectFields` | Nova, Humi, Tool sessions | Finds the blanks and checkboxes printed on a template or document. It adds no fields, and cannot read a scan | `signing:read` on the workspace |  |
+| `lintFieldLayout` | Nova, Humi, Tool sessions | Checks the fields of a template or document, or a list of planned changes, for mistakes. Saves nothing | `signing:read` on the workspace |  |
+| `editFields` | Nova, Humi | Adds, changes or removes fields and signer roles on a template or a draft | `signing:send` on the workspace. Changing a template also needs `signing:manage` on the workspace. | Held |
+| `setDocumentSigners` | Nova, Humi, Tool sessions | Sets who signs a draft and how it is sent, such as the message, order and sign-by date. Sends nothing | `signing:send` on the workspace. Setting the people when any of them is a CRM contact also needs `contact:read` on the workspace. |  |
+| `sendSigningDocument` | Nova, Humi | Sends a draft to the people who sign it, by email, text or both, or opens it for signing with links only | `signing:send` on the workspace. Texts also need `phone:send`. A workspace email address chosen on the draft needs `email:send`, or `email:me:use` when that address is assigned to the caller. | Held |
+| `sendTemplateForSigning` | Nova, Humi | Makes a document from a template and sends it to one person per role, by email, text, both or links only | `signing:send` on the workspace. Choosing a CRM contact also needs `contact:read`, and texts need `phone:send`, both on the workspace. | Held |
+
+</Accordion>
+<Accordion title="Phone numbers">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listPhoneNumbers` | Nova | Lists every phone number the account owns | `console:read` on the account |  |
+| `getPhoneNumber` | Nova | Reads one of the account's phone numbers, with whether it can take calls and texts | `console:read` on the account |  |
+| `listWorkspacePhoneNumbers` | Nova | Lists the phone numbers given to one workspace | `phone:read` on the workspace |  |
+| `searchAvailablePhoneNumbers` | Nova | Searches for phone numbers to buy, by country, area code or digits, up to 30 at a time. It buys nothing | `console:read` on the account |  |
+| `getPhoneNumberPricing` | Nova | Reads the monthly price of phone numbers in a country, for each type of number | `console:read` on the account |  |
+
+</Accordion>
+<Accordion title="Humi">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listHumas` | Nova | Lists the humi in a workspace, with job title, status and where each runs. Archived humi only when asked | `huma:read` on each huma listed, and `huma:inspect` on it to see what it thinks with |  |
+| `listArchivedHumas` | Nova | Lists the archived humi, newest first, with when each was archived and by whom | `huma:read` on each huma listed |  |
+| `getHuma` | Nova | Reads one huma: its identity, status and where it runs | `huma:read` on the huma. `huma:inspect` on the huma to see what it thinks with and its voice and phone settings. |  |
+| `createHuma` | Nova | Creates a huma that runs on managed agents, with its own service account | `huma:manage` on the workspace |  |
+| `updateHuma` | Nova | Changes a huma's name, job title, description, emoji or picture | `huma:manage` on the huma |  |
+| `setHumaRunsOn` | Nova | Moves a huma to managed agents, a blank office or no workplace. The office it leaves is kept, but stopped | `huma:manage` on the huma. `office:manage` on each office the huma leaves or moves to. |  |
+| `setHumaThinksOn` | Nova | Changes the model a huma thinks with, its fallback model, and whose key or machine it uses | `huma:manage` on the huma |  |
+| `archiveHuma` | Nova | Stops a huma from running, and takes away its phone numbers and Humanik Cloud services | `huma:manage` on the huma |  |
+| `restoreHuma` | Nova | Makes an archived huma active again. Its phone numbers and Humanik Cloud services are not given back | `huma:manage` on the huma |  |
+| `deleteHuma` | Nova | Deletes a huma for good, with its chats, memory, skills, plugins and schedules. Its vault is kept unless asked | `huma:manage` on the huma. `office:manage` on its office when it must be unassigned first, and `vault:write` on its vault to delete the vault too. | Held |
+| `readAgentConfig` | Nova | Reads what a huma thinks with and its settings, such as limits, timeouts and time zone | `huma:inspect` on the huma |  |
+| `readAgentConfigOptions` | Nova | Lists the values each huma setting accepts. It does not list models | Nothing. The list is the same for everyone and holds no account data |  |
+| `updateAgentConfig` | Nova | Changes a huma's settings, such as its model, limits, timeouts and time zone. An office applies them at its next restart | `huma:manage` on the huma |  |
+| `readIdentityFiles` | Nova | Reads a huma's Soul and Operating text | `huma:inspect` on the huma |  |
+| `updateIdentityFile` | Nova | Replaces the whole of a huma's Soul or Operating text. The old text is kept as a version | `huma:manage` on the huma |  |
+| `setHumaSelfEdits` | Nova | Sets whether a huma may change its own Soul and Operating text, or must ask first | `huma:manage` on the huma |  |
+| `updateMyInstructions` | Humi | Changes one piece of the huma's own Soul or Operating text, or adds to the end. It applies from the next run | `huma:manage` on the huma for whoever started the run. Refused when the huma is set to ask first |  |
+| `listSkills` | Nova | Lists a huma's own skills, how many drafts wait, and its office's bundled skills | `huma:inspect` on the huma |  |
+| `readSkill` | Nova | Reads the full text of one skill or skill draft | `huma:inspect` on the huma |  |
+| `createSkill` | Nova | Saves a new skill as a draft. It does not run until it is promoted | `huma:manage` on the huma |  |
+| `updateSkill` | Nova | Turns a skill on or off, or saves a text change as a draft. The running skill keeps its text | `huma:manage` on the huma |  |
+| `deleteSkill` | Nova | Deletes a skill or a skill draft | `huma:manage` on the huma |  |
+| `toggleBundledSkill` | Nova | Turns one of an office's bundled skills on or off. The huma must run on an office | `huma:manage` on the huma |  |
+| `listSkillDrafts` | Nova | Lists a huma's skill drafts, promoted ones included. Drafts never run | `huma:inspect` on the huma |  |
+| `promoteSkillDraft` | Nova | Turns a skill draft into a running skill, as a new protocol or as part of a plugin | `huma:manage` on the huma |  |
+| `listHumaSkills` | Nova | Lists the skills a huma has from its plugins and protocols, and which are on | `huma:inspect` on the huma |  |
+| `enableHumaSkill` | Nova | Turns on a skill that a huma has from a plugin or protocol | `huma:manage` on the huma |  |
+| `disableHumaSkill` | Nova | Turns off a skill that a huma has from a plugin or protocol. The skill is kept | `huma:manage` on the huma |  |
+| `listHumaNativeSkills` | Nova | Lists the skills built into Humanik, and which are on for a huma | `huma:inspect` on the huma |  |
+| `setHumaNativeSkill` | Nova | Turns one built in skill on or off for a huma. Required ones stay on | `huma:manage` on the huma |  |
+| `readHumaVoice` | Nova | Reads a huma's voice, speaking model, greeting, language and phone call settings | `huma:inspect` on the huma |  |
+| `listVoices` | Nova | Lists the voices a huma can speak with. Shows 30 unless asked for more, up to 100 | `huma:inspect` on the huma |  |
+| `listSpeakingModels` | Nova | Lists the models a huma can use while speaking. This is not the model it thinks with | `huma:inspect` on the huma |  |
+| `updateHumaVoice` | Nova | Changes a huma's voice, speaking model, greeting or language, or turns its phone calls on or off | `huma:manage` on the huma |  |
+| `listHumaPhoneNumbers` | Nova | Lists the workspace's phone numbers and who answers calls and texts on each | `huma:inspect` on the huma |  |
+| `setHumaCallingNumber` | Nova | Picks or clears the number a huma answers calls on. Clearing it turns its phone calls off | `huma:manage` on the huma. `phone:manage` on the workspace. |  |
+| `setHumaTextingNumber` | Nova | Picks or clears the number a huma answers texts on. A number Nova uses is refused | `huma:manage` on the huma. `phone:manage` on the workspace. |  |
+| `listHumaPhoneTools` | Nova | Lists the tools a huma can use during a phone call | `huma:inspect` on the huma |  |
+| `setHumaPhoneTools` | Nova | Sets the tools a huma can use during a phone call. Tools that wait for approval are refused | `huma:manage` on the huma |  |
+| `listHumaAllocations` | Nova | Lists what a huma has been given: databases, calendars, cloud services, channels, phone lines, apps and websites | `huma:inspect` on the huma |  |
+| `listWorkspaceCloudServices` | Nova | Lists the Humanik Cloud services given to a workspace, and the humi that hold each | `cloudService:read` on the workspace |  |
+| `allocateToHuma` | Nova | Gives a huma a database, a calendar or a Humanik Cloud service. It does not change what its roles allow | `huma:manage` on the huma. `cloudService:manage` on the workspace to give a Humanik Cloud service. |  |
+| `removeHumaAllocation` | Nova | Takes a database, calendar or Humanik Cloud service away from a huma. The item itself is kept | `huma:manage` on the huma |  |
+| `listHierarchy` | Nova, Humi, Tool sessions | Lists the people and service accounts of a workspace, each with a rank from 1 to 10 | `iam:read` on the account |  |
+| `getHierarchyEntry` | Nova, Humi, Tool sessions | Reads one person's or service account's rank, and the roles behind it | `iam:read` on the account |  |
+| `getOfficeHierarchyContext` | Nova, Humi, Tool sessions | Reads what an office's huma does, from its identity text, schedules, plugins and protocols, to help rank it | `iam:read` on the account |  |
+| `recomputeHierarchyBaseline` | Nova, Humi, Tool sessions | Works out every rank in a workspace again from roles. Rank changes made by AI are cleared | `iam:manage` on the account |  |
+| `runHierarchyLlmRank` | Nova, Humi | Has a model propose rank changes for a workspace, for a person to review. It costs model usage | `iam:manage` on the account | Card |
+| `reviewHierarchyProposal` | Nova, Humi | Shows the review card for an existing rank proposal again. It changes no rank itself | `iam:read` on the account | Card |
+| `messageNova` | Humi | Sends a message to the Nova of the person who started the run. The answer arrives later | The run must be started by one person who can use Nova in the workspace (`nova:manage`). Changes still wait for that person's approval |  |
+| `readMemory` | Humi, Tool sessions | Reads one of the huma's own memory files | Nothing. A huma reaches only its own memory, and only when its memory is on |  |
+| `writeMemory` | Humi, Tool sessions | Saves one of the huma's own memory files, up to 200,000 characters. It replaces the whole file | Nothing. A huma reaches only its own memory, and only when its memory is on |  |
+| `listMyProtocols` | Humi, Tool sessions | Lists the huma's own active protocols | Nothing. A huma sees only its own protocols |  |
+| `applyProtocol` | Humi, Tool sessions | Loads the rules of one of the huma's own protocols, until the end of the turn | Nothing. A huma can apply only its own protocols |  |
+| `getAttachment` | Humi | Opens a file sent earlier in the same conversation | Nothing. It opens only files of the conversation the huma is in |  |
+| `postFiles` | Humi | Copies up to 20 files from databases into the conversation | `datasource:read` on the database each file is in |  |
+
+</Accordion>
+<Accordion title="Offices">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listOffices` | Nova | Lists the offices in a workspace, with the huma, plugins, skills and databases of each | `office:read` on each office listed. For another workspace, also `workspace:read` on it |  |
+| `getOfficeState` | Nova | Reads the state of an office's machine and huma, and a summary of the latest run | `office:read` on the office. For an office in another workspace, also `workspace:read` on that workspace |  |
+| `getAgentStatus` | Nova | Reads whether an office's huma is idle or running, and its current run | `office:use` on the office |  |
+| `getAgentRun` | Nova | Reads one run of an office's huma: the prompt, the answer and up to 50 tool calls | `office:read` on the office. For a run in a group chat, `groupchat:read` on the chat, and being in it or holding `groupchat:read:all`. |  |
+| `createOffice` | Nova | Creates an office, either blank or with a new huma in it | `office:manage` on the workspace. `huma:manage` on the workspace to create a huma with it. Without it, the office is still created, blank. |  |
+| `renameOffice` | Nova | Changes an office's name | `office:manage` on the office |  |
+| `duplicateOffice` | Nova | Copies an office, credentials included, onto a new billed machine. Schedules in the copy are paused unless asked | `office:manage` on the office and `office:manage` on the workspace | Held |
+| `getDuplicationReport` | Nova | Reads how an office copy went, step by step | `office:read` on the office |  |
+| `assignHumaToOffice` | Nova | Places a huma on a blank office. It does not start the office | `huma:manage` on the huma and `office:manage` on the office |  |
+| `deleteOffice` | Nova | Deletes an office with its machine, files, schedules and settings. Its huma is kept, with no workplace | `office:manage` on the office | Held |
+| `sendOfficePrompt` | Nova | Sends a message to the huma on an office. The answer comes later, in their HumaChat conversation | `office:use` on the office |  |
+| `listOfficeNamespaces` | Nova | Lists the databases connected to an office | `office:read` on the office. For an office in another workspace, also `workspace:read` on that workspace |  |
+| `associateNamespaceToOffice` | Nova | Connects a database to an office, so the office's huma can use it | `office:manage` on the office and `datasource:read` on the database |  |
+| `removeNamespaceFromOffice` | Nova | Disconnects a database from an office. The database and its data are kept | `office:manage` on the office |  |
+| `wakeMachine` | Nova | Starts an office's machine. This can take minutes, and the tool does not wait for it | `office:use` on the office |  |
+| `shutdownMachine` | Nova | Stops an office's machine. The next message to the office starts it again | `office:use` on the office |  |
+| `recreateMachine` | Nova | Replaces an office's machine with a new one on its current settings. A run in progress ends | `office:use` on the office |  |
+| `clearOfficeError` | Nova | Clears the error shown on an office. It does not fix the cause | `office:use` on the office |  |
+| `readGateways` | Nova | Reads an office's Telegram and WhatsApp settings. The bot token is masked | `office:manage` on the office |  |
+| `updateGateway` | Nova | Changes an office's Telegram or WhatsApp settings: on or off, who may message it, and the bot token | `office:manage` on the office |  |
+| `toggleGateways` | Nova | Turns all of an office's messaging channels on or off. It applies when the office next starts | `office:manage` on the office |  |
+
+</Accordion>
+<Accordion title="Plugins, protocols and connected apps">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `researchPlugin` | Nova, Humi, Tool sessions | Researches online what a service needs before a plugin is made: sign-in type, secrets and setup steps | Nothing. It only looks up a service by name, and saves nothing |  |
+| `auditPluginSetup` | Nova, Humi, Tool sessions | Checks a huma's saved plugin and lists what is wrong with its sign-in, secrets, endpoints or skill | `huma:inspect` on the huma |  |
+| `registerPlugin` | Nova, Humi, Tool sessions | Creates a plugin on a huma, or updates the one it already has for the same service | `huma:manage` on the huma |  |
+| `updatePlugin` | Nova, Humi, Tool sessions | Changes a plugin's name, status, address, sign-in, settings or parameter defaults | `huma:manage` on the huma |  |
+| `declarePluginTools` | Nova, Humi, Tool sessions | Adds endpoints to a huma's plugin, so each becomes a tool. It can also replace the ones already there | `huma:manage` on the huma |  |
+| `testSkillCall` | Nova, Humi, Tool sessions | Makes a real call to a plugin's service with its real credential. Anything but a `GET` needs an extra confirmation. The huma must run on an office that is running | `huma:manage` on the huma |  |
+| `deletePlugin` | Nova, Humi, Tool sessions | Deletes a plugin and its skill from a huma. The secrets stay in the vault | `huma:manage` on the huma |  |
+| `hos_plugin_request` | Humi, Tool sessions | Calls any path on one of the huma's own active plugins, with the credential added. It can change or delete data there | No permission for the call itself: the plugin must be one of the huma's own. A plugin with a secret also needs `vault:use` on the huma's vault |  |
+| `researchSkillContract` | Nova, Humi, Tool sessions | Reads a service's documentation and returns the request and response format for a plugin. It saves nothing | `huma:inspect` on the huma |  |
+| `refreshPluginSkill` | Nova, Humi, Tool sessions | Writes a plugin's skill again from its current connection and secrets | `huma:manage` on the huma |  |
+| `publishSkillContent` | Nova, Humi, Tool sessions | Replaces the text of a plugin's skill and locks it, so it is not rewritten automatically | `huma:manage` on the huma |  |
+| `listSecretRefs` | Nova, Humi, Tool sessions | Lists the secrets a huma's plugin uses, by name and vault. Never the values | `huma:inspect` on the huma |  |
+| `addSecretRef` | Nova, Humi, Tool sessions | Links a secret to a huma's plugin. A global secret must be shared with the huma's workspace | `huma:manage` on the huma |  |
+| `removeSecretRef` | Nova, Humi, Tool sessions | Unlinks a secret from a huma's plugin. The secret itself is not deleted | `huma:manage` on the huma |  |
+| `provisionSecrets` | Nova, Humi | Shows a secure form where a person types a key or password. The caller never sees the value | Depends on where the secret is saved: `vault:write` on the huma's vault, `secrets:write` on the office when it runs no huma, `secrets:write` on the account for a global secret, `cloud:manage` on the account for a Humanik Cloud service, or `tenant:manage` on the account for a model provider key | Card |
+| `listTenantSecrets` | Nova | Lists the account's global secrets by name. Never the values | `secrets:list` or `secrets:read` on the account |  |
+| `listTenantSecretFields` | Nova | Lists the field names inside one global secret. Never the values | `secrets:list` or `secrets:read` on the account |  |
+| `listTenantSecretConsumers` | Nova | Lists the library plugins and huma plugins that use a global secret | `secrets:list` or `secrets:read` on the account |  |
+| `deleteTenantSecret` | Nova | Deletes a global secret, or one field of it. A whole secret in use is refused unless forced | `secrets:write` on the account |  |
+| `listGlobalPlugins` | Nova, Humi, Tool sessions | Lists the plugins in the account's plugin library | `tenant:read` on the account |  |
+| `getGlobalPlugin` | Nova | Reads one library plugin in full: connection, endpoints, settings and version | `tenant:read` on the account |  |
+| `assignGlobalPlugin` | Nova, Humi, Tool sessions | Installs a copy of a library plugin on a huma | `huma:manage` on the huma |  |
+| `syncOfficePluginFromTemplate` | Nova, Humi, Tool sessions | Updates a huma's plugin to the library's current version. Forcing it overwrites changes made on the huma | `huma:manage` on the huma |  |
+| `createGlobalPlugin` | Nova | Creates a plugin in the library, ready to install on any huma | `tenant:manage` on the account |  |
+| `promoteOfficePlugin` | Nova | Publishes a huma's plugin, with its credentials, to the account's library | `huma:manage` on the huma and `integration:publish` or `tenant:manage` on the account |  |
+| `updateGlobalPlugin` | Nova | Changes a library plugin and raises its version. Installed copies stay as they are until they are synced | `tenant:manage` on the account |  |
+| `deleteGlobalPlugin` | Nova | Deletes a plugin from the library. Copies on humi keep working but can no longer be synced | `tenant:manage` on the account |  |
+| `listGlobalSecretRefs` | Nova | Lists the secrets a library plugin uses, by name. Never the values | `tenant:read` on the account |  |
+| `addGlobalSecretRef` | Nova | Links a global secret to a library plugin | `tenant:manage` on the account |  |
+| `removeGlobalSecretRef` | Nova | Unlinks a secret from a library plugin. The secret itself is not deleted | `tenant:manage` on the account |  |
+| `listProtocols` | Nova, Humi, Tool sessions | Lists a huma's protocols, with status, priority and content | `huma:inspect` on the huma |  |
+| `readProtocolWithSkill` | Nova, Humi, Tool sessions | Reads a protocol's text and the skill compiled from it | `huma:inspect` on the huma |  |
+| `createProtocol` | Nova, Humi, Tool sessions | Creates a protocol on a huma and compiles it into a skill the huma reads | `huma:manage` on the huma |  |
+| `updateProtocol` | Nova, Humi, Tool sessions | Changes a protocol, or turns it on or off. New text replaces the compiled skill | `huma:manage` on the huma |  |
+| `refreshProtocolSkill` | Nova, Humi, Tool sessions | Compiles a protocol's skill again from its text, replacing any direct edits to the skill | `huma:manage` on the huma |  |
+| `deleteProtocol` | Nova, Humi, Tool sessions | Deletes a protocol and its skill from a huma. This cannot be undone | `huma:manage` on the huma |  |
+| `listAvailableApps` | Nova | Lists the apps that can be connected, such as Gmail or Slack. It does not connect one | `tenant:read` on the account |  |
+| `listConnectedApps` | Nova | Lists the app accounts connected to the Humanik account, with their status | `tenant:read` on the account |  |
+| `getConnectedApp` | Nova | Reads one connected app account: status, who connected it and the offices that have it | `tenant:read` on the account |  |
+| `listAccountAllocations` | Nova | Lists every office that has a connected app account, in all workspaces | `tenant:read` on the account |  |
+| `listOfficeAppAllocations` | Nova | Lists the connected app accounts one office has | `office:read` on the office |  |
+| `listWorkspaceAppAllocations` | Nova | Lists the connected app accounts of every office in a workspace | `workspace:read` on the workspace |  |
+| `allocateAppToOffice` | Nova | Gives a connected app account to an office, so its agent can use it | `office:manage` on the office |  |
+| `deallocateAppFromOffice` | Nova | Takes a connected app account away from an office. The account stays connected | `office:manage` on the office |  |
+
+</Accordion>
+<Accordion title="Schedules">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listNovaCrons` | Nova | Lists the Nova scheduled tasks a person has in this workspace, with each prompt and next run. Never a colleague's | Nothing. It shows only the person's own tasks |  |
+| `scheduleNovaCron` | Nova | Asks to schedule a prompt for Nova. The person approves a card first | Nothing to ask. The task runs later with the person's own permissions | Card. Asked for by text message, the request is the approval |
+| `cancelNovaCron` | Nova | Deletes one of the person's own Nova scheduled tasks. Never a colleague's | Nothing. It refuses a task that is not the person's own |  |
+| `listCrons` | Nova, Humi, Tool sessions | Lists a huma's schedules, wherever the huma runs, or a huma's own when a huma calls it | For Nova, `huma:inspect` on the huma, or `office:read` for a schedule on an office that names no huma. A huma needs nothing more, because it reaches only its own schedules |  |
+| `createCron` | Nova, Humi, Tool sessions | Creates a schedule for a huma, or for the huma that calls it. Refused for a huma that has no workplace, is archived or runs on a machine, and in a huma's own scheduled run | For Nova, `huma:manage` on the huma (and `office:manage` when it runs on an office), or `office:manage` for a schedule on an office that names no huma. A huma needs nothing more, because it reaches only its own schedules |  |
+| `updateCron` | Nova, Humi, Tool sessions | Changes a schedule's name, timing or message, or turns it on or off. A new cron expression with no time zone keeps the schedule's own | For Nova, `huma:manage` on the huma, or `office:manage` for a schedule on an office that names no huma. A huma needs nothing more, because it reaches only its own schedules |  |
+| `deleteCron` | Nova, Humi, Tool sessions | Deletes a schedule, so it stops running | For Nova, `huma:manage` on the huma, or `office:manage` for a schedule on an office that names no huma. A huma needs nothing more, because it reaches only its own schedules |  |
+| `runCron` | Nova, Humi, Tool sessions | Runs a schedule once, now, without changing when it runs next. The schedule must be on. Refused in a huma's own scheduled run | For Nova, `huma:manage` on the huma, or `office:manage` for a schedule on an office that names no huma. A huma needs nothing more, because it reaches only its own schedules |  |
+
+</Accordion>
+<Accordion title="Workflows">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listWorkflows` | Nova | Lists the workflows in a workspace, with their status | `workflow:read` on the workspace |  |
+| `getWorkflow` | Nova | Reads one workflow in full, with its steps and connections | `workflow:read` on the workspace |  |
+| `listNodeDefinitions` | Nova | Lists every step a workflow can have, with its fields and outputs | `workflow:read` on the workspace |  |
+| `resolveNodeField` | Nova | Reads what one field of a step accepts, and which values from earlier steps can fill it | `workflow:read` on the workspace |  |
+| `resolveFieldOptions` | Nova | Lists the real choices for a field, such as members, phone numbers, tags or offices | `workflow:read` on the workspace. For a field that lists members, `workspace:read` |  |
+| `listContactFields` | Nova | Lists the workspace's contact custom fields, so a workflow step can set them | `contact:read` on the workspace |  |
+| `captureTriggerFields` | Nova | Reads which fields a workflow's source provides, from its key mapping. Does not save the workflow | `workflow:read` on the workspace and `datasource:read` on the database |  |
+| `createWorkflow` | Nova | Creates an empty draft workflow | `workflow:manage` on the workspace |  |
+| `lintWorkflow` | Nova | Checks a workflow for errors and warnings without saving it | `workflow:read` on the workspace |  |
+| `layoutWorkflow` | Nova | Arranges a workflow's steps neatly for the editor. Saves nothing | Nothing. It works only on the workflow it is given |  |
+| `saveWorkflow` | Nova | Saves a workflow, and can turn it on. Refuses one with errors, or with a Run SQL step the caller may not run | `workflow:manage` on the workspace |  |
+| `runWorkflow` | Nova | Runs a saved workflow now, for real, even when it is a draft or turned off. Messages it sends do go out | `workflow:manage` on the workspace |  |
+| `listWorkflowRuns` | Nova | Lists a workflow's recent runs, newest first, with their status and any error | `workflow:read` on the workspace |  |
+| `getWorkflowRun` | Nova | Reads one run in full, with the result of each step | `workflow:read` on the workspace |  |
+| `deleteWorkflow` | Nova | Deletes a draft workflow. Refuses one that is turned on or was turned off | `workflow:manage` on the workspace | Held |
+
+</Accordion>
+<Accordion title="Humanik Cloud">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listGivenCloudServices` | Nova, Humi, Tool sessions | Lists the services given to the workspace. A huma sees only the ones it holds | `cloudService:read` on the workspace |  |
+| `getGivenCloudService` | Nova, Humi, Tool sessions | Reads a given service's settings, state, auto deploy status and address | `cloudService:read` on the workspace |  |
+| `listGivenCloudDeployments` | Nova, Humi, Tool sessions | Lists a given service's deploys, newest first | `cloudService:read` on the workspace |  |
+| `getGivenCloudServiceLogs` | Nova, Humi, Tool sessions | Reads a given service's logs, which can hold anything the app printed | `cloudService:read` on the workspace |  |
+| `listCloudServices` | Nova | Lists the account's web services, background workers and cron jobs. Frontends and offices are left out | `cloud:read` on the account |  |
+| `getCloudService` | Nova | Reads a service's settings, state, machines and auto deploy status. Not for frontends | `cloud:read` on the account |  |
+| `listCloudDeployments` | Nova | Lists a service's deploys, newest first, with status, commit and what started each one | `cloud:read` on the account |  |
+| `getCloudServiceLogs` | Nova | Reads a service's logs, which can hold anything the app printed | `cloud:read` on the account |  |
+| `listCloudEnvVars` | Nova | Lists the names of a service's environment variables. Never the values | `cloud:read` on the account |  |
+| `listCloudServiceAllocations` | Nova | Lists the workspaces a service was given to, and the humi that hold it in each | `cloud:read` on the account |  |
+| `deployCloudService` | Nova | Deploys a service's newest commit, or a chosen one, and replaces its machines. A stopped service starts again | `cloud:manage` on the account | Held |
+| `cancelCloudDeployment` | Nova | Cancels a deploy that has not finished. The running machines are left as they are | `cloud:manage` on the account |  |
+| `startCloudService` | Nova | Starts a machine for a service that has none running. It also ends a stop | `cloud:manage` on the account |  |
+| `stopCloudService` | Nova | Stops all of a service's machines. It answers no requests until it is started or deployed | `cloud:manage` on the account | Held |
+| `updateCloudServiceSettings` | Nova | Changes a service's settings, such as branch, commands or scaling. They apply from the next deploy | `cloud:manage` on the account | Held |
+| `setCloudEnvVars` | Nova | Adds or changes environment variables, with values the caller can see. They apply from the next deploy | `cloud:manage` on the account | Held |
+| `removeCloudEnvVars` | Nova | Deletes environment variables by name. The values cannot be read back | `cloud:manage` on the account | Held |
+| `removeCloudEnvGroup` | Nova | Deletes a whole group of environment variables and every value in it | `cloud:manage` on the account | Held |
+| `runWorkerJob` | Nova | Runs a command once on a web service, background worker or cron job | `cloud:manage` on the account | Held |
+| `giveCloudServiceToWorkspace` | Nova | Gives a service or frontend to a workspace. No huma gets it until someone gives it to one | `cloud:manage` on the account |  |
+| `takeCloudServiceFromWorkspace` | Nova | Takes a service from a workspace and from every huma there that holds it. The service keeps running | `cloud:manage` on the account | Held |
+
+</Accordion>
+<Accordion title="Websites">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listWebsites` | Nova | Lists the websites saved in the account, with name, address and description | `tenant:read` on the account |  |
+| `getWebsite` | Nova | Reads one website, with its linked plugins and the offices that have it | `tenant:read` on the account |  |
+| `listOfficeWebsiteAllocations` | Nova | Lists the websites given to an office | `office:read` on the office |  |
+| `createWebsite` | Nova | Shows a form to save a website's name, address and description. It does not build or host a site | `tenant:manage` on the account | Card |
+| `updateWebsite` | Nova | Changes a saved website's name, address or description. The site itself is not touched | `tenant:manage` on the account |  |
+| `allocateWebsiteToOffice` | Nova | Gives a website to an office, with its linked library plugins if asked | `office:manage` on the office. With plugins, `huma:manage` on the huma of that office |  |
+| `deallocateWebsiteFromOffice` | Nova | Takes a website away from an office. The saved website is kept | `office:manage` on the office |  |
+| `deleteWebsite` | Nova | Deletes a saved website and takes it from every office. The site itself is not touched | `tenant:manage` on the account |  |
+
+</Accordion>
+<Accordion title="Members and access">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listMembers` | Nova | Lists the people in the account, with name, email and status | `users:read` on the account |  |
+| `getMember` | Nova | Reads one person's details, including phone number. Their roles are not included | `users:read` on the account |  |
+| `listInvitations` | Nova | Lists email invitations to the account, used and expired ones too | `users:read` on the account |  |
+| `listWorkspaces` | Nova | Lists the workspaces the caller can read | Nothing to call it. It returns only the workspaces where the caller has `workspace:read` |  |
+| `listRoles` | Nova | Lists the account's roles, built-in and custom | `iam:read` on the account |  |
+| `getRole` | Nova | Reads one role and the policies in it | `iam:read` on the account |  |
+| `getRoleEffectiveResources` | Nova | Lists the places a role's policies name, both where they allow and where they deny | `iam:read` on the account |  |
+| `listRoleMembers` | Nova | Lists the people who hold a role, and where. Humi and service accounts are not included | `iam:read` on the account |  |
+| `listPolicies` | Nova | Lists the account's policies, built-in and custom, with what each allows or denies | `iam:read` on the account |  |
+| `getPolicy` | Nova | Reads one policy and what it allows or denies | `iam:read` on the account |  |
+| `listActions` | Nova | Lists every permission a policy can name | `iam:read` on the account |  |
+| `listResources` | Nova | Lists the places a policy or role can name: workspaces, offices, databases, calendars, channels and projects | `iam:read` on the account |  |
+| `getMyRoleAssignments` | Nova | Lists the caller's own roles and where each applies | Nothing. It reads only the caller's own roles |  |
+| `getUserRoleAssignments` | Nova | Lists another person's roles and where each applies | `iam:read` on the account |  |
+| `evaluateUserAccess` | Nova | Checks whether a person may do an action in a place, and why. It changes nothing | `iam:manage` on the account |  |
+| `proposeIamChange` | Nova | Prepares a change to who has access, for a person to approve. It cannot give admin-level access | `iam:manage` on the account | Card |
+| `listServiceAccounts` | Nova | Lists the account's service accounts and their roles | `iam:read` on the account |  |
+| `getServiceAccount` | Nova | Reads one service account and its roles | `iam:read` on the account |  |
+| `listServiceAccountKeys` | Nova | Lists a service account's API keys, with last four characters, expiry and last use. Never the full key | `iam:read` on the account |  |
+
+</Accordion>
+<Accordion title="Billing">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `getBalance` | Nova | Reads the account's credit balance and automatic top-up settings | `billing:read` on the account |  |
+| `listUsage` | Nova | Lists model usage line by line, with tokens and cost. Humanik Cloud machine time is not included | `billing:read` on the account |  |
+| `listInvoices` | Nova | Lists invoices for credit added to the account. Humanik Cloud bills are not included | `billing:read` on the account |  |
+| `listPaymentMethods` | Nova | Lists the saved cards by brand, last four digits and expiry. Never the full number | `billing:read` on the account |  |
+| `getCloudBillingSummary` | Nova | Reads the running time and estimated cost of Humanik Cloud, in total and for each service | `billing:read` on the account |  |
+| `listCloudInvoices` | Nova | Lists Humanik Cloud bills and the amount still owed. Invoices for credit are not included | `billing:read` on the account |  |
+
+</Accordion>
+<Accordion title="Models and keys">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `listModels` | Nova | Lists the models a workspace can use, with prices and context size. Shows 25 unless asked for more, up to 100 | `nova:read` on the workspace |  |
+| `listOpenRouterModels` | Nova | Lists the text models OpenRouter offers, with prices. A workspace may not have all of them | `billing:read` on the account |  |
+| `listTetherMachines` | Nova | Lists the tethered machines, with owner, whether each is online, and the humi that use it | `huma:read` on the workspace. `nova:read` on the workspace to see the models on each machine. |  |
+| `getByokStatus` | Nova | Reads which model provider keys the account has stored. Shows only the last four characters of each | `billing:read` on the account |  |
+| `listByokAssignments` | Nova | Lists the workspaces that use the account's own model provider keys | `billing:read` on the account |  |
+| `addBYOKKey` | Nova | Shows a secure form for storing an Anthropic or OpenRouter key. The key is never shown to Nova | `tenant:manage` on the account | Card |
+| `assignByokWorkspace` | Nova | Lets a workspace use the account's stored key. Store the key first | `tenant:manage` on the account |  |
+| `removeByokAssignment` | Nova | Stops a workspace from using the account's own key. The key is kept, and usage is billed by Humanik | `tenant:manage` on the account |  |
+| `deleteBYOKKey` | Nova | Deletes a stored model provider key, and takes it away from every workspace that used it | `tenant:manage` on the account |  |
+
+</Accordion>
+<Accordion title="Documentation and the web">
+
+| Tool | Who has it | What it does | Needs | Approval |
+| --- | --- | --- | --- | --- |
+| `getDocsIndex` | Nova, Humi, Tool sessions | Lists every page of these docs, with a short description of each | Nothing. The docs are public |  |
+| `readDocsPage` | Nova, Humi, Tool sessions | Reads one page of these docs, or one section of it | Nothing. The docs are public |  |
+| `listReleaseNotes` | Nova, Humi, Tool sessions | Finds What's new notes by words, product area, type or date, newest first | Nothing. The notes are public |  |
+| `getReleaseNote` | Nova, Humi, Tool sessions | Reads one What's new note in full | Nothing. The notes are public |  |
+| `web_search` | Nova, Humi | Searches the web. Offered only when a Claude model is reached directly | Nothing. It reads the public web, not the account |  |
+| `httpRequest` | Nova | Sends an HTTP request to a public URL and returns the answer, cut at 4,000 characters. It can change things there. Anything but a read needs an extra confirmation | Nothing. It adds no keys or data from the account, only what the caller puts in the request |  |
+
+</Accordion>
+</Accordions>
+
+## Not in this list
+
+- **Working tools**, such as the to-do list, loading a skill, Nova's canvas and suggesting a page to
+  open. They change nothing in your account. Most are on
+  [Tools](/docs/nova/framework/tools#the-nova-frameworks-own-tools).
+- **Your own plugins' tools.** Each huma has its own: see
+  [Calling a plugin](/docs/plugins/calling).
+
+## Next steps
+
+<Cards>
+  <Card title="Actions" href="/docs/access-control/actions" description="Every permission named here, and what it allows." />
+  <Card title="Skills and native skills" href="/docs/humi/skills" description="Which skills give a huma these tools." />
+  <Card title="The tool session MCP server" href="/docs/managed-agents/tool-session-mcp" description="Use a huma's tools from any MCP client." />
+</Cards>

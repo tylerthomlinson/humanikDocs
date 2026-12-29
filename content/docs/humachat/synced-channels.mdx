@@ -112,6 +112,12 @@ Nothing here fails loudly, which is why the order matters.
 | **An office, with no bot** | Its replies are not posted in Telegram. It still answers in HumaChat |
 | **Managed agents** | A message in Telegram can wake it, and its answer appears in HumaChat only. Its answers are not posted to Telegram today |
 
+A message from Telegram starts a huma only when the person who wrote it holds `huma:use` on that
+huma. Otherwise the message appears in the conversation, the huma does not start, and a line there
+says why. This is also true in a direct message that is connected to Telegram, where the same message
+sent from HumaChat would be refused. See
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
+
 Where a huma runs is set in [Workplaces](/docs/workplaces). If a synced group needs a
 huma's answers in Telegram, run that huma on an office with its own bot.
 

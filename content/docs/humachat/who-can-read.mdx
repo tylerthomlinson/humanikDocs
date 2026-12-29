@@ -51,8 +51,9 @@ conversations appear in your own chat with the huma.
 
 ## Administrators who read every conversation
 
-An administrator can be granted `groupchat:read:all`, which reads any conversation in
-the workspace without being in it.
+An administrator can be granted `groupchat:read:all`, which reads any conversation between
+the members of the workspace without being in it. A conversation with a customer also needs
+`contact:read`: see the next part.
 
 - **No ordinary role includes it.** It has to be granted on purpose.
 - **Every read it allows is recorded.**
@@ -65,6 +66,23 @@ A text message or email conversation with a customer is kept in the [CRM](/docs/
 under **Conversations**, next to the contact. It has no member list: the people on
 your team who work with customers read it there. Reading it needs `groupchat:read`
 and `contact:read`, the action that lets someone read contacts in the CRM.
+
+`contact:read` on the workspace is asked for everywhere the conversation can be reached:
+
+| To | You need |
+| --- | --- |
+| Open it, read its messages and files, or find it in a list | `groupchat:read` and `contact:read` |
+| Post in it | `groupchat:send` and `contact:read` |
+
+- **`groupchat:read:all` does not replace it.** That action covers the conversations of your own
+  team. An administrator who should read customers' conversations needs `contact:read` as well.
+- **Being added to the conversation does not replace it either.**
+- **The huma that answers the customer does not need `contact:read`.** It reads and answers the
+  customer conversations it is in. Any other huma needs `contact:read`.
+- **Nova follows the same rule**, with your permissions.
+
+Without it, the API answers `403`: *This is a conversation with a customer. Reading it needs
+contact:read in this workspace.*
 
 These conversations are not in HumaChat's list. How they reach the customer is on
 [Synced channels](/docs/humachat/synced-channels#text-message-conversations-with-customers).
@@ -96,7 +114,7 @@ possible secret, so do not rely on it. To give a huma a credential, add it as a
 decides who reads a conversation, so add the person who needs it.
 
 **Grant `groupchat:read:all` only to the administrators who need it.** It reads every
-conversation, including direct messages.
+conversation of your team, including direct messages.
 
 **Use a separate workspace for work some people must not see.** A huma and its
 conversations stay inside their workspace.

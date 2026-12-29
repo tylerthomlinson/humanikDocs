@@ -72,6 +72,13 @@ with than one with none.
   table. There is no second credential.
 </Callout>
 
+**Seeing the addresses needs `datasource:manage`** on the source's namespace. Someone with
+`datasource:read` alone sees the source and whether it has each address, and not the addresses
+themselves. This is the same in the console, the API and Nova. Of the built-in roles, Viewer,
+Office Agent (every huma and office) and Third-Party Agent can read sources and do not see their
+addresses. If you need one, ask someone with `datasource:manage` for it. An address already in use
+keeps working whoever may see it.
+
 ## One shape per source
 
 A source expects payloads that all look the same, because the key mapping is a
@@ -132,7 +139,9 @@ curl "$HOS_API/namespaces/$NAMESPACE_ID/sources/$SOURCE_ID/sample-payload?worksp
 ```
 
 It answers with the JSON body, the source's Test and Live URLs, and a
-ready-to-run `curl` for each, with the `Content-Type` header already set. Nova
+ready-to-run `curl` for each, with the `Content-Type` header already set. The
+URLs and the `curl` commands come only when you hold `datasource:manage` on the
+namespace; the body needs only `datasource:read`. Nova
 uses the same thing, so asking it "what do I send to this source?" gets you the
 same body.
 
@@ -238,6 +247,21 @@ from exactly what the sending system sent.
 Live payloads are kept for **30 days**, then deleted automatically. A payload
 larger than 256 KB is listed without its body.
 
+## Turning a source off and on again
+
+Ask [Nova](/docs/nova) to turn a source off, or on again. Both need `datasource:manage` on the
+namespace. The console has no control for this, and the source still reads **Active** there while
+it is off.
+
+While a source is off:
+
+- **Both URLs answer `403`**, *Ingestion is disabled for this source.*
+- **Nothing becomes a row.** A payload sent to the Live URL is listed under **Payloads → Live** as
+  **Rejected**. One sent to the Test URL is not captured.
+
+When it is on again, **it has the same Test and Live URLs**, so the sending system needs no change.
+Payloads refused while it was off are not stored afterwards. Send them again if you need them.
+
 ## Importing a spreadsheet
 
 A source can also take a CSV. Rows stream through **the same key mapping** as a
@@ -283,7 +307,7 @@ console.
 | What happens | Fixed steps run in order | Your prompt and the record are sent to one or more offices, each in a new chat, and each office's huma decides what to do |
 | Same record twice | The same steps | May be handled differently |
 | Model cost per record | Only at a step that asks a huma, such as **Prompt Office** | One AI model run for every office in the subscription, on every match |
-| Listens to | The one source its trigger names | A namespace, a list of sources, or every source in the workspace |
+| Listens to | The one source its trigger names | A namespace, a list of sources, or every source in the workspace (see [below](#who-may-see-and-change-an-ai-subscription)) |
 | Where to read what happened | The workflow's runs | The subscription's history, then each office's chat |
 
 **Use a workflow** when you could write the procedure down and expect it to be
@@ -305,8 +329,23 @@ in more detail.
 
 A payload sent to a Test URL starts neither. Testing a subscription is not free:
 [Test an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/testPromptSubscription)
-sends the prompt for real, and every other enabled subscription that matches the
-test record fires with it.
+sends that subscription's prompt to its offices for real, and starts no other
+subscription. It succeeds when at least one office took the prompt, and lists
+what each office answered.
+
+### Who may see and change an AI subscription
+
+Subscriptions are kept for the whole workspace, and each one says what it listens to. What it
+listens to decides which permission you need:
+
+| It listens to | To read it | To make, change, test or delete it |
+| --- | --- | --- |
+| One namespace, or only that namespace's sources | `datasource:read` on the namespace | `datasource:manage` on the namespace |
+| Sources in several namespaces, or every source in the workspace | `datasource:read` on the workspace | `datasource:manage` on the workspace |
+
+A person with access to one namespace does not see the subscriptions that listen to others. A
+huma or an office works only with the subscriptions of the databases it was given, and cannot make
+one that listens to more. Nova follows the same rules with your permissions.
 
 In the API, AI subscriptions are called prompt subscriptions. Start with
 [Create an AI subscription in a namespace](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription),

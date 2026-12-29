@@ -212,7 +212,7 @@ systemLine, passedOn, stopped, raw }`:
 | --- | --- |
 | `from` | `app` (your app), `huma`, `human` (a person in your workspace) or `agent` (a [connected agent](/docs/connected-agents)). The API calls a huma `ai` and a person `user`; the client renames both |
 | `answers` | The IDs of the messages this one answers. Empty if it is not an answer |
-| `systemLine` | `{ kind, code }` on a line the platform posted (`run_not_started` or `run_failed`), otherwise `null` |
+| `systemLine` | `{ kind, code }` on a line the platform posted (`run_not_started` or `run_failed`), otherwise `null`. In a group, `run_not_started` with `no_huma_access` means your key lacks `huma:use` on that huma. Every code is in [step 7](/docs/humachat/apps#7-lines-that-are-not-the-humas-words) |
 | `passedOn` | `{ from, delivered }` on an answer another huma gave (see [When the huma asks another huma](#when-the-huma-asks-another-huma)), otherwise `null`. `delivered: false`: the line says the answer could not be passed on |
 | `stopped` | `true` when the work was stopped before the answer was finished |
 | `raw` | The API's own object, for any field the client does not name |
@@ -265,7 +265,7 @@ class or the status, never on the text**, which can change.
 | `400` | `BadRequestError` | | A value the API refused, for example a message to an archived thread |
 | `401` | `AuthenticationError` | | The key is wrong or was revoked. A revoked key fails on its very next request |
 | `402` | `PaymentRequiredError` | `code`, when the API names it: `insufficient_balance` or `budget_exceeded` | No credit, or the budget is used |
-| `403` | `PermissionDeniedError` | `action`, `resource`: what to grant and where, when the API names them | The key lacks a role. A missing workspace role names both; a missing `huma:use` on the huma (*You don't have access to this huma.*) names neither |
+| `403` | `PermissionDeniedError` | `action`, `resource`: what to grant and where, when the API names them | The key lacks a role. A missing workspace role names both; a missing `huma:use` on the huma (*You don't have access to this huma.*) names neither. That one can come from opening the direct message and from every `messages.send()` in it. In a [group](/docs/sdks/groups) a send does not throw it: the message is posted and a `no_huma_access` line follows |
 | `404` | `NotFoundError` | | No such thread or huma |
 | `409` | `ConflictError` | | A state conflict. `RunNotStartedYetError` is the stop case above |
 | `429` | `RateLimitError` | `retryAfter`, in seconds | Too many requests. See [Rate limits](/docs/rate-limits) |

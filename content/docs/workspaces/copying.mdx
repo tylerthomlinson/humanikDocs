@@ -79,7 +79,7 @@ A duplicate in the same workspace keeps using the same things as the original.
 | Kind | What comes | What to know |
 | --- | --- | --- |
 | **Workflow** | Its steps, settings and folder | Arrives turned off. A phone number, email address, calendar or booking link stays with the original, so that field arrives empty |
-| **Webhook** (a [source](/docs/namespaces/sources)) | Its key mapping with the example payload it was built from, and its [transform](/docs/namespaces/transform) | Gets **new** URLs. Whatever sends to the original keeps sending to the original. The transform arrives turned off |
+| **Webhook** (a [source](/docs/namespaces/sources)) | Its key mapping with the example payload it was built from, and its [transform](/docs/namespaces/transform) | Gets **new** URLs. Open the copied webhook to read them; the copy's warnings do not contain them. Whatever sends to the original keeps sending to the original. The transform arrives turned off |
 | **Database** (a [namespace](/docs/namespaces)) | Its tables and buckets | Empty, unless you choose **Copy the rows** or **Copy the files**. A link from one table's column to another table is not kept, and a column of a type that cannot be made again, such as a list, is left out with a warning. Webhooks that write to it are copied separately |
 | **[Pipeline](/docs/crm#deals)** | Its stages | Deals and contacts do not come |
 | **[Email template](/docs/crm/email-templates)** | Its subject and content | A complete, separate copy |

@@ -90,7 +90,10 @@ office. They call HumaDocs with the office's own identity and its roles.
 ## Where a huma's PDF comes from
 
 A huma works from a template or from a PDF saved in a workspace
-[bucket](/docs/namespaces/files). It needs read access to that bucket. HumaDocs never
+[bucket](/docs/namespaces/files). The bucket must be in a
+[database the huma was given](/docs/humi/databases), or, on an office, one connected to the
+office, and the huma needs read access to it. Otherwise the file is refused with `403`, and a
+person gives the huma that database first. HumaDocs never
 edits the text inside a PDF: when the wording must change, the PDF is edited first,
 saved in a bucket, and then put behind the fields with **Replace PDF**.
 

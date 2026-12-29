@@ -2554,7 +2554,10 @@ paths:
         check content you have not saved yet. Inline content wins when both are
         given.
 
-        Requires `email:read` **or** `email:me:use`.
+        Requires `email:read` **or** `email:me:use`. With `contactId` it also
+        requires `contact:read` on the workspace, because the result holds that
+        contact's details. Without it the call returns `403`: leave `contactId`
+        out to use the sample contact.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       requestBody:
@@ -2577,7 +2580,8 @@ paths:
                 contactId:
                   type: string
                   description: >
-                    Render against this contact, from `GET /contacts`. Omit to
+                    Render against this contact, from `GET /contacts`. Needs
+                    `contact:read` on the workspace. Omit to
                     use a sample contact, whose values are obviously fictional.
       responses:
         '200':

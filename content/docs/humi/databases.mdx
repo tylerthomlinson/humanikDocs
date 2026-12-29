@@ -82,10 +82,13 @@ The same two checks run however the huma reaches a database:
 | The [namespace API](/docs/api-reference/namespaces) with the huma's own key | On every request |
 | [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces) | The list holds only its allocated databases |
 | A [tool session](/docs/managed-agents/tool-sessions), such as a phone call or your own agent over MCP | On every tool call, as the huma |
+| A file it uses somewhere else: a PDF for [HumaDocs](/docs/signing/humi-and-documents), or a bucket file posted in [HumaChat](/docs/humachat) | When it names the file. The file must be in a database it was given, and its roles must allow `datasource:read` there |
+| A PDF for HumaDocs, when the huma asks your Nova to use it | The same, for the databases of the huma that asked |
 | A huma that thinks on your machine | Its tool calls are checked in Humanik Cloud, as the huma |
 
-People, Nova and service account keys that are not a huma's are not limited by
-allocations. Their roles alone decide. See
+People, their own Nova and other service account keys are not limited by
+allocations. Their roles alone decide. An office's key is limited to the
+databases connected to the office (below). See
 [Who can run SQL](/docs/namespaces/who-can-run-sql#who-gets-which-level).
 
 ## What the huma is told
@@ -104,7 +107,8 @@ You allocate it on the huma's page, or by asking
 An office's own key reaches only the databases connected to the office. When
 you give a database to a huma that runs on an office, it is connected to the
 office too, and taking it away from the huma removes that connection. So for a
-huma on an office the allocation also decides which databases it can use. See
+huma on an office the allocation also decides which databases it can use. That
+includes the files it posts in a chat and the PDFs it puts behind a document. See
 [Offices](/docs/workplaces/offices).
 
 ## What a refusal looks like
@@ -113,6 +117,8 @@ huma on an office the allocation also decides which databases it can use. See
 | --- | --- |
 | The database is not allocated to the huma, through the API | `403`, `code: namespace_not_allocated`, and `error` says to allocate it on the huma's Asset allocations page |
 | The database is not allocated, from a tool or SQL | The tool call fails with the same message. Nothing is read or changed |
+| A huma's own key names a file from a database the huma was not given, to post it in HumaChat | `403`, with the same message and no `code` |
+| An office uses a file from a database that is not connected to it | `403`: *This database is not connected to this office. A person can connect it on the office's Databases tab.* |
 | The database is in another workspace, or does not exist | `404`, `Namespace not found.` |
 | It is allocated, but the huma's roles do not allow the action | `403`, naming the missing action, such as `datasource:write` |
 | It is allocated, and the huma tries to drop a table | `403`. Dropping needs `datasource:manage` |

@@ -13,7 +13,7 @@ model gets back. The path one call takes on managed agents, hop by hop, is on
 
 | Source | What it holds | How the Nova Framework reaches it | Where a call runs |
 | --- | --- | --- | --- |
-| **Humanik tools** | Workspace tools from native skills: contacts, chats, documents, workflows, schedules and more | Humanik's own MCP server, named `hos`, on the Humanik API: `tools/list` once per turn, then one `tools/call` per call | On the Humanik API |
+| **Humanik tools** | Workspace tools from native skills: contacts, chats, documents, workflows, schedules and more. Every one is on [Built-in tools](/docs/humi/built-in-tools) | Humanik's own MCP server, named `hos`, on the Humanik API: `tools/list` once per turn, then one `tools/call` per call | On the Humanik API |
 | **The Nova Framework's own tools** | Working tools for the turn itself: loading a skill, memory, a to-do list, asking you something | Built into the Nova Framework. No MCP | In the Nova Framework. Anything it saves goes through the Humanik API |
 | **Plugin tools** (a huma only) | The huma's [plugins](/docs/plugins): each plugin's declared tools, and `hos_plugin_request` for its other endpoints | Made by the Nova Framework from the huma's plugin records. No MCP | In a fresh process for each call, with only that plugin's secrets |
 

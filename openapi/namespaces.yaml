@@ -31,7 +31,7 @@ info:
 
     1. [Create a table](/docs/api-reference/namespaces/tables/createTable).
     2. [Create a source](/docs/api-reference/namespaces/sources/createSource)
-       that targets it. The response carries `testRouteId` and `routeId`.
+       that targets it. The response carries both addresses in `ingestUrls`.
     3. [Send a payload](/docs/api-reference/namespaces/ingestion/sendSourcePayload)
        to the Test URL. Nothing is written to the table.
     4. [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads)
@@ -91,11 +91,24 @@ tags:
       and a workflow, see
       [Workflows or AI subscriptions](/docs/namespaces/sources#workflows-or-ai-subscriptions).
 
-      A grant on one namespace is enough to read, change, delete and test any
-      AI subscription in its workspace through these paths, because
-      subscriptions are kept for the whole workspace.
+      Subscriptions are kept for the whole workspace, and `sourceScope` says
+      which sources each one listens to. A grant on one namespace reaches the
+      ones that belong to that namespace:
+
+      | The subscription listens to | Through this namespace's calls |
+      | --- | --- |
+      | This namespace (`namespace`), or only its own sources (`sources`) | A grant on the namespace is enough |
+      | More than this namespace: `all`, `{"kind":"scope","scope":"namespace"}`, or its sources and others | You need the same action on the workspace too |
+      | Something else: another namespace, only other namespaces' sources, or workspace-level webhooks | `404` for everyone. Use the workspace calls |
+
+      A huma's or an office's key reaches only the first row, whatever its role
+      allows. A source that was deleted does not count when an existing
+      subscription is looked up.
   - name: Workspace AI subscriptions
-    description: The same AI subscriptions, managed at the workspace, for workspace-level webhooks and for subscriptions that span namespaces.
+    description: |
+      The same AI subscriptions, managed at the workspace, for workspace-level webhooks and for
+      subscriptions that span namespaces. A huma's or an office's key is refused here with `403`
+      and `code: agent_needs_a_database`.
   - name: AI subscription history
     description: What each AI subscription sent, to which offices, and whether each office took it.
 
@@ -450,7 +463,10 @@ components:
         status:
           type: string
           enum: [active, disabled]
-          description: A disabled source refuses payloads. No call in this reference changes it.
+          description: |
+            Does not say whether the source accepts payloads. A source that Nova
+            turned off still reads `active`, and both its addresses answer `403`.
+            No call in this reference turns a source off or on.
         scope:
           type: string
           enum: [namespace]
@@ -461,27 +477,35 @@ components:
           type: string
           description: |
             The **Live URL**'s ID. The full address is
-            `https://ingest.humanikcloud.com/{routeId}`. Absent when the
-            addresses could not be created; see
-            [Create a source](/docs/api-reference/namespaces/sources/createSource).
+            `https://ingest.humanikcloud.com/{routeId}`. Present only for a
+            caller with `datasource:manage` on the source's namespace. Also
+            absent when the source has no addresses; `hasLiveUrl` says which.
           examples: [abc123def456ghi78jklmn]
         testRouteId:
           type: string
-          description: The **Test URL**'s ID, in the same form.
+          description: The **Test URL**'s ID, in the same form and under the same rule.
+        hasLiveUrl:
+          type: boolean
+          description: Whether the source has a Live URL. Returned to everyone who can read the source.
+        hasTestUrl:
+          type: boolean
+          description: Whether the source has a Test URL. Returned to everyone who can read the source.
         ingestUrls:
           type: object
           description: |
             The two full web addresses, built from `routeId` and `testRouteId`.
-            Use these rather than building the address yourself. Returned by
-            create, get and list.
+            Use these rather than building the address yourself. Both are
+            `null` for a caller without `datasource:manage` on the source's
+            namespace, because anyone holding an address can write to the
+            table.
           properties:
             live:
               type: [string, 'null']
-              description: The **Live URL**. Maps the payload and writes a row.
+              description: The **Live URL**. Maps the payload and writes a row. `null` when you may not see it, or the source has none.
               examples: ['https://ingest.humanikcloud.com/abc123def456ghi78jklmn']
             test:
               type: [string, 'null']
-              description: The **Test URL**. Captures the payload and writes nothing.
+              description: The **Test URL**. Captures the payload and writes nothing. `null` when you may not see it, or the source has none.
         createdBy:
           type: string
           description: The user or service account that created it.
@@ -681,6 +705,7 @@ components:
           type: integer
         routeId:
           type: string
+          description: The address it arrived at. Present only for a caller with `datasource:manage` on the source's namespace.
         contentType:
           type: string
         size:
@@ -701,7 +726,9 @@ components:
                 type: string
               description: |
                 The request headers, lowercased. Credentials such as
-                `authorization`, `cookie` and `x-api-key` are never kept.
+                `authorization`, `cookie` and `x-api-key` are never kept. For a
+                caller without `datasource:manage` on the namespace, a header
+                whose value holds the source's address is left out.
             body:
               description: The body as received, or `null` when it was too large to keep.
 
@@ -842,11 +869,13 @@ components:
         | --- | --- |
         | A `SourceScope` object | As sent |
         | An array of source IDs | `{"kind":"sources","sourceIds":[...]}` |
-        | `"*"` when creating in a namespace, or left out there | `{"kind":"namespace","namespaceId":"<that namespace>"}` |
-        | `"*"` in any other call, or left out when creating in a workspace | `{"kind":"all"}` |
+        | `"*"` through a namespace, creating or updating, or left out when creating there | `{"kind":"namespace","namespaceId":"<that namespace>"}` |
+        | `"*"` through a workspace, or left out when creating there | `{"kind":"all"}` |
 
         Left out of an update, it is not changed. Anything else returns
-        `400`.
+        `400`. Through a namespace, a scope that covers more than that
+        namespace needs `datasource:manage` on the workspace, or the call
+        returns `403`.
       oneOf:
         - $ref: '#/components/schemas/SourceScope'
         - type: array
@@ -856,6 +885,41 @@ components:
             type: string
         - type: string
           const: '*'
+
+    SubscriptionTestDispatch:
+      type: object
+      description: What one office answered to a test.
+      properties:
+        officeId:
+          type: string
+          description: 'The office, as `id` from [List offices](/docs/api-reference/offices/offices/listOffices).'
+        success:
+          type: boolean
+          description: Whether the office took the prompt.
+        runId:
+          type: string
+          description: The run it started, when it took the prompt.
+        chatId:
+          type: string
+          description: The chat the run is in.
+        error:
+          type: string
+          description: Why it did not take the prompt.
+      required: [officeId, success]
+
+    SubscriptionTestFailure:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            subscriptionName:
+              type: string
+              description: The name of the subscription in the path, when it was found.
+            dispatches:
+              type: array
+              description: One entry for each office, when offices were tried.
+              items:
+                $ref: '#/components/schemas/SubscriptionTestDispatch'
 
     PromptSubscription:
       type: object
@@ -971,6 +1035,45 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+
+    ScopeForbidden:
+      description: |
+        No `datasource:manage` on the namespace, or `sourceScope` covers more
+        than this namespace and you do not hold `datasource:manage` on the
+        workspace. A huma's or an office's key gets the second refusal whatever
+        its role allows.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            widerScope:
+              summary: The scope covers more than this namespace
+              value:
+                success: false
+                error: This sourceScope covers more than this database, so it needs 'datasource:manage' on the whole workspace. Use "*" (every source in this database) or ids of its own sources.
+            agentWiderScope:
+              summary: The same, with a huma's or an office's key
+              value:
+                success: false
+                error: 'A huma or an office can only make a subscription listen to this database: use sourceScope "*" (every source in it) or ids of its own sources.'
+
+    WorkspaceRouteForbidden:
+      description: |
+        No permission on the workspace, or the key belongs to a huma or an office
+        (`code: agent_needs_a_database`). Those keys use the calls of a namespace
+        they were given, under `/namespaces/{namespaceId}/prompt-subscriptions`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            agentKey:
+              summary: A huma's or an office's key
+              value:
+                success: false
+                error: 'A huma or an office cannot use the workspace-wide routes. Use the routes of a database it was given: /namespaces/{namespaceId}/...'
+                code: agent_needs_a_database
 
     Forbidden:
       description: |
@@ -2501,6 +2604,11 @@ paths:
 
         Lists the sources in a namespace, oldest first. There is no paging.
 
+        **The web addresses come only with `datasource:manage` on the
+        namespace.** With `datasource:read` alone, `ingestUrls.live` and
+        `ingestUrls.test` are `null`, `routeId` and `testRouteId` are left out,
+        and `hasLiveUrl` and `hasTestUrl` say whether the source has them.
+
         **An empty list can also mean the read failed**: the call returns `200`
         with an empty array rather than an error.
       parameters:
@@ -2652,7 +2760,14 @@ paths:
       description: |
         **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
-        Reads one source, including its two web addresses in `ingestUrls`.
+        Reads one source. Its two web addresses are in `ingestUrls` when you
+        hold `datasource:manage` on the namespace.
+
+        **With `datasource:read` alone you do not get the addresses**, because
+        anyone holding one can write to the table. `ingestUrls.live` and
+        `ingestUrls.test` are `null`, `routeId` and `testRouteId` are left out,
+        and `hasLiveUrl` and `hasTestUrl` say whether the source has them. Ask
+        someone with `datasource:manage` for the address.
 
         Get the source ID first:
 
@@ -2777,6 +2892,7 @@ paths:
         description: |
           `testRouteId` for the Test URL, or `routeId` for the Live URL, from
           [Get a source](/docs/api-reference/namespaces/sources/getSource).
+          Reading them needs `datasource:manage` on the source's namespace.
         schema:
           type: string
           examples: [abc123def456ghi78jklmn]
@@ -2796,7 +2912,9 @@ paths:
         [Get an example payload](/docs/api-reference/namespaces/ingestion/getSourceSamplePayload)
         over building it yourself.
 
-        Get the two route IDs first:
+        Get the two route IDs first. Only someone who may manage the source is
+        shown them; see
+        [Get a source](/docs/api-reference/namespaces/sources/getSource).
 
         ```bash
         curl "$HOS_API/namespaces/$NAMESPACE_ID/sources/$SOURCE_ID?workspaceId=$WORKSPACE_ID" \
@@ -2869,7 +2987,9 @@ paths:
                   message:
                     type: string
         '403':
-          description: The source is turned off.
+          description: |
+            The source is turned off. Both addresses answer this, and no row is
+            written. A payload sent to the Live URL is listed as rejected.
           content:
             application/json:
               schema:
@@ -2929,7 +3049,9 @@ paths:
 
         Builds the JSON body this source expects from its key mapping, and
         returns it with the source's full Test and Live URLs and a ready to run
-        `curl` for each.
+        `curl` for each. The URLs and the `curl` commands come only with
+        `datasource:manage` on the namespace. With `datasource:read` alone they
+        are `null`, and you still get the body.
 
         **The values are placeholders** chosen from each mapping's `type` so
         the example maps and stores: `""` for text, `0` for numbers, `false`
@@ -2941,9 +3063,9 @@ paths:
         built from instead. That payload can hold real customer data.
 
         A source with no key mapping returns `409`, and that response does not
-        carry the addresses. Before the mapping exists, build the Test URL from
-        `testRouteId` as shown in
-        [Send a payload to a source](/docs/api-reference/namespaces/ingestion/sendSourcePayload).
+        carry the addresses. Before the mapping exists, read them from
+        `ingestUrls` in
+        [Get a source](/docs/api-reference/namespaces/sources/getSource).
       parameters:
         - $ref: '#/components/parameters/SourceWorkspaceId'
         - name: values
@@ -2982,8 +3104,15 @@ paths:
                     items:
                       type: string
                     description: Mapped paths that could not all be shown, for example `a` and `a.b` together. Empty when clean.
+                  hasLiveUrl:
+                    type: boolean
+                    description: Whether the source has a Live URL, whether or not you may see it.
+                  hasTestUrl:
+                    type: boolean
+                    description: Whether the source has a Test URL, whether or not you may see it.
                   ingestUrls:
                     type: object
+                    description: The two full addresses. Both `null` without `datasource:manage` on the namespace.
                     properties:
                       live:
                         type: [string, 'null']
@@ -2991,6 +3120,7 @@ paths:
                         type: [string, 'null']
                   curl:
                     type: object
+                    description: A command that sends the body to each address. Both `null` without `datasource:manage` on the namespace.
                     properties:
                       live:
                         type: [string, 'null']
@@ -4308,8 +4438,16 @@ paths:
         | `{"kind":"scope","scope":"workspace"}` | Any workspace-level webhook in the workspace |
         | `{"kind":"all"}` | Any source at all in the workspace |
 
-        The value is not limited to this namespace. A subscription created
-        here with `{"kind":"all"}` fires on records from the whole workspace.
+        **Listening to more than this namespace needs a permission on the
+        workspace.** A grant on this namespace is enough when the subscription
+        listens to this namespace, or only to its own sources. Any other
+        `sourceScope` needs `datasource:manage` on the workspace, or the call
+        returns `403`. A huma's or an office's key can only make a subscription
+        that listens to this namespace.
+
+        Something created here that listens only elsewhere, for example to
+        another namespace, is then read and changed through that namespace or
+        through the workspace calls, not through this one.
 
         **What counts as a record arriving:** a payload stored from a source's
         Live URL, or a payload received at a workspace-level webhook's live
@@ -4382,7 +4520,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/ScopeForbidden' }
         '404':
           description: No such namespace, or no such subscription.
           content:
@@ -4398,15 +4536,19 @@ paths:
       description: |
         **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
-        Lists the AI subscriptions in the workspace that can fire on this
+        Lists the AI subscriptions in the workspace that listen to this
         namespace's sources. There is no paging.
 
         | `sourceScope.kind` | Included |
         | --- | --- |
-        | `namespace` | Only when it names this namespace |
-        | `scope` | Only when `scope` is `namespace` |
-        | `all` | Always |
-        | `sources` | Always, even when none of its sources are in this namespace |
+        | `namespace` | When it names this namespace |
+        | `sources` | When all of its sources are in this namespace. When only some are, you also need `datasource:read` on the workspace. When none are, never |
+        | `all` | Only with `datasource:read` on the workspace |
+        | `scope` | Only when `scope` is `namespace`, and only with `datasource:read` on the workspace |
+
+        A huma's or an office's key gets only the subscriptions that belong to
+        this namespace, whatever its role allows. So the list can leave out a
+        subscription that does fire on this namespace's records.
 
         To see every subscription in the workspace, use
         [List every AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listAllWorkspacePromptSubscriptions).
@@ -4453,9 +4595,13 @@ paths:
       description: |
         **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
-        Reads one AI subscription. It is looked up in the workspace, not in
-        this namespace, so any subscription in the workspace can be read
-        through any of its namespaces.
+        Reads one AI subscription that listens to this namespace.
+
+        One that listens to more than this namespace also needs
+        `datasource:read` on the workspace. One that does not listen to this
+        namespace returns `404` for everyone: read it through its own
+        namespace, or with
+        [Get an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/getWorkspacePromptSubscription).
       parameters:
         - $ref: '#/components/parameters/SubscriptionWorkspaceId'
       responses:
@@ -4491,14 +4637,17 @@ paths:
 
         Changes the fields you send and leaves the rest. Send
         `"enabled": false` to stop a subscription firing without deleting it,
-        and `"enabled": true` to start it again. Like reads, the subscription
-        is looked up in the workspace, not in this namespace.
+        and `"enabled": true` to start it again.
 
-        **`"*"` means something different here.** On create in a namespace,
-        `sourceScope: "*"` means every source in that namespace. Here it
-        means `{"kind":"all"}`: every source in the workspace. Send
-        `{"kind":"namespace","namespaceId":"..."}` to keep it to one
-        namespace.
+        The subscription must listen to this namespace. One that listens to
+        more than this namespace also needs `datasource:manage` on the
+        workspace, or the call returns `404`. Giving it a `sourceScope` that
+        covers more than this namespace needs the same permission, or the call
+        returns `403`.
+
+        `sourceScope: "*"` means every source in this namespace, the same as
+        when you create one here. To listen to the whole workspace, send
+        `{"kind":"all"}`.
 
         Only the empty list is refused for `officeIds`. `name` and `prompt`
         are not checked, so an empty `prompt` is saved as empty.
@@ -4558,7 +4707,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/ScopeForbidden' }
         '404':
           description: No such namespace, or no such subscription.
           content:
@@ -4579,8 +4728,9 @@ paths:
         [Update an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/updatePromptSubscription)
         with `"enabled": false`.
 
-        The subscription is looked up in the workspace, not in this namespace.
-        A subscription that is not found returns `404`.
+        The subscription must listen to this namespace. One that listens to
+        more than this namespace also needs `datasource:manage` on the
+        workspace. Otherwise the call returns `404`.
       parameters:
         - $ref: '#/components/parameters/SubscriptionWorkspaceId'
       responses:
@@ -4623,40 +4773,37 @@ paths:
         **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
         Pretends a record arrived from a source in this namespace, and sends
-        the prompt for real.
+        this subscription's prompt to its offices for real. No other
+        subscription fires.
 
         **This is not a dry run, and it costs money.** Each office that is
         sent the prompt wakes and runs its AI model, billed like any other
         office run. A test costs the same as a real record.
 
-        **It can start more than this subscription.** The test sends one
-        pretend record from a source in this namespace through the same
-        matching a real record goes through. Every enabled subscription in
-        the workspace that matches it fires, and the subscription in the path
-        fires only if it matches too:
+        **`success: true` means at least one office took the prompt.**
+        `dispatches` has one entry for each office, with `success` and, when it
+        did not take the prompt, `error`. An office can refuse it, for example
+        when the account is out of credit or a budget is used up. When no office
+        took it, the call returns `400` with the same list.
 
-        | The subscription's `sourceScope` | Fires on the test |
+        | Nothing is sent, and the call returns `400`, when | `error` |
         | --- | --- |
-        | `{"kind":"all"}` | Yes |
-        | `{"kind":"scope","scope":"namespace"}` | Yes |
-        | `{"kind":"namespace"}` naming this namespace | Yes |
-        | `{"kind":"sources"}` | Only when `sourceId` in the body is in its list |
-        | `{"kind":"scope","scope":"workspace"}` | Never |
+        | The subscription is off | `Subscription "{name}" is disabled. Enable it first.` |
+        | It listens to particular sources, and `sourceId` in the body is not one of them | `Subscription "{name}" does not listen to source {sourceId}, so nothing was sent.` |
+        | It has no offices | `Subscription "{name}" has no offices, so nothing was sent.` |
+        | It is an old record, from before subscriptions were kept for the whole workspace | `"{name}" is an old record that no longer fires when data arrives, so nothing was sent. Create it again to use it.` |
 
-        Before testing, list what else would fire with
-        [List AI subscriptions in a namespace](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions).
-        To test a subscription that listens to particular sources, send one of
-        its `sourceIds` as `sourceId`.
+        A test shows that the prompt reaches the offices. It does not show that
+        a real record would match, unless you send `sourceId` for a
+        subscription that listens to particular sources.
 
-        **`success: true` means the test ran, not that an office was reached.**
-        An office can still refuse the prompt, for example when the account
-        is out of credit or a budget is used up. Each fire writes a history
-        entry with the result for every office: read it with
+        The subscription must listen to this namespace. One that listens to
+        more also needs `datasource:manage` on the workspace. Otherwise the
+        call returns `404`.
+
+        Each test writes a history entry with the result for every office. Its
+        `ingestedRecordId` is `test-record`. Read it with
         [List AI subscription history in a namespace](/docs/api-reference/namespaces/ai-subscription-history/listPromptSubscriptionHistory).
-        A test entry has `ingestedRecordId` `test-record`.
-
-        The subscription must be enabled. A disabled one returns `400` and
-        sends nothing.
       requestBody:
         required: true
         content:
@@ -4669,7 +4816,7 @@ paths:
                   description: 'Optional. Leave it out; the namespace decides the workspace. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace), or the call returns `400`.'
                 sourceId:
                   type: string
-                  description: 'The source the pretend record comes from, as `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources). Used for matching and shown in the prompt. Default `test-dispatch`, which matches no `sources` subscription.'
+                  description: 'The source the pretend record comes from, as `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources). Shown in the prompt. For a subscription that listens to particular sources, one that is not in its list is refused. Default `test-dispatch`.'
                 sourceName:
                   type: string
                   description: The source name shown in the prompt. Default `Test Dispatch`.
@@ -4689,7 +4836,7 @@ paths:
                   record: { name: Ada Lovelace, email: ada@example.com, company: Analytical Engines }
       responses:
         '200':
-          description: The test ran. Read the history for what each office did.
+          description: At least one office took the prompt.
           content:
             application/json:
               schema:
@@ -4701,12 +4848,30 @@ paths:
                   subscriptionName:
                     type: string
                     description: The name of the subscription in the path.
+                  dispatches:
+                    type: array
+                    description: One entry for each office.
+                    items:
+                      $ref: '#/components/schemas/SubscriptionTestDispatch'
         '400':
-          description: 'A `workspaceId` that is not the namespace''s own, `Subscription {subscriptionId} not found`, or `Subscription "{name}" is disabled. Enable it first.`'
+          description: |
+            Nothing was sent, or no office took the prompt. `error` says why, and
+            `dispatches` is there when offices were tried. Also a `workspaceId`
+            that is not the namespace's own.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/SubscriptionTestFailure'
+              examples:
+                disabled:
+                  value: { success: false, subscriptionName: Qualify new leads, error: 'Subscription "Qualify new leads" is disabled. Enable it first.' }
+                noOfficeTookIt:
+                  value:
+                    success: false
+                    subscriptionName: Qualify new leads
+                    error: 'No office took the prompt of "Qualify new leads". off_9c1e7d: Insufficient balance. Add credits to continue running offices.'
+                    dispatches:
+                      - { officeId: off_9c1e7d, success: false, error: Insufficient balance. Add credits to continue running offices. }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404':
@@ -4780,9 +4945,11 @@ paths:
       description: |
         **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
-        Reads one history entry, including the full prompt that was sent. It
-        is looked up in the workspace, so an entry from any namespace in the
-        workspace, or from a workspace-level webhook, can be read here.
+        Reads one history entry, including the full prompt that was sent. The
+        entry must be from a record of this namespace. One from another
+        namespace, or from a workspace-level webhook, returns `404`: read it
+        with
+        [Get an AI subscription history entry in a workspace](/docs/api-reference/namespaces/ai-subscription-history/getWorkspacePromptSubscriptionHistoryRecord).
       parameters:
         - $ref: '#/components/parameters/SubscriptionWorkspaceId'
       responses:
@@ -4890,7 +5057,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '500': { $ref: '#/components/responses/ServerError' }
 
     get:
@@ -4921,7 +5088,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/PromptSubscription'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /workspaces/{workspaceId}/prompt-subscriptions/aggregate:
@@ -4962,7 +5129,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/PromptSubscription'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /workspaces/{workspaceId}/prompt-subscriptions/{subscriptionId}:
@@ -4992,7 +5159,7 @@ paths:
                   subscription:
                     $ref: '#/components/schemas/PromptSubscription'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '404':
           description: '`Subscription not found`.'
           content:
@@ -5065,7 +5232,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '404':
           description: '`Subscription not found`.'
           content:
@@ -5095,7 +5262,7 @@ paths:
                     type: boolean
                     const: true
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '404':
           description: '`Subscription not found`.'
           content:
@@ -5116,27 +5283,23 @@ paths:
       description: |
         **Permission:** `datasource:manage` @ `workspace/{workspaceId}`
 
-        Pretends a record arrived from a source in a namespace, and sends the
-        prompt for real. It behaves as
+        Pretends a record arrived from a source in a namespace, and sends this
+        subscription's prompt to its offices for real. No other subscription
+        fires. It behaves as
         [Test an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/testPromptSubscription)
         does, with the namespace taken from `namespaceId` in the body.
 
         **This is not a dry run, and it costs money.** Each office that is
         sent the prompt wakes and runs its AI model, billed like any other
-        office run. Every enabled subscription in the workspace that matches
-        the pretend record fires, not only this one.
+        office run.
 
-        The pretend record always comes from a namespace source, so:
+        Any subscription in the workspace can be tested here, whatever it
+        listens to. The namespace, source and table in the body only fill in the
+        prompt, with one exception: a `sourceId` that a subscription with
+        `{"kind":"sources"}` does not list is refused.
 
-        - A subscription with `{"kind":"scope","scope":"workspace"}` never
-          fires on a test.
-        - A subscription with `{"kind":"namespace"}` fires only when
-          `namespaceId` in the body names that namespace.
-        - A subscription with `{"kind":"sources"}` fires only when `sourceId`
-          in the body is in its list.
-
-        `success: true` means the test ran, not that an office was reached.
-        Read the result in
+        `success: true` means at least one office took the prompt. When none
+        did, the call returns `400` with the reasons. The result is also in
         [List AI subscription history in a workspace](/docs/api-reference/namespaces/ai-subscription-history/listWorkspacePromptSubscriptionHistory).
       requestBody:
         required: false
@@ -5147,10 +5310,10 @@ paths:
               properties:
                 namespaceId:
                   type: string
-                  description: 'The namespace the pretend record comes from, as `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces). Left out, no `namespace` subscription matches.'
+                  description: 'The namespace the pretend record comes from, as `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces). Shown in the prompt.'
                 sourceId:
                   type: string
-                  description: 'The source the pretend record comes from: `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources). Default `test-dispatch`, which matches no `sources` subscription.'
+                  description: 'The source the pretend record comes from: `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources). Shown in the prompt. For a subscription that listens to particular sources, one that is not in its list is refused. Default `test-dispatch`.'
                 sourceName:
                   type: string
                   description: The source name shown in the prompt. Default `Test Dispatch`.
@@ -5163,7 +5326,7 @@ paths:
                   additionalProperties: true
       responses:
         '200':
-          description: The test ran. Read the history for what each office did.
+          description: At least one office took the prompt.
           content:
             application/json:
               schema:
@@ -5174,14 +5337,23 @@ paths:
                     const: true
                   subscriptionName:
                     type: string
+                    description: The name of the subscription in the path.
+                  dispatches:
+                    type: array
+                    description: One entry for each office.
+                    items:
+                      $ref: '#/components/schemas/SubscriptionTestDispatch'
         '400':
-          description: '`Subscription {subscriptionId} not found`, or `Subscription "{name}" is disabled. Enable it first.`'
+          description: |
+            `Subscription {subscriptionId} not found`, nothing was sent, or no
+            office took the prompt. `error` says which, and `dispatches` is there
+            when offices were tried.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/SubscriptionTestFailure'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /workspaces/{workspaceId}/prompt-subscriptions/history:
@@ -5225,7 +5397,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/PromptSubscriptionHistoryRecord'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /workspaces/{workspaceId}/prompt-subscriptions/history/{recordId}:
@@ -5262,7 +5434,7 @@ paths:
                   record:
                     $ref: '#/components/schemas/PromptSubscriptionHistoryRecord'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/WorkspaceRouteForbidden' }
         '404':
           description: '`History record not found`.'
           content:

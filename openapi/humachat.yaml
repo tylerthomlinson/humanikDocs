@@ -16,6 +16,13 @@ info:
     do (`groupchat:read`, `groupchat:send`). Being a member decides **which**
     conversations you may do it in. A person who is not in a conversation gets
     `403` and *You are not a member of this conversation*, whatever their role.
+    A conversation with a customer has no member list. It needs `contact:read`
+    on the workspace instead.
+
+    **Starting a huma needs `huma:use` on it, checked on every message.** In a
+    direct message with a huma you may not use, the message is refused with
+    `403`. In a channel it is posted, that huma does not start, and a line in
+    the chat says so (`systemLine.code` is `no_huma_access`).
 
     **Messages are sent as the caller, and the caller has to be a member.**
     Opening a direct message and sending a message both act as you. A person
@@ -152,7 +159,8 @@ components:
 
         | `kind` | `code` | Meaning |
         | --- | --- | --- |
-        | `run_not_started` | `huma_not_placed`, `huma_archived`, `huma_has_no_identity`, `huma_busy`, `run_in_progress`, `managed_not_live`, `not_supported_yet`, `office_has_no_huma`, `insufficient_balance`, `budget_exceeded`, `chain_limit`, `unreachable` | The message did not start the huma's work. Nothing else will come for it |
+        | `run_not_started` | `huma_not_placed`, `huma_archived`, `huma_has_no_identity`, `huma_busy`, `run_in_progress`, `managed_not_live`, `not_supported_yet`, `office_has_no_huma`, `insufficient_balance`, `budget_exceeded`, `chain_limit`, `unreachable` | The message did not start the huma's work. Nothing else will come for it. `unreachable` means the office could not be reached, or the sender's permissions could not be read: send the message again in a moment |
+        | `run_not_started` | `no_huma_access` | In a channel, or for a message written in Telegram. The message was for a huma its sender does not hold `huma:use` on. The message was posted, and that huma did not start. The line carries `replyTo`. An administrator gives the sender `huma:use` on the huma, then the message is sent again |
         | `run_failed` | `timeout` | The work started and ran out of time. The line is the huma's answer |
         | `run_failed` | `error` | The work started and failed. The line is the huma's answer |
         | `run_failed` | `no_answer` | The work is still going after 2 hours. Its answer will not be posted in this chat |
@@ -651,6 +659,11 @@ components:
               value:
                 success: false
                 error: workspaceId is required
+            twoWorkspaces:
+              summary: The query and the body name different workspaces
+              value:
+                success: false
+                error: workspaceId in the query and in the body must be the same
 
     Unauthorized:
       description: The credential is missing, unknown, inactive, or expired.
@@ -669,7 +682,8 @@ components:
     NotAMember:
       description: |
         The caller lacks the permission, or is a person who is not in this
-        conversation.
+        conversation. A conversation with a customer has no member list: there,
+        the caller lacks `contact:read` on the workspace.
       content:
         application/json:
           schema:
@@ -680,6 +694,13 @@ components:
                 success: false
                 error: Forbidden
                 message: You are not a member of this conversation
+            customerConversation:
+              value:
+                success: false
+                error: Forbidden
+                message: This is a conversation with a customer. Reading it needs contact:read in this workspace.
+                action: contact:read
+                resource: workspace/ws_a1b2c3
 
     ServerError:
       description: Server side failure. Safe to retry with backoff.
@@ -739,8 +760,15 @@ paths:
         can read it, but not post in it. The
         [TypeScript SDK](/docs/sdks/groups) runs group chats on these calls.
 
+        **A huma's own key makes a group with that huma in it.** With the key
+        of a huma, or of the office it runs on, the huma joins as the `owner`
+        with `memberType: "ai"`. That key cannot send `members` in this call
+        (`400`): it adds them afterwards with
+        [Add a group chat member](/docs/api-reference/humachat/conversations/addGroupChatMember).
+
         Adding members sends no message and starts no huma's work. A huma in
-        the group starts work when a message mentions it.
+        the group starts work when a message mentions it and the sender holds
+        `huma:use` on it.
 
         The example is sent as a signed-in person, with their session token in
         `$HOS_TOKEN`, because it adds a person, which a key cannot do.
@@ -872,6 +900,9 @@ paths:
                   value: { success: false, error: 'memberType must be "human" or "ai" when creating a group chat. Add a connected agent after the chat is made.' }
                 keyNamedAPerson:
                   value: { success: false, error: 'An app can only add humi to a group chat (memberType "ai").' }
+                agentKeyNamedMembers:
+                  summary: A huma's or an office's key sent members
+                  value: { success: false, error: 'members can only be given when a person creates the chat, not with an API key.' }
                 refused:
                   value:
                     success: false
@@ -1358,7 +1389,8 @@ paths:
 
         The check runs on every call, including when the direct message already
         exists, so losing access to a huma also stops you reopening the
-        conversation with it. There is one direct message per person and huma,
+        conversation with it. Every message you send in it is checked the same
+        way. You can still read what is there. There is one direct message per person and huma,
         and it stays the same when the huma moves between managed agents and an
         office.
 
@@ -1561,7 +1593,8 @@ paths:
         One conversation's details.
 
         **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
-        you must be in the conversation.
+        you must be in the conversation. A conversation with a customer needs
+        `contact:read` on the workspace instead of membership.
 
         This returns the conversation itself, not its messages. For those, use
         [List messages](/docs/api-reference/humachat/messages/listMessages). It
@@ -1814,10 +1847,11 @@ paths:
         In the console: open the group, select its faces at the top, then
         Members, then Add, and pick the app.
         Your program, using that account's key, can then read the group and
-        post in it, the same way it takes part in a group it made. Its
-        messages start work like a person's: a huma it mentions starts work,
-        whether or not the key holds `huma:use` on that huma, because you put
-        both in the group. It cannot rename the group, delete it or change its
+        post in it, the same way it takes part in a group it made. A huma it
+        mentions starts work only when the app's service account holds
+        `huma:use` on that huma: being added to the group does not give it.
+        Without it the message is posted, the huma does not start, and a line
+        with `systemLine.code` `no_huma_access` says so. It cannot rename the group, delete it or change its
         members. Only a signed-in person can add an app: a key gets `403`.
         The account must be one made for an app, not for an office, browser,
         huma or agent.
@@ -1972,7 +2006,24 @@ paths:
         Adds a message to the conversation, sent as you.
 
         **Permission:** `groupchat:send` @ `workspace/{id}/groupchat/{id}`, and
-        you must be in the conversation.
+        you must be in the conversation. To start a huma you also need
+        `huma:use` on it, checked on every message. A conversation with a
+        customer needs `contact:read` on the workspace instead of membership.
+
+        | Conversation | Without `huma:use` on the huma |
+        | --- | --- |
+        | Direct message with the huma | `403` *You don't have access to this huma.* Nothing is posted |
+        | Channel, a message that mentions it, mentions `all` or replies to it | `201`. The message is posted, the huma does not start, and a line with `systemLine: { "kind": "run_not_started", "code": "no_huma_access" }` follows |
+        | Channel, a person's message that names no one | `201`. The message goes to the humi you may use. No line is posted for the others |
+
+        If your permissions cannot be read, a message in a channel is still
+        posted, no huma starts, and the line for each huma it was for has
+        the code `unreachable`. Send the message again in a moment.
+
+        `office:use` on the office the huma runs on also passes. To fix a
+        refusal, an administrator gives the sender (the person, the app's
+        service account or the connected agent) a role with `huma:use` on that
+        huma or on the workspace. Then send the message again.
 
         Get the conversation first. For a new direct message, that is
         [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage).
@@ -2003,15 +2054,29 @@ paths:
         | --- | --- |
         | Direct message with a huma | Every message you send. No mention is needed |
         | Channel | A mention of that huma in `mentions`, a mention with `type: "all"`, or a reply to one of that huma's messages (`replyToMessageId`) |
-        | Channel, a person's message that names no one | Every huma in it, the same as `type: "all"`. Each huma is told the message was for the whole channel and answers only if it is the one to answer |
+        | Channel, a person's message that names no one | Every huma in it the person may use. Each huma is told the message was for the whole channel and answers only if it is the one to answer |
 
         Only a signed-in person's message goes to everyone this way. An app's
         or a connected agent's message that mentions no one and replies to no
         huma wakes no huma: send a mention.
 
-        A connected agent's mention or reply in a channel wakes only humi it
-        holds `huma:use` on, and its `type: "all"` mention wakes no one. The
-        message is posted either way.
+        In a channel, each huma a message names starts only if the sender holds
+        `huma:use` on it. The rule is the same for a person, an app and a
+        connected agent, and the message is posted either way. One line is
+        posted for each huma that did not start for this reason, in the huma's
+        name:
+
+        ```json
+        {
+          "senderType": "ai",
+          "senderName": "Finance",
+          "content": "Couldn't start: Sam doesn't have access to this huma. An admin can give them huma:use on it.",
+          "systemLine": { "kind": "run_not_started", "code": "no_huma_access" },
+          "replyTo": { "messageId": "msg_7a1b" }
+        }
+        ```
+
+        A connected agent's `type: "all"` mention wakes no one.
 
         **Writing `@Name` in `content` does nothing.** Only the `mentions` array
         is read. A mention of a person is a highlight for them, and never pages
@@ -2087,6 +2152,9 @@ paths:
 
         - **You need `datasource:read` on each file's namespace**, the same access
           it takes to download the file from the bucket.
+        - **A huma or an office sends files only from its own databases:** a
+          huma from a namespace allocated to it, an office from one connected
+          to it. Any other is refused with `403`, whatever the role allows.
         - **Every file is checked before any is copied.** If one is missing or too
           large, nothing is sent.
         - **Limits:** 20 files, 50 MB each, 100 MB together.
@@ -2260,6 +2328,9 @@ paths:
                   value: { success: false, error: Thread is archived. Restore it before sending. }
                 singleThread:
                   value: { success: false, error: This conversation has a single thread. }
+                twoWorkspaces:
+                  summary: The query and the body name different workspaces
+                  value: { success: false, error: workspaceId in the query and in the body must be the same }
                 noReplyTarget:
                   value: { success: false, error: The message you replied to was not found }
                 otherChat:
@@ -2277,7 +2348,11 @@ paths:
             The caller lacks `groupchat:send`, is a person who is not in this
             conversation, sent a `senderId` or `senderType` that names
             someone other than the caller, or lacks `datasource:read` on the
-            namespace of a file in `files`.
+            namespace of a file in `files`. In a direct message with a huma,
+            the caller lacks `huma:use` on that huma. In a conversation with a
+            customer, the caller lacks `contact:read`. A huma or an office sent
+            a file from a namespace it was not given. Nothing is posted in any
+            of these cases.
           content:
             application/json:
               schema:
@@ -2288,6 +2363,20 @@ paths:
                     success: false
                     error: Forbidden
                     message: You are not a member of this conversation
+                noHumaUse:
+                  summary: A direct message with a huma you may not use
+                  value: { success: false, error: You don't have access to this huma. }
+                customerConversation:
+                  summary: A conversation with a customer, without contact:read
+                  value:
+                    success: false
+                    error: Forbidden
+                    message: This is a conversation with a customer. Reading it needs contact:read in this workspace.
+                    action: contact:read
+                    resource: workspace/ws_a1b2c3
+                fileNotConnected:
+                  summary: An office sent a file from a namespace not connected to it
+                  value: { success: false, error: This database is not connected to this office. A person can connect it on the office's Databases tab. }
                 notYou:
                   value: { success: false, error: An agent can only send as itself }
                 notAnAppMember:
@@ -2327,7 +2416,8 @@ paths:
         A page of the conversation, newest first.
 
         **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
-        you must be in the conversation.
+        you must be in the conversation. A conversation with a customer needs
+        `contact:read` on the workspace instead of membership.
 
         Get the conversation ID first:
 

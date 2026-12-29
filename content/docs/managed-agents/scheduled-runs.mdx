@@ -19,12 +19,20 @@ Open the huma in the console, then **Overview**, then **Crons**. You need
 | Field | What it is |
 | --- | --- |
 | **Name** | What the schedule is called. Its runs are named after it |
-| **Schedule** | Once at a set time, every so often, or a cron expression. A cron expression with no time zone uses the workspace's |
+| **Schedule** | Once at a set time, every so often, or a cron expression. A new cron expression with no time zone uses the workspace's. Changing the expression keeps the time zone the schedule has |
 | **Message** | What the huma is told each time it fires |
 | **Chat** | A new chat each time, or one chat the schedule keeps using |
 
 Each schedule has **Run now**, **Edit** and **Delete**. **Run now** fires it at
 once, through the same path as a timed fire, within about 15 seconds.
+
+**You can ask Nova instead.** Nova lists a huma's schedules, makes and changes them, turns them on
+or off, deletes them and runs one now, wherever the huma runs, with your permissions. See
+[A huma's schedules](/docs/nova/managing-humi#a-humas-schedules).
+
+**The huma can do it too.** Ask the huma in its chat, and it works with its own schedules, and with
+no other huma's. For another huma's schedule, it can ask your Nova, which shows you a card for each
+change.
 
 ## When a schedule fires
 
@@ -71,7 +79,8 @@ to ask, and the huma says so in its answer. It also cannot open a direct message
 huma, or change its own instructions. Reply in the thread, and the huma can do these from that
 run. See [Who started the run](/docs/access-control/who-started-the-run).
 
-A scheduled run cannot make new schedules. It can list, change and delete them.
+A scheduled run cannot make new schedules, and cannot run one now. It can list, change and delete
+the huma's own.
 
 ## When the huma is busy
 

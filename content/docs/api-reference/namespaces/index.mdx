@@ -59,6 +59,16 @@ holds only those, and any other namespace answers `403` with
 find the namespace to know which workspace it belongs to. When it cannot, it
 refuses. A namespace in another tenant looks exactly the same.
 
+**A source's web addresses need `datasource:manage`.** With `datasource:read`
+you read a source and whether it has a Live and a Test URL (`hasLiveUrl`,
+`hasTestUrl`). The addresses themselves are `null`. See
+[Get a source](/docs/api-reference/namespaces/sources/getSource).
+
+**An AI subscription that listens to more than one namespace needs the
+permission on the workspace.** Through a namespace's calls, a grant on that
+namespace reaches only the subscriptions that listen to it alone. See
+[Who may see and change an AI subscription](/docs/namespaces/sources#who-may-see-and-change-an-ai-subscription).
+
 ## Create one
 
 ```bash

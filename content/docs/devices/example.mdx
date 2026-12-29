@@ -118,9 +118,10 @@ huma in the assignment turns "the workspace can use the studio machine" into
 "these three people can". See [Roles](/docs/access-control/roles) for which roles
 include `huma:use`.
 
-**Add it to shared chats with care.** A huma in a group chat or a synced channel
-answers the people there. Add this huma only where everyone should be able to
-send work to the Mac mini.
+**Add it to shared chats with care.** In a group chat or a synced channel, only people with
+`huma:use` on this huma can start it. When someone else mentions it, their message is posted and
+the huma does not start. Everyone in the chat still reads its answers, so add this huma only where
+they all may. See [Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
 
 <Callout>
   **A machine that serves people who are not you should not pass on your

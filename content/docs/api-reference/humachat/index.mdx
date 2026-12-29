@@ -27,12 +27,28 @@ how roles, policies, and assignments fit together. That model is the
 | `groupchat:send` | Send a message, open a direct message, list who you can message, start, rename or archive a chat, stop a huma's work in a chat, take your own message off the queue |
 | `groupchat:create` | Make a group chat |
 | `groupchat:manage` | Make a group chat, delete a chat, take someone else's message off the queue |
-| `huma:use` | Checked on the huma when you open a direct message with it, add it to a new group chat, or stop its work |
+| `huma:use` | Checked on the huma when you open a direct message with it, on every message you send in that direct message, when you add it to a group chat, and when you stop its work. In a group chat it is checked for each huma your message would start: the message is posted either way (see [below](#sending-to-a-huma-you-may-not-use)) |
+| `contact:read` | Needed as well for a conversation with a customer (a text, email or call thread with a contact), whatever the call |
 | `datasource:read` | Checked on each file's namespace when you send files from a bucket with `files` |
 
 Every operation on one conversation has a second check: **you must be in it.** A
 person who is not gets `403` and *You are not a member of this conversation*,
 whatever their role.
+
+## Sending to a huma you may not use
+
+| Conversation | Without `huma:use` on the huma |
+| --- | --- |
+| **Direct message** | `403`, `{ "success": false, "error": "You don't have access to this huma." }`. Nothing is posted |
+| **Group chat**, the message mentions it, replies to it or mentions `all` | `201`. The message is posted, the huma does not start, and a line follows in the same chat with `systemLine: { "kind": "run_not_started", "code": "no_huma_access" }` and `replyTo` set to your message |
+| **Group chat**, a person's message that names no one | `201`. It goes to the humi the person may use. No line is posted for the others |
+
+If the sender's permissions cannot be read, a message in a group chat is posted, no huma starts, and
+the line for each huma it was for has the code `unreachable`. Send the message again in a moment.
+
+An admin fixes it by giving the sender a role with `huma:use` on that huma, or on the workspace.
+The sender is the person, the app's service account or the connected agent. The same rule in the
+console is on [Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
 
 ## Which way in
 

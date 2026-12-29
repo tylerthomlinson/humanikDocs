@@ -46,11 +46,11 @@ code plus the endpoint is the reliable pair.
 | --- | --- | --- |
 | `200` | Success | |
 | `201` | Created | |
-| `400` | The request is malformed or missing a required field. On a huma's settings, `invalid_model`: the model is not in the workspace's model list | Fix the request. Retrying unchanged will not help. For `invalid_model`, pick a model from [List models](/docs/api-reference/nova/preferences/listNovaModels). |
+| `400` | The request is malformed or missing a required field. In HumaChat and when giving an office a website, also when `workspaceId` in the query and in the body are not the same. On a huma's settings, `invalid_model`: the model is not in the workspace's model list | Fix the request. Retrying unchanged will not help. For `invalid_model`, pick a model from [List models](/docs/api-reference/nova/preferences/listNovaModels). |
 | `401` | The key is missing, unknown, inactive, or expired | See [Authentication](/docs/authentication). |
 | `402` | On Humanik Cloud: machine starts are paused because the account's credit balance is below zero | Add credit until the balance is $1 or more. Retrying first gets the same answer. See [Machine lifecycle](/docs/cloud/lifecycle#when-the-credit-balance-goes-below-zero). |
 | `402` | On Nova: the work was refused for a money reason. `code` is `insufficient_balance` (not enough credit) or `budget_exceeded` (a budget is used up) | Add credit, or raise or wait out the budget. See [When work stops for a money reason](/docs/spend#when-work-stops-for-a-money-reason). |
-| `403` | Authenticated, but not permitted | Read `action` and `resource` in the body and grant exactly that. |
+| `403` | Authenticated, but not permitted | Read `action` and `resource` in the body and grant exactly that. *You don't have access to this huma.* names neither: grant `huma:use` on the huma. See [Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma). `agent_needs_a_database`: a huma's or an office's key called a workspace-wide route, so use the routes of a namespace it was given. |
 | `404` | No such resource, or it belongs to another tenant | Both cases return `404` on purpose. |
 | `409` | The request conflicts with the current state, for example deleting something that still has work attached | Read `error`, resolve what it names, then send the request again. The operation's page lists its conflicts. |
 | `409` | On Humanik Cloud, running a command: the service has not been deployed, or it is stopped | Deploy or start the service, then run the command again. See [Running a command](/docs/cloud/jobs#what-a-request-sees). |

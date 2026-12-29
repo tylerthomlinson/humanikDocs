@@ -223,13 +223,14 @@ granted at the workspace above it to cover every office in it.
 - [List workplaces](/docs/api-reference/humi/workplaces/listWorkplaces)
 - [Read a field value](/docs/api-reference/offices/environment-secrets/readOfficeSecretField)
 </Accordion>
-<Accordion title="Endpoints that need `office:use` (8)">
+<Accordion title="Endpoints that need `office:use` (9)">
 - [Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun)
 - [Clear an office's machine error](/docs/api-reference/offices/machine/clearOfficeMachineError)
 - [Clear an office's failed run](/docs/api-reference/offices/machine/clearOfficeRunError)
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
 - [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine)
 - [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma)
+- [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine)
 - [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine)
 </Accordion>
@@ -305,8 +306,8 @@ granted at the workspace above it to cover every office in it.
 | --- | --- | --- |
 | `huma:read` | See an AI agent (huma) in the directory: its name, title, description, avatar, status and where it runs. | `huma` |
 | `huma:inspect` | See what an AI agent (huma) carries: its soul, operating text, memory, settings and plugins. Never secret values. | `huma` |
-| `huma:use` | Chat with an AI agent (huma) and start its sessions, talk to it out loud in the app, and start a tool session on it. | `huma` |
-| `huma:manage` | Change an AI agent (huma): its identity, documents, settings, skills, plugins, what it is allocated and where it runs. | `huma` |
+| `huma:use` | Chat with an AI agent (huma) and start its work: send it a direct message, or start it from a group chat, by a mention, by a reply to it, or by a person's message that names no one. Checked on every message, for a person, an app or a connected agent. Without it, a direct message is refused with `403`; in a group chat, and in a direct message written in Telegram, the message is posted, the huma does not start, and a line in the chat says so. See [Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma). Also: talk to it out loud in the app, and start a tool session on it. | `huma` |
+| `huma:manage` | Change an AI agent (huma): its identity, documents, settings, skills, plugins, what it is allocated and where it runs. Also its schedules, and the plugins installed with a website on its office. | `huma` |
 
 <Accordions>
 <Accordion title="Endpoints that need `huma:read` (5)">
@@ -363,8 +364,9 @@ granted at the workspace above it to cover every office in it.
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession)
 </Accordion>
-<Accordion title="Endpoints that need `huma:manage` (35)">
+<Accordion title="Endpoints that need `huma:manage` (36)">
 - [Link a secret to a plugin](/docs/api-reference/humi/plugins/addHumaPluginSecretRef)
+- [Allocate a website with its plugins](/docs/api-reference/offices/allocations/allocateOfficeWebsiteWithIntegrations)
 - [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges)
 - [Archive a huma](/docs/api-reference/humi/humi/archiveHuma)
 - [Give a huma a database, calendar or cloud service](/docs/api-reference/humi/allocations/assignHumaAllocation)
@@ -432,12 +434,12 @@ granted at the workspace above it to cover every office in it.
 
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `groupchat:read` | Read conversations you are a member of. | `workspace` |
-| `groupchat:send` | Send messages in conversations you are a member of. | `workspace` |
+| `groupchat:read` | Read conversations you are a member of. With `contact:read`, also the conversations with customers. | `workspace` |
+| `groupchat:send` | Send messages in conversations you are a member of. Starting a huma also needs `huma:use` on it. | `workspace` |
 | `groupchat:create-pm` | Open a one to one message with a named person, without full chat administration. This is what lets a huma start a direct message with someone rather than only reply in one. | `workspace` |
 | `groupchat:create` | Make groups, and rename, change the members of and delete the groups you made. Members can be people, humi or your own apps. Groups someone else made need `groupchat:manage`. | `workspace` |
 | `groupchat:manage` | Create, rename and delete any group, whoever made it, and change who is in it. | `workspace` |
-| `groupchat:read:all` | Read any conversation in the workspace, including ones you are not in. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
+| `groupchat:read:all` | Read any conversation between your team, humi, agents and apps in the workspace, including ones you are not in. A conversation with a customer needs `contact:read` as well. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `groupchat:read` (10)">
@@ -586,18 +588,19 @@ granted at the workspace above it to cover every office in it.
 
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `contact:read` | Read contacts, their conversations, notes and tags. | `workspace` |
+| `contact:read` | Read contacts, their conversations, notes and tags. Needed for every text, email and call conversation with a customer, however it is opened, and to preview an email template with a real contact. | `workspace` |
 | `contact:tag` | Apply and remove tags on a contact, without being able to create, edit or archive one. | `workspace` |
 | `contact:manage` | Create, update, archive, import and delete contacts, and curate the tag registry. | `workspace` |
 
 <Accordions>
-<Accordion title="Endpoints that need `contact:read` (17)">
+<Accordion title="Endpoints that need `contact:read` (21)">
 - [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest)
 - [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace)
 - [Find a contact by phone](/docs/api-reference/crm/contacts/findContactByPhone)
 - [Get a contact](/docs/api-reference/crm/contacts/getContact)
 - [Get an activity entry](/docs/api-reference/crm/activity/getContactActivity)
 - [Get many contacts by id](/docs/api-reference/crm/contacts/getContactsByIds)
+- [Get a conversation](/docs/api-reference/humachat/conversations/getConversation)
 - [Get a custom field definition](/docs/api-reference/crm/custom-fields/getCustomField)
 - [Preview a workspace copy](/docs/api-reference/workspaces/workspaces/getWorkspaceDuplicationPreview)
 - [List activity](/docs/api-reference/crm/activity/listContactActivities)
@@ -606,8 +609,11 @@ granted at the workspace above it to cover every office in it.
 - [List contacts](/docs/api-reference/crm/contacts/listContacts)
 - [List contact merge tokens](/docs/api-reference/crm/email-templates/listContactTokenFields)
 - [List custom field definitions](/docs/api-reference/crm/custom-fields/listCustomFields)
+- [List messages](/docs/api-reference/humachat/messages/listMessages)
 - [List the tag registry](/docs/api-reference/crm/tags/listTags)
 - [Mark a conversation read](/docs/api-reference/crm/contacts/markContactRead)
+- [Render a template](/docs/api-reference/crm/email-templates/previewEmailTemplate)
+- [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Change a draft](/docs/api-reference/signing/documents/updateSigningRequestDraft)
 </Accordion>
 <Accordion title="Endpoints that need `contact:tag` (2)">
@@ -744,9 +750,9 @@ granted at the workspace above it to cover every office in it.
 
 | Action | Allows | Usually written at |
 | --- | --- | --- |
-| `datasource:read` | Read a data namespace and what is in it, including running a SQL `SELECT` on it. | `workspace` |
+| `datasource:read` | Read a data namespace and what is in it, including running a SQL `SELECT` on it. Does not show the web addresses of a source: those need `datasource:manage`. | `workspace` |
 | `datasource:write` | Write data in a namespace: insert, update and delete rows, run SQL that writes (`INSERT`, `UPDATE`), add tables and columns, and add, change, move and delete files and folders in an existing bucket. Does not drop tables, remove columns, or build sources or buckets. | `workspace` |
-| `datasource:manage` | Build and change a namespace's structure: namespaces, dropping tables and removing columns, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. | `workspace` |
+| `datasource:manage` | Build and change a namespace's structure: namespaces, dropping tables and removing columns, fields, sources, imports, field mappings, buckets and subscriptions. Includes `datasource:write`. Also lets you see a source's Live and Test URLs. An AI subscription that listens to more than one namespace needs it on the workspace. | `workspace` |
 | `datasource:share` | Share a bucket folder with a person by email, change or remove the people on a share, and stop sharing. Not included in `datasource:manage`; a role with `datasource:*` has it. See [Sharing a folder](/docs/namespaces/files/sharing-folders). | `workspace` |
 
 <Accordions>
@@ -821,7 +827,7 @@ granted at the workspace above it to cover every office in it.
 - [Upload a file](/docs/api-reference/buckets/files/uploadObject)
 - [Write a text file](/docs/api-reference/buckets/editing/writeTextObject)
 </Accordion>
-<Accordion title="Endpoints that need `datasource:manage` (31)">
+<Accordion title="Endpoints that need `datasource:manage` (34)">
 - [Clear a key mapping](/docs/api-reference/namespaces/key-mapping/clearKeyMapping)
 - [Create a bucket](/docs/api-reference/buckets/buckets/createBucket)
 - [Copy one thing](/docs/api-reference/copies/copies/createCopy)
@@ -840,9 +846,12 @@ granted at the workspace above it to cover every office in it.
 - [Delete an upload](/docs/api-reference/namespaces/imports/deleteSourceUpload)
 - [Delete an AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/deleteWorkspacePromptSubscription)
 - [Drop a table](/docs/api-reference/namespaces/tables/dropTable)
+- [Get a source](/docs/api-reference/namespaces/sources/getSource)
+- [Get an example payload](/docs/api-reference/namespaces/ingestion/getSourceSamplePayload)
 - [Import mapped records](/docs/api-reference/namespaces/imports/importSourceRecords)
 - [Import rows through a source](/docs/api-reference/namespaces/imports/importSourceRows)
 - [Import an upload](/docs/api-reference/namespaces/imports/importSourceUpload)
+- [List sources](/docs/api-reference/namespaces/sources/listSources)
 - [Save a key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping)
 - [Save a transform](/docs/api-reference/namespaces/transform/saveSourceTransform)
 - [Test an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/testPromptSubscription)
@@ -859,8 +868,8 @@ granted at the workspace above it to cover every office in it.
 - [List folder shares](/docs/api-reference/buckets/sharing/listFolderShares)
 - [Remove a person from a share](/docs/api-reference/buckets/sharing/removeFolderSharePerson)
 - [Send the share email again](/docs/api-reference/buckets/sharing/resendFolderShareEmail)
-- [Share a folder with a person](/docs/api-reference/buckets/sharing/shareFolder)
 - [Stop sharing a folder](/docs/api-reference/buckets/sharing/revokeFolderShare)
+- [Share a folder with a person](/docs/api-reference/buckets/sharing/shareFolder)
 </Accordion>
 </Accordions>
 
@@ -1181,4 +1190,5 @@ Usually that means they gate a console-only surface. See
 <Cards>
   <Card title="Roles and policies" href="/docs/access-control/roles" description="Built-in roles, and forking one." />
   <Card title="Granting access" href="/docs/access-control/assignments" description="Assignments, boundaries, and scope." />
+  <Card title="Built-in tools" href="/docs/humi/built-in-tools" description="The tools that need each action." />
 </Cards>

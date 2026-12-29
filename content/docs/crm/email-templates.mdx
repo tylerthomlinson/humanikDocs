@@ -57,6 +57,10 @@ curl -X POST "$HOS_API/email-templates/preview?workspaceId=ws_a1b2c3" \
 `unresolvedTokens` in the response lists everything that would ship as visible
 text. An empty array means every token resolved.
 
+This renders against a sample contact. Add `contactId` to fill in a real contact's values. That
+shows you the contact's details, so it also needs `contact:read` on the workspace. Without it the
+preview is refused with `403`, and you can leave `contactId` out.
+
 ### Empty fields
 
 A field the contact has not filled in resolves to an empty string. There is no
@@ -184,7 +188,8 @@ instead.
 
 | | |
 | --- | --- |
-| Read and preview templates | `email:read` **or** `email:me:use` @ `workspace/{id}` |
+| Read templates, and preview one with the sample contact | `email:read` **or** `email:me:use` @ `workspace/{id}` |
+| Preview one with a real contact (`contactId`) | The same, and `contact:read` @ `workspace/{id}` |
 | Create, change, delete | `emailTemplate:manage` @ `workspace/{id}` |
 | List merge tokens | `contact:read` **or** `workflow:read` @ `workspace/{id}` |
 | Send one to a contact | `email:send` **or** `email:me:use` @ `workspace/{id}` |

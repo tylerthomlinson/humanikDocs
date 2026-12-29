@@ -312,7 +312,7 @@ more times. `status` stays `stopping` until the cut-short answer arrives with
 | `rate_limited`, `daily_cap` | 429 | Too many messages. `retryAfter` is in seconds |
 | `internal_error` | 500 | Your `auth()`, `context()` or ownership store threw |
 | `after_not_found` | 410 | The chat was cleared while it was open. The hook takes the old messages off the screen and reads the thread again by itself, so it never shows as `error` |
-| `huma_unavailable` | 502 | HumaChat failed |
+| `huma_unavailable` | 502 | HumaChat failed, or refused the call. A key that lost `huma:use` on the huma shows as this one: the `403` goes to the handler's `onError` |
 | `not_configured` | 503 | The handler has no key, workspace or huma ID |
 | `network_error` | 0 | No answer reached the browser |
 | `invalid_response` | Any | The answer was not the handler's JSON. Check `api` |

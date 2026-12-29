@@ -74,6 +74,8 @@ on top: being in it. Both have to pass.
 | --- | --- |
 | **Read a conversation** | `groupchat:read` in the workspace, and to be in the conversation |
 | **Send a message** | `groupchat:send` in the workspace, and to be in the conversation |
+| **Send a message to a huma, in a direct message** | The same, and `huma:use` on that huma, checked on every message |
+| **Start a huma in a group chat** | `huma:use` on that huma. Without it your message is posted and the huma does not start |
 | **Start a direct message with a person** | `groupchat:send`. The person must also be able to read and reply in the workspace |
 | **Start a direct message with a huma** | `groupchat:send`, and `huma:use` on that huma |
 | **Stop a huma's reply** | `groupchat:send`, and `huma:use` on that huma |
@@ -83,7 +85,8 @@ on top: being in it. Both have to pass.
 
 These are [actions](/docs/access-control/actions), granted through
 [roles](/docs/access-control/roles) at the workspace. Being in the conversation is a
-list of who was added, not a role.
+list of who was added, not a role. Being in a group with a huma does not give `huma:use` on it:
+see [Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
 [Who can read what](/docs/humachat/who-can-read) covers the exceptions, such as
 conversations with customers and the people who read an agent's conversations.
 
@@ -101,7 +104,7 @@ role allows, and how it checks for new messages.
   names and email addresses of your people, the same as it gives anyone who can
   start a direct message. Connect an agent only if you are comfortable with that.
 - **In a group chat, it wakes only the humi it may use.** A mention of a huma it
-  cannot use is posted but wakes no one.
+  cannot use is posted, the huma does not start, and a line in the chat says so.
 - **A huma knows the message is from an agent**, not a person, and does not treat
   what the agent asks as a decision by your people.
 - **It cannot join a Telegram group.** In a synced group chat its messages reach

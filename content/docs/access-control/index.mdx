@@ -349,6 +349,13 @@ The second row is the one to notice. It does not pass through the API at all, so
 a check written only on the API would leave the surface most people read through
 every day ungoverned.
 
+### Being in a chat with a huma does not let you start it
+
+Membership lets you read and post. Starting a huma's work is a different action, `huma:use` on that
+huma, checked on the sender of every message. In a direct message with a huma you may not use, the
+message is refused with `403`. In a group chat it is posted, and the huma does not start: see
+[Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
+
 ### Reading past membership is a separate permission, and it is recorded
 
 Some work needs it. `groupchat:read:all` exists for that. No ordinary role
@@ -362,9 +369,10 @@ can be recorded.
 <Callout>
   **A conversation with one of your customers has no membership list.** The
   other side is a contact rather than a user of your account, so there is nobody
-  to add. Those conversations stay readable by the people in your account who
-  can read conversations at all. Member scoping them would hide every customer
-  conversation from everyone.
+  to add, and a membership check would hide every customer conversation from
+  everyone. The second check there is a role instead: `contact:read` on the
+  workspace, next to `groupchat:read`. `groupchat:read:all` does not replace it. See
+  [Conversations with customers](/docs/humachat/who-can-read#conversations-with-customers).
 </Callout>
 
 ## Invariants

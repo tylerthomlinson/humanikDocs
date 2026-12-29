@@ -85,13 +85,15 @@ The difference is whose permissions count:
 | **A huma** | Its own permissions: the roles on its service account, and the namespaces, plugins and access it was given. Not the permissions of the person who asked it for something |
 | **Your code** | The permissions of the service account behind its key |
 
-A huma can ask your Nova for a change, and then your permissions are the ones used. Which person
-that is, and when it is nobody, is on [Who started the run](/docs/access-control/who-started-the-run).
-
 So asking a huma to do something you could not do yourself is refused or
 allowed by what the huma was given, not by what you hold. Asking Nova is
 refused or allowed by what you hold. For SQL, the level each one gets is on
 [Who can run SQL](/docs/namespaces/who-can-run-sql).
+
+**There are three exceptions.** When a huma asks a person's Nova for a change, asks another huma
+for help, or (on managed agents) changes its own instructions, the permission of whoever started
+the work counts instead. Who that is, and when it is nobody, is on [Who started the
+run](/docs/access-control/who-started-the-run).
 
 ## Two permissions, not one
 

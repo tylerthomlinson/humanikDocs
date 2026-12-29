@@ -200,6 +200,7 @@ run in the tool run layer, never on the machine.
 | **The run is still live** | Every call re-reads the run's record. Ending a run makes its token useless at once |
 | **The huma is still here** | Each renewal checks that the huma still exists, is not archived and still runs on managed agents. If not, the renewal is refused and the run ends |
 | **The huma's roles** | Read at the time of the call, not the start of the run. Removing access takes effect on the huma's very next call |
+| **Who started the run** | For three things only, and instead of the huma's roles: changing its own instructions, asking another huma for help, and asking a person's Nova. See [Who started the run](/docs/access-control/who-started-the-run#three-things-that-need-the-starters-permission) |
 | **Held actions** | Some Humanik tools are held by the approval rules. In a run you start, a held action waits as a card for you. See [Approvals and cards](/docs/managed-agents/approvals-and-cards) |
 
 ## How far a tricked agent can get
@@ -209,13 +210,20 @@ conversation**. At worst it can talk the model into choosing different tools.
 
 Three limits hold, whatever the agent is told:
 
-- **One run.** It acts only inside the run it is in, with that run's own token.
-  It cannot reach another run, another chat or another customer.
+- **One run.** It acts only inside the run it is in, with that run's own token. That token works
+  for no other run and no other customer.
 - **The huma's roles.** Every Humanik tool call is checked against what the huma
   may do, at the moment of the call.
 - **The run deadline.** When the run ends, its token stops working. The chat's
   history does carry into the next message in that chat, so text from a hostile
   page can still steer a later run, inside the same three limits.
+
+**Four things can reach past the run.** A tricked huma can save to its memory, which later runs
+read. And when whoever started the run holds the permission, it can change its own soul or
+operating text, which later runs also read; ask another huma, which works with that huma's own
+roles; and send a request to that person's Nova, where every change waits for approval. To stop it
+changing its own text, turn on [Ask before changing its
+instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions).
 
 **Within reach:** the Humanik tools this run may call, each one checked
 separately against the huma's own roles; the plugins attached to this huma, each
@@ -227,8 +235,8 @@ which exist only inside one call; our credentials and business logic, which run
 behind permission checks; private networks; and other runs, other chats' files
 and other customers.
 
-The worst case is **one run, until it ends, doing what that huma's own roles
-allow and calling the plugins attached to it.** A huma's run ends at its run
+Apart from those four, the worst case is **one run, until it ends, doing what that huma's own
+roles allow and calling the plugins attached to it.** A huma's run ends at its run
 deadline, 600 seconds by default (2 hours on Tether Runtime) and 7,200 at most. You can make it narrower:
 
 | To | Do this | Takes effect |
@@ -236,6 +244,7 @@ deadline, 600 seconds by default (2 hours on Tether Runtime) and 7,200 at most. 
 | Stop a run in HumaChat | **Stop** in the thread | At once |
 | Take an action away from the huma | Remove it from the huma's roles | On the huma's next tool call |
 | Stop the huma running here | Archive the huma, or move it off managed agents | When the run's session token is next renewed, within 15 minutes |
+| Stop it changing its own instructions | Turn on [Ask before changing its instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) | At once |
 | Limit what a plugin can do | Give the plugin a read-only credential, or one with less access | On the next plugin call |
 
 A run started from the huma's own chat in the console cannot be cancelled today.

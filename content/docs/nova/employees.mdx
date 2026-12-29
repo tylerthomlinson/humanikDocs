@@ -46,12 +46,13 @@ conversations appear in HumaChat. How a huma finds a colleague to hand work to i
 
 ## A huma asks your Nova
 
-HumanikOS keeps a huma's setup, and a huma has no tool to change its model, skills, protocols,
-plugins or gateways. It can change two things about itself, its soul and its operating text, and
-only when a person who may manage it asks it to in chat. Turn on **Ask before changing its
-instructions** in the huma's Config and it asks your Nova for those too. Each change is kept as a
-version you can restore. A huma on an office with an older release still saves its own edits to
-these files, whatever the setting says.
+HumanikOS keeps a huma's setup. With its default role, a huma cannot change its model, skills,
+protocols, plugins or gateways. On managed agents it can change two things about itself, its soul
+and its operating text, and only when a person who holds `huma:manage` on it started the work.
+Turn on [Ask before changing its
+instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) and it asks
+your Nova for those too. Each change is kept as a version you can restore. A huma on an office
+does not follow this setting: it can save its own edits to these files whatever the setting says.
 
 A huma is often the first to notice that something needs to change. When that
 happens, it can send a message to your Nova, and your Nova prepares the change for you.
@@ -60,7 +61,7 @@ happens, it can send a message to your Nova, and your Nova prepares the change f
 
 | The huma finds that | It asks your Nova to |
 | --- | --- |
-| It keeps needing a rule or a fact it does not have | Add it to its `SOUL.md` or another identity file |
+| It keeps needing a rule or a fact it does not have, and it is [set to ask first](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) | Add it to its soul or operating text |
 | It needs a different model or setting for the work | Change what it thinks with, or its config |
 | Its voice should change, or its phone tools or a native skill should be on or off | Change them |
 | It is missing a capability, or a skill is out of date | Add or change a skill, a protocol, or a plugin |
@@ -100,15 +101,21 @@ it yourself:
   workspace's model list and its Tether machines.
 - **It can read text files in a database the huma was given**, when you can reach that database
   too. A database the huma does not hold is refused, even if you own it.
-- **Every change becomes a card for you.** That covers creating a huma, its profile, where
-  it runs, what it thinks with, identity files, settings, skills and native skills, its voice
-  and phone tools, giving it a database or a calendar or taking one away, picking or taking away
-  the number it answers calls or texts on, protocols, schedules, gateways, plugins, archiving and restoring it,
-  waking or recreating an office's machine, creating an office, duplicating one, and editing or creating a text file. The card shows the exact change, and nothing happens until you
-  tap **Approve**. A new office set up with its own model and `SOUL.md` is several cards.
-- **Some things are refused outright:** billing, access control, credential values, your
-  contacts, messages, table rows and SQL, any database the huma was not given, your calendars, deleting or moving files, workflows, messaging other humi, and deleting
-  a huma, an office or a plugin. Nova tells the huma that these need you, in the app.
+- **Every change becomes a card for you.** That covers creating a huma, its profile, where it
+  runs, what it thinks with, identity files, settings, skills and native skills, its voice and
+  phone tools, giving it a database or a calendar or taking one away, picking or taking away the
+  number it answers calls or texts on, protocols, schedules, gateways, plugins, archiving and
+  restoring it, waking or recreating an office's machine, creating an office, duplicating one, and
+  editing or creating a text file. The card shows what will be saved: for a soul, operating or
+  file change, the old text and the new. A card for a document sums the change up, for example a
+  new PDF by its name and page count. Nothing happens until you tap **Approve**. A change that
+  takes over 6,000 characters on the card is refused, because the card could not show all of it. A
+  new office set up with its own model and `SOUL.md` is several cards.
+- **Some things are refused outright:** billing, access control, credential values, the setting
+  that decides whether the huma asks before changing its instructions, your contacts, messages,
+  table rows and SQL, any database the huma was not given, your calendars, deleting or moving
+  files, workflows, messaging other humi, and deleting a huma, an office or a plugin. Nova tells
+  the huma that these need you, in the app.
 - **Nothing the huma says counts as an answer.** A reply from the huma cannot approve or
   dismiss any card.
 - **Your approval is checked when you tap.** If you no longer have the permission at that
@@ -135,10 +142,11 @@ lists the rules alongside the other kinds of approval.
 
 ### Why it works this way
 
-Asking your Nova, rather than letting the huma change itself, keeps one rule true
-everywhere: **a change to a huma's setup is made by a person.** The huma can see what needs
-changing, Nova can prepare it in full, and you decide. Because Nova runs as you, it can never
-prepare a change you could not make yourself.
+**A huma does not change its own setup without a person who may make that change.** On managed
+agents, for its soul and operating text, that person can simply tell the huma, unless it is set to
+ask first. For everything else, the huma can see what needs changing, Nova can prepare it in full,
+and you decide. Because Nova runs as you, it can never prepare a change you could not make
+yourself. On an office, a huma can still save its own edits to those two texts.
 
 ## Next steps
 

@@ -239,7 +239,7 @@ Every answer is `{ "success": true, "data": ... }` or
 `message`.
 
 A thread is `{ id, title, createdAt, lastMessageAt, status }`. A message is
-`{ id, role, content, createdAt, answers, systemLine, stopped }`, where `role` is
+`{ id, role, content, createdAt, answers, systemLine, passedOn, stopped }`, where `role` is
 `user` (your user's own message), `assistant` (the huma or a connected agent) or
 `system` (a person in your workspace wrote in the thread). Sender IDs, your app's name
 and the service account never reach the browser.
@@ -253,6 +253,10 @@ platform's line, not the huma's words: show the matching text from
 [step 7 of Put a huma in your app](/docs/humachat/apps#7-lines-that-are-not-the-humas-words).
 To show the huma's text so far, also call `GET /threads/:id` every few seconds while you
 wait and show `progress.text`.
+
+Then keep calling with `after` set to the newest message while the chat is open. A huma that
+[asks another huma](/docs/humachat/apps#when-the-huma-asks-another-huma) sends its real answer
+later, with an empty `answers` and `passedOn` set.
 
 ## Limits
 
@@ -316,6 +320,7 @@ put it in the context yourself.
 | `409` | `run_not_started` | A stop came before the huma's work started, even after 5 seconds of trying. Try the stop again in a moment |
 | `429` | `rate_limited`, `daily_cap` | Over a limit, or HumaChat itself is limiting. `retryAfter` says how many seconds to wait |
 | `500` | `internal_error` | Your `auth()`, `context()` or ownership store threw |
+| `410` | `after_not_found` | The message a long-poll starts after is no longer in the thread, because the chat was cleared. Read the thread again |
 | `502` | `huma_unavailable` | HumaChat answered with an error. The details go to `onError` only |
 | `503` | `not_configured` | No key, workspace or huma ID |
 

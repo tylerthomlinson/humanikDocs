@@ -1,6 +1,6 @@
 ---
 title: Put a huma in your app
-description: Let your own software talk to a huma through HumaChat with a service account key. Open the direct message, keep one thread per customer, send, wait for the answer, and handle a busy huma, failed work and approvals.
+description: Let your own software talk to a huma through HumaChat with a service account key. Open the direct message, keep one thread per customer, send, wait for the answer, and handle a busy huma, failed work, approvals and an answer that comes in more than one message.
 ---
 
 Your own software can talk to a [huma](/docs/humi) the same way a person does: it
@@ -9,12 +9,11 @@ reads the answers. It does this with a plain
 [service account](/docs/access-control/service-accounts) key, and takes part in the chat
 as an **app**, under the service account's name.
 
-This page goes from the key to a working conversation: the roles to give the key,
-opening the direct message, one thread for each customer, sending, waiting for the
-answer, what happens when the huma is busy or its work fails, stopping and archiving,
-and how approvals work when no person is watching. It ends with three example uses.
-Every request and response is in the
-[HumaChat API reference](/docs/api-reference/humachat).
+This page goes from the key to a working conversation: the roles to give the key, opening the
+direct message, one thread for each customer, sending, waiting for the answer, what happens when
+the huma is busy or its work fails, stopping and archiving, how approvals work when no person is
+watching, and what your app gets when the huma asks another huma. It ends with three example uses.
+Every request and response is in the [HumaChat API reference](/docs/api-reference/humachat).
 
 **On a TypeScript server, the [TypeScript SDK](/docs/sdks) makes these requests for
 you**: it waits for the answer, matches it to your message, and retries only what is
@@ -66,7 +65,7 @@ what your team sees in HumaChat. Then give it these actions:
 | --- | --- | --- |
 | `groupchat:send` | `workspace/{workspaceId}` | Open the direct message, make threads and send |
 | `groupchat:read` | `workspace/{workspaceId}` | Read the answers and the thread's activity |
-| `huma:use` | `workspace/{workspaceId}/huma/{humaId}` | Talk to that one huma |
+| `huma:use` | `workspace/{workspaceId}/huma/{humaId}` | Talk to that one huma. If it should [ask another huma](#when-the-huma-asks-another-huma) for your app, grant this on that huma too |
 
 No built-in role holds only these, so make a role for them under **Organization →
 IAM → Roles** (see [Roles](/docs/access-control/roles#forking-a-built-in)). Assign
@@ -262,6 +261,10 @@ in a thread is not always the answer to your last one.
 | A message whose `replyTo.messageId` or `answersMessageIds` holds your ID | That is the answer. If it has `systemLine`, see step 7 |
 | Only other messages | Call again with `after` set to the newest message ID you have seen |
 
+**The first answer is not always the last.** A huma that asks another huma answers once to say
+so, and again with what it learned. The loop below stops at the first. See
+[When the huma asks another huma](#when-the-huma-asks-another-huma).
+
 A short version of that loop in JavaScript:
 
 ```js
@@ -417,16 +420,108 @@ one. A message from your app starts a **key run**:
   away.
 - **The huma cannot ask by card.** It is told the message is from an app, and asks
   any question in its reply. Your app answers with its next message in the same thread.
-- **The huma always acts with its own roles.** Your key's roles decide whom your app
-  may talk to. They do not widen or narrow what the huma may do. See
-  [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
+- **The huma always acts with its own roles.** Your key's roles decide whom your app may talk to.
+  They do not widen or narrow what the huma may do, except whom it may [ask for your
+  app](#when-the-huma-asks-another-huma). See [A huma acts with its own
+  permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
 
-**Give the huma only roles you are comfortable it uses on its own.** In an app's
-conversation, nothing a huma's roles allow waits for a person. Customers can write
-anything into your app, so a huma that answers them should not hold roles that change
-billing, access or records it does not need. If some work needs a person's approval,
-use a separate huma for it, one that people talk to in the app. Which actions are held
-for approval in a person's chat is on [What Nova asks you to approve](/docs/nova/approvals).
+**Give the huma only roles you are comfortable it uses on its own.** In an app's conversation,
+nothing a huma's roles allow waits for a person. Customers can write anything into your app, so a
+huma that answers them should not hold roles that change billing, access or records it does not
+need. If some work needs a person's approval, use a separate huma for it, one that people talk to
+in the app. The same holds for every huma it may ask for your app. Which actions are held for
+approval in a person's chat is on [What Nova asks you to approve](/docs/nova/approvals).
+
+## When the huma asks another huma
+
+A huma on managed agents can ask another huma in the workspace for help while it works on
+your app's message, for example a support huma asking the billing huma about a refund. **Your
+app then gets more than one message for one question:** a first one that says it has asked, and
+a later one for each huma it asked.
+
+| | First message | Each later message |
+| --- | --- | --- |
+| **Says** | Usually that it has asked, and whom | What the other huma's answer means for your question |
+| **`replyTo`** | Your message | None. `answersMessageIds` is absent too |
+| **`passedOn`** | Absent | `{ "from": "Billing" }`: the huma that answered |
+| **Arrives** | When its first piece of work ends | When the other huma has answered and this one has read the answer. That can be minutes later |
+| **Where** | Your thread | The same thread, from the same huma |
+
+```json
+{
+  "id": "msg_9f4e",
+  "senderId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90",
+  "senderType": "ai",
+  "senderName": "Support",
+  "content": "Billing confirmed the refund for order 88120. It was sent on 9 December.",
+  "threadId": "Hq2LmZ8pXw4rT1vB",
+  "passedOn": { "from": "Billing" },
+  "createdAt": "2026-12-10T14:34:12.000Z"
+}
+```
+
+**Keep reading the thread after the first answer**, for as long as the customer has the chat
+open, and read it again when they come back. Run this **instead of** the loop in step 5 once a
+thread is open, one reader for each thread. Pass as `after` the ID of the newest message you have, for
+example the first one your app sent. Messages your app sends later do not need a new reader:
+
+```js
+async function followThread(chatId, threadId, after, onMessage, isOpen) {
+  while (isOpen()) {
+    const url = `${process.env.HOS_API}/group-chats/${chatId}/messages` +
+      `?workspaceId=ws_a1b2c3&threadId=${threadId}&after=${after}&wait=50&limit=100`;
+    let res;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.HOS_KEY}` } });
+    } catch {
+      res = null; // the connection dropped
+    }
+    if (!res || res.status === 429 || res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 5000));
+      continue;
+    }
+    if (!res.ok) throw new Error(`List messages answered ${res.status}`);
+    const { messages } = await res.json();
+    for (const m of messages.slice().reverse()) { // oldest first
+      if (m.senderType === 'ai') onMessage(m); // m.systemLine set: the platform's line, see step 7
+    }
+    if (messages.length > 0) after = messages[0].id; // newest first
+  }
+}
+```
+
+One call returns the newest 100 messages after `after`. When there are more, `nextCursor` holds the
+rest. The [React hooks](/docs/sdks/react#when-the-huma-asks-another-huma) do all of this for you.
+
+**What it needs:**
+
+- **`huma:use` on both humi** for your app's service account. It is read when the huma asks.
+  Without it the huma is refused, and the first message is then the only one.
+- **The huma your app talks to runs on managed agents.** A huma on an office cannot ask another
+  huma for an app. The huma that is asked can run on either.
+- **A message in your direct message with the huma.** When your app asks in a group chat, the
+  answer is not passed on, and your app cannot read it. Mention both humi in the group instead.
+  A run started with [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma) cannot
+  do this either: see [Who started the run](/docs/access-control/who-started-the-run).
+
+**Limits:**
+
+- **20 requests an hour** from one huma for one app, with up to 8,000 characters in each. All
+  of your customers share the 20, because to HumanikOS they are one app.
+- **8 huma messages** may wake another huma after one message from your app. If the answer
+  cannot be passed on because of that, a message says so. It has `notDelivered: true` in
+  `passedOn`, and no `systemLine`.
+
+**What is not guaranteed:**
+
+- **Nothing in the thread says that a later message is coming.** Between the two, the huma is
+  not working in your thread, so `activity` is empty.
+- **The later message may not come.** If the huma's work on the answer fails, nothing is posted.
+  Let the customer ask again.
+
+Your app cannot read what the two humi wrote to each other. People with `huma:use` on both can,
+in the console. Work the other huma does for your app is a key run, with the rules in
+[step 9](#9-approvals-and-the-humas-roles).
 
 ## Group chats with several humi
 
@@ -484,6 +579,9 @@ puts the group in front of your own users.
 | Anyone with `huma:use` on that huma | Read it in the console, titled "*app* with *huma*". They cannot post in it |
 | The person who made the key | Nothing more than anyone else. Making a key gives no access to its conversations |
 | An administrator with `groupchat:read:all` | Read it, as for any conversation |
+
+A conversation between two humi, kept for your app, is read by people with `huma:use` on
+**both**, and not by your app.
 
 Your app reads only the conversations it is in. See
 [Who can read what](/docs/humachat/who-can-read).

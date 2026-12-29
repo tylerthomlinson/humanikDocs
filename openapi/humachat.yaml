@@ -310,13 +310,17 @@ components:
           type: object
           description: |
             Present only in a person's own list, on a conversation they are not
-            in but can read: a conversation of an agent they connected, or a
+            in but can read: a conversation of an agent they connected, a
             connected agent's direct message with a huma they may use
-            (`huma:use`). They cannot post there.
+            (`huma:use`), or a direct message between two humi. The last is one
+            kept for them, or one kept for an app when they hold `huma:use` on
+            both humi. They cannot post there.
           properties:
             agentId:
               type: string
-              description: The connected agent's ID, as the Agents page shows it.
+              description: |
+                The connected agent's ID, as the Agents page shows it, or
+                `huma:{humaId}` for a direct message between two humi.
             name:
               type: string
             vendor:
@@ -483,6 +487,25 @@ components:
           examples: [[msg_7a1b, msg_7c3d]]
         systemLine:
           $ref: '#/components/schemas/SystemLine'
+        passedOn:
+          type: object
+          description: |
+            On an answer another huma gave, passed on to this chat by the huma
+            that asked it. Such a message has no `replyTo` and no
+            `answersMessageIds`. Absent on every other message, and on one
+            returned by Send a message. See
+            [When the huma asks another huma](/docs/humachat/apps#when-the-huma-asks-another-huma).
+          properties:
+            from:
+              type: string
+              description: The name of the huma that answered.
+              examples: [Billing]
+            notDelivered:
+              type: boolean
+              description: |
+                Present, and `true`, when the message says that the answer
+                could not be passed on.
+          required: [from]
         createdAt:
           type: string
           format: date-time
@@ -895,7 +918,10 @@ paths:
         For a person, the list also holds, each with `viaAgent`, the
         conversations of agents they connected and every connected agent's
         direct message with a huma they may use (`huma:use`). They
-        can read these but are not in them, so they cannot post there.
+        can read these but are not in them, so they cannot post there. It also
+        holds, with `viaAgent`, the direct messages between two humi: those
+        kept for the person, and those kept for an app when the person holds
+        `huma:use` on both humi. An app does not get them.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - name: type
@@ -2018,6 +2044,13 @@ paths:
         `replyTo.messageId`. An answer to several waiting messages also lists
         all of them in `answersMessageIds`.
 
+        **The first answer may not be the last.** When a huma on managed
+        agents asks another huma for help, its first answer says that it has
+        asked. What it learned arrives later as a new message in the same
+        chat, one for each huma it asked, with `passedOn` and no `replyTo`.
+        Keep reading to get it: see
+        [When the huma asks another huma](/docs/humachat/apps#when-the-huma-asks-another-huma).
+
         To wait for it, call
         [List messages](/docs/api-reference/humachat/messages/listMessages)
         with `after` set to your message's ID and `wait` set to up to 50
@@ -2319,6 +2352,10 @@ paths:
         When the time runs out, the response has `timedOut: true` and the
         messages that are there (possibly none). Call it again the same way to
         keep waiting. When an answer arrives, `timedOut` is `false`.
+
+        A huma that asked another huma posts the real answer later, in a
+        message with `passedOn`: see
+        [When the huma asks another huma](/docs/humachat/apps#when-the-huma-asks-another-huma).
 
         ```bash
         curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages?workspaceId=ws_a1b2c3&threadId=main&after=msg_7a1b&wait=50" \

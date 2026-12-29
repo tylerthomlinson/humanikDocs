@@ -8,10 +8,10 @@ A huma's **mind** is two texts you write, **Soul** and **Operating**, and its
 the huma, so it is the same wherever the huma runs, and it goes with the huma
 when it moves.
 
-This page covers Soul and Operating, how versions work and how to restore one,
-memory files and their limits, who may read and change each part, and the files
-that are not part of the mind. In the console all of it is under **Mind**, in
-the tabs **Soul**, **Operating** and **Memory**.
+This page covers Soul and Operating, how versions work and how to restore one, when a huma may
+change its own text, memory files and their limits, who may read and change each part, and the
+files that are not part of the mind. In the console all of it is under **Mind**, in the tabs
+**Soul**, **Operating** and **Memory**.
 
 ## Soul and Operating
 
@@ -33,7 +33,9 @@ To have a huma end without texting a customer for some messages, write in
 ## Every save is a version
 
 **Saving adds a version.** Each save keeps the new text and records when it was
-saved and by whom. Saving the same text again adds nothing; the console says
+saved and by whom. When a huma on managed agents saved it, the version says
+so, and whether you or a teammate asked. An edit made by a huma on an office is not marked as the
+huma's. Saving the same text again adds nothing; the console says
 "Nothing changed, so no new version was added."
 
 **Versions** lists them newest first, up to 200. Open one to read it.
@@ -47,6 +49,42 @@ version before it.
 run. On an office, at once: Soul and Operating apply live there. See
 [Change notices](/docs/humi/change-notices).
 
+## When a huma changes its own instructions
+
+A huma on managed agents can change its own Soul and Operating text when a person tells it to in
+chat, for example "from now on, answer in French". It replaces one exact piece of text, or adds
+text at the end. It is told to say what it changed, with a link, and the new version is there
+either way. The new text applies from its next run.
+
+The setting **Ask before changing its instructions** decides how. It is on the huma's **Config**
+page, and above the versions on the **Soul** and **Operating** tabs.
+
+| Who started the run | Off (the default) | On |
+| --- | --- | --- |
+| One person who holds `huma:manage` on the huma | The huma saves the change | It asks that person's [Nova](/docs/nova/employees#a-huma-asks-your-nova), and they approve a card. With its `nova` skill off, it can only tell them what it would change |
+| A person who does not | Refused | Refused |
+| A schedule, a workflow, an app, another huma or agent, a talk or a phone call, or several people at once | Refused | Refused |
+
+The permission is the person's, not the huma's: the huma does not need `huma:manage`. How the
+platform knows who started the run is on [Who started the
+run](/docs/access-control/who-started-the-run).
+
+**Turn it on for a huma that reads email, web pages or other outside content.** Text it reads while
+it works for you could tell it to change its rules, and the platform cannot tell that from your own
+request. With the setting on, nothing changes until you approve a card that shows the old and the
+new words. A change too long to show whole is refused. With it off, look at **Versions**: a change
+the huma made says "By the huma". To undo it, open the version before it and select **Restore this
+version**.
+
+- **Changing the setting** needs `huma:manage` and applies at once. You can also ask Nova. The huma
+  cannot change it, even with a role that holds `huma:manage`.
+- **Memory is not affected.** A huma writes its memory files as it works, with either setting.
+- **A huma on an office does not follow this setting.** It can save its own edits to these texts
+  whatever the setting says.
+- **Over the API** it is `strictSelfEdits` in [Change a huma's
+  settings](/docs/api-reference/humi/settings/updateHumaConfig), and `askedBy` in [List
+  versions](/docs/api-reference/humi/documents-and-memory/listHumaFileVersions).
+
 ## Memory files
 
 A huma's memory is a set of markdown files, such as its main memory file and a
@@ -56,7 +94,7 @@ delete them on the **Memory** tab.
 | Rule | Detail |
 | --- | --- |
 | **Path** | Relative, and ending in `.md` |
-| **Size** | Up to 5 MB a file. A larger file is refused |
+| **Size** | Up to 5 MB a file. A larger file is refused. A huma on managed agents saves up to 200,000 characters at once |
 | **Kinds in the console** | **Main**, **Daily**, and, when present, **Dreaming** and **Other** |
 | **Who wins** | If you save a file, your save wins over the huma's next copy of that file |
 | **Deleting** | A deleted file is gone from the huma. Deleting needs `huma:manage` |

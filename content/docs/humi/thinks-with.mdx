@@ -145,7 +145,9 @@ setting.
 | **Compaction**: what happens when a conversation grows past the context | default, safeguard | Only for a model the model catalog does not know. See [Context and compaction](/docs/managed-agents/context-and-compaction). In an office, OpenClaw uses it. Through the API, `compaction.model` names the model that writes the summary on managed agents |
 | **Memory search** | On or off | As memory on or off: off leaves its memory out of each run. Managed agents read and write memory but do not search it |
 | **Timezone** | An IANA name, for example `America/New_York` | Yes |
-| **Tool profile**, **Browser**, **Web search**, **Web fetch** | On an office | No |
+| **Ask before changing its instructions** | On or off | Yes. Off by default, and applies at once. A huma on an office does not follow it. See [When a huma changes its own instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) |
+| **Web search** | On or off | Yes |
+| **Tool profile**, **Browser**, **Web fetch** | On an office | No |
 | **Reset**: daily at an hour, after a quiet time, or never | On an office | No |
 
 **Parallel runs** is how many conversations the huma can be in at once. When

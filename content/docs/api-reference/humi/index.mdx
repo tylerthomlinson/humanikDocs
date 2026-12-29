@@ -93,6 +93,10 @@ when the huma moves. A huma with no place to run answers `409`
 while the first is running answers `409` `run_in_progress`, and a huma over its
 limit of chats at once answers `429` `huma_busy`. Your code retries.
 
+**Nobody counts as having started it.** In a run started with a key, the huma cannot open a
+direct message with another huma, ask a person's Nova or change its own instructions. See
+[Who started the run](/docs/access-control/who-started-the-run).
+
 **For a conversation, use HumaChat.** When your software and a huma go back and
 forth, such as a customer asking and the huma answering, use
 [HumaChat](/docs/api-reference/humachat) instead. It queues messages that arrive

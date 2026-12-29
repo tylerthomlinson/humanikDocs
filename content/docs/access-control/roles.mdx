@@ -103,10 +103,11 @@ keep a huma on an office from dialling out, do not assign its office a number.
 
 ### Humi and the Office Agent role
 
-Every huma gets its own service account when it is created, named `huma-` and eight
-characters, with the Office Agent role on its workspace. The huma works as that account
-wherever it runs. The account has no API key: nobody signs in with it, and you cannot
-create a key for it.
+Every huma gets its own service account when it is created, named `huma-` and eight characters,
+with the Office Agent role on its workspace. The huma works as that account on managed agents. On
+an office, its tools use the office's own service account, which has the same role unless you
+change it. The huma's account has no API key: nobody signs in with it, and you cannot create a key
+for it.
 
 For humi, Office Agent holds two actions:
 
@@ -116,7 +117,10 @@ For humi, Office Agent holds two actions:
   the account belongs to that huma, so a huma never reaches another huma's vault.
 
 A huma's own account also reads its own record (`huma:read`, `huma:inspect`) and the names in
-its own vault without a grant. It never changes, runs or reveals itself that way.
+its own vault without a grant. It never changes, runs or reveals itself that way. One exception:
+on managed agents it can [change its own soul and operating
+text](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) when a person who may
+manage it asks.
 
 To let a huma do more, such as read your Humanik Cloud services, give its service account
 another role, for example Cloud Reader. See

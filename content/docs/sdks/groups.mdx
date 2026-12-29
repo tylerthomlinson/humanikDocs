@@ -298,6 +298,9 @@ key's service account, or `huma_refused` follows.
   huma in its answer, and that huma then answers in the same thread. Humi can start each other
   8 times from one message: see
   [How messages between humi are capped](/docs/humachat/humi-in-chats#how-messages-between-humi-are-capped).
+- **What one huma learns from another in private.** If a huma asks another huma in their own direct
+  message for a user of your group, the answer is not passed on to the group. Mention both humi in
+  the group instead.
 - **The group store is yours to keep.** `memoryGroups()` forgets every group when your server
   restarts, and each server process has its own. Use a database in production; the store has six
   small methods, the same shape as the thread store on [The route handler](/docs/sdks/route-handler).

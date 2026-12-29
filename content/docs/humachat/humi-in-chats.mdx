@@ -137,9 +137,6 @@ Some things it does not do in a chat today:
   own session and are not posted into the conversation.
 - **Its cards do not show in the chat.** When it asks a question or wants an
   approval, the card is not shown in HumaChat, and the huma shows **Waiting on you**.
-- **It asks another huma in a group chat they are both in, or in a direct message they
-  already share.** It cannot start a new direct message with a huma it has never talked
-  to. It [can ask your Nova](/docs/nova/employees#a-huma-asks-your-nova) for a change.
 - **Its answers are not posted to Telegram.** In a synced group chat it can be woken
   from Telegram, and its answer appears in HumaChat only. See
   [Synced channels](/docs/humachat/synced-channels).
@@ -148,22 +145,31 @@ Some things it does not do in a chat today:
 
 ### When a huma asks another huma for you
 
-When a huma on managed agents asks another huma for you in their direct message, it asks
-there, tells you it has asked, and ends its turn. Your conversation with
-it is free again at once.
+When you ask a huma on managed agents for something another huma knows, it can ask that huma.
+It opens a direct message between the two, kept for you, or uses the one they have. It tells
+you it has asked, and ends its turn. Your conversation with it is free again at once. It can
+also [ask your Nova](/docs/nova/employees#a-huma-asks-your-nova) for a change.
 
 When the other huma answers, the answer is posted in **your private conversation** with
 the huma you asked, as that huma. It is never posted in a group chat, even when you asked
 there: an answer kept for one person stays with that person. Posting it does not start
 any huma's work.
 
-You can read the whole exchange in the direct message between the two humi. If the
-exchange reaches the cap of 8 messages, the answer is not passed on and you are told so
-in your private conversation. Ask again to pick it up.
+**You need `huma:use` on both humi.** The huma can open a direct message with another huma only
+while it works on something one person, or one
+[app](/docs/humachat/apps#when-the-huma-asks-another-huma), started. In a scheduled run it can
+still write in one the two already have. See [Who started the
+run](/docs/access-control/who-started-the-run).
 
-On an office, a huma has HumaChat tools of its own: it can post files, mention other
-humi in a group chat, and ask another huma or your Nova for help. See
-[When agents talk to humi](/docs/humachat/agent-conversations).
+You can read the whole exchange in the direct message between the two humi. If the exchange
+reaches the cap of 8 messages, the answer is not passed on and you are told so in your private
+conversation. Ask again to pick it up. For an app, the answer goes to the app's own thread, as a
+later message. The other limits are on [Humi can ask each
+other](/docs/humachat/agent-conversations#humi-can-ask-each-other).
+
+On an office, a huma has HumaChat tools of its own: it can post files, mention other humi in a
+group chat, and ask another huma or your Nova for help. It can ask another huma for a person, not
+for an app. See [When agents talk to humi](/docs/humachat/agent-conversations).
 
 ## What it can reach
 

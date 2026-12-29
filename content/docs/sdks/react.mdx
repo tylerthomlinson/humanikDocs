@@ -110,7 +110,8 @@ retry: send the user to sign in again.
 | `wait` | 25 | Seconds each long-poll asks the server to hold. The handler caps it at its `maxWait` |
 | `answerTimeout` | 2 hours | Milliseconds to wait for an answer before `answer_timeout`. 2 hours is the longest one piece of a huma's work can run. The hook keeps checking after it (see [Late answers](#late-answers)) |
 | `draftInterval` | 3000 | Milliseconds between reads of the huma's text so far (`draft`) while a message waits. `0` turns the draft off |
-| `onAnswer(message)` | None | Called once for each line that ends a wait: an answer, a stopped answer or a platform line |
+| `followFor` | 15 minutes | Milliseconds the hook keeps reading the open thread though no message waits, counted from when it is opened, its newest line, or the tab being shown again. See [When the huma asks another huma](#when-the-huma-asks-another-huma). `0` turns it off |
+| `onAnswer(message)` | None | Called once for each line that ends a wait: an answer, a stopped answer or a platform line. Also called for each answer another huma gave (`passedOn`) |
 | `onError(error)` | None | Called for every failure |
 | `fetch` | The global one | A custom fetch |
 
@@ -125,7 +126,7 @@ retry: send the user to sign in again.
 | `draft` | `{ text, updatedAt }`: what the huma has written so far while a message waits, or `null`. See [The draft](#the-draft) |
 
 A message is the route handler's message (`id`, `role`, `content`, `createdAt`,
-`answers`, `systemLine`, `stopped`) plus `pending`.
+`answers`, `systemLine`, `passedOn`, `stopped`) plus `pending`.
 
 ## How a message travels
 
@@ -208,6 +209,19 @@ answer is there, it shows it, calls `onAnswer` and clears `error`. If not, `stat
 back to `idle` and `error` stays. So show `answer_timeout` as "still working", not as a
 failure. A new send waits in the usual way again, and an answer to the earlier message is
 still found.
+
+### When the huma asks another huma
+
+A huma on managed agents can [ask another
+huma](/docs/humachat/apps#when-the-huma-asks-another-huma) for help. Its first message ends the
+wait: `onAnswer` is called and `status` goes back to `idle`. The real answer arrives later, and
+the hook shows it by itself, with `passedOn: { from, delivered }` set, and calls `onAnswer` again.
+
+To do that, the hook keeps a long-poll open for `followFor`, 15 minutes by default, counted from when
+the thread is opened, from its newest line, or from when the tab is shown again, whichever is last.
+While nothing waits for an answer, it starts no request in a hidden tab. An answer that comes after that is shown when the user sends again, comes back to the tab, or
+opens the thread again. **Each open chat holds one request on your server during that time**, so lower
+`followFor` if that matters where you host. This needs `@humanikio/react` 0.7.0 and `@humanikio/sdk` 0.9.0.
 
 ## Platform lines and stopped answers
 
@@ -297,6 +311,7 @@ more times. `status` stays `stopping` until the cut-short answer arrives with
 | `run_not_started` | 409 | A stop came too early, after every retry |
 | `rate_limited`, `daily_cap` | 429 | Too many messages. `retryAfter` is in seconds |
 | `internal_error` | 500 | Your `auth()`, `context()` or ownership store threw |
+| `after_not_found` | 410 | The chat was cleared while it was open. The hook takes the old messages off the screen and reads the thread again by itself, so it never shows as `error` |
 | `huma_unavailable` | 502 | HumaChat failed |
 | `not_configured` | 503 | The handler has no key, workspace or huma ID |
 | `network_error` | 0 | No answer reached the browser |

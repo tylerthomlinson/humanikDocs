@@ -510,7 +510,10 @@ components:
           oneOf: [{ type: string, format: date-time }, { type: 'null' }]
         updatedBy:
           oneOf: [{ type: string }, { type: 'null' }]
-          description: The user or service account that last saved it.
+          description: |
+            Who last saved it: a user ID, a service account ID, or
+            `huma:{humaId}` when a huma on managed agents changed its own text.
+            A value that starts with `office:` was saved from the huma's office.
 
     HumaFileSaveResult:
       type: object
@@ -539,7 +542,16 @@ components:
           oneOf: [{ type: string, format: date-time }, { type: 'null' }]
         by:
           oneOf: [{ type: string }, { type: 'null' }]
-          description: Who saved this version.
+          description: |
+            Who saved this version: a user ID, a service account ID, or
+            `huma:{humaId}` when a huma on managed agents changed its own text.
+            A value that starts with `office:` was saved from the huma's office.
+        askedBy:
+          oneOf: [{ type: string }, { type: 'null' }]
+          description: |
+            The user ID of the person who asked, when a huma on managed
+            agents changed its own text. `null` on every other version. See
+            [When a huma changes its own instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions).
         note:
           oneOf: [{ type: string }, { type: 'null' }]
           description: Set on a restore, for example `restored from 8sJ2kQ0pLw4xT1vZ9mNa`.
@@ -664,6 +676,16 @@ components:
         userTimezone:
           type: string
           description: An IANA time zone name, for example `America/New_York`.
+        strictSelfEdits:
+          type: boolean
+          description: |
+            Whether the huma must ask before its own soul and operating text
+            change. `false`, or absent: it saves the change itself when a
+            person who holds `huma:manage` on it asks in chat. `true`: it
+            cannot, and the change goes through that person's Nova as a card
+            they approve. Its memory is not affected. A huma on an office does
+            not follow this setting. See
+            [When a huma changes its own instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions).
         web:
           type: object
           description: '`{ searchEnabled, fetchEnabled }`.'
@@ -2631,6 +2653,10 @@ paths:
         | An office | The prompt goes to the office, which is woken if it sleeps. Balance and budget are checked first. | `route.kind: office` |
         | Nowhere | Refused | `409` `huma_not_placed` |
 
+        **A run started with a key counts as started by nobody.** In it, the huma
+        cannot open a direct message with another huma, ask a person's Nova or
+        change its own instructions. See [Who started the run](/docs/access-control/who-started-the-run).
+
         One chat runs one message at a time: a second message while the first
         is still running answers `409` `run_in_progress`. A huma on managed
         agents also has a limit on how many chats it works in at once; over it
@@ -3020,10 +3046,17 @@ paths:
               example:
                 success: true
                 versions:
+                  - versionId: Qm3xT7bVn2Lk8RwYc5Hd
+                    at: '2026-12-28T16:20:45.000Z'
+                    by: huma:3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                    note: null
+                    askedBy: uid_k29fj3
+                    size: 468
                   - versionId: 8sJ2kQ0pLw4xT1vZ9mNa
                     at: '2026-12-04T15:02:11.000Z'
                     by: uid_k29fj3
                     note: null
+                    askedBy: null
                     size: 412
         '400':
           description: '`error: invalid_input`. `name` is not `soul` or `operating`.'
@@ -3066,6 +3099,7 @@ paths:
                   at: '2026-12-04T15:02:11.000Z'
                   by: uid_k29fj3
                   note: null
+                  askedBy: null
                   size: 46
                   text: "You are Maya. You are calm, exact and brief.\n"
         '400':
@@ -3437,7 +3471,8 @@ paths:
       description: |
         Send only the fields you want to change; the others stay as they are.
         `inference` is replaced whole. A huma with no settings yet must get
-        `inference` in its first change.
+        `inference` in its first change. `strictSelfEdits` is the exception: it
+        can be saved on its own before that.
 
         A field this endpoint does not know is refused, so a typo is never
         saved silently.
@@ -3454,6 +3489,7 @@ paths:
         | `compaction.model` | A platform model id, not a Tether pick. Optional |
         | `memory` | `{ enabled }` |
         | `userTimezone` | An IANA time zone name, for example `America/New_York` or `UTC` |
+        | `strictSelfEdits` | `true` or `false`. Refused with `403` for the huma itself, whatever its roles: a huma cannot change this setting on itself |
 
         ### Which models are accepted
 
@@ -3488,6 +3524,7 @@ paths:
 
         | Value | Meaning |
         | --- | --- |
+        | `now` | At once. Only `strictSelfEdits`, which is read each time the huma tries to change its text. |
         | `next-boot` | The huma runs on an office. The office reads its settings when it starts, so the change takes effect at its next start or restart. See [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges). |
         | `not-used-yet` | The huma does not run on an office. This answer makes no promise that the setting is used where the huma runs now. `inference` is left out of the map in this case. |
 
@@ -3523,6 +3560,10 @@ paths:
                 summary: One setting only
                 value:
                   timeoutSeconds: 300
+              strict:
+                summary: Ask before changing its instructions
+                value:
+                  strictSelfEdits: true
       responses:
         '200':
           description: OK. The whole settings after the change.
@@ -3538,7 +3579,7 @@ paths:
                     description: When each field you changed takes effect. See the table above.
                     additionalProperties:
                       type: string
-                      enum: [next-boot, not-used-yet]
+                      enum: [now, next-boot, not-used-yet]
                   officeCopy:
                     type: object
                     description: "Kept for older clients. Always `{ \"status\": \"off\" }`."
@@ -3562,7 +3603,8 @@ paths:
           description: |
             `error: invalid_input`. `message` names the field: an unknown
             field, a value out of range, a bad `inference` block, nothing to
-            update, or no `inference` in a huma's first settings.
+            update, or no `inference` in a huma's first settings
+            (unless `strictSelfEdits` is the only field sent).
 
             `error: invalid_model`. A model is not in the workspace's model
             list. `message` names close matches, or for a Tether pick the
@@ -3593,7 +3635,26 @@ paths:
                     error: invalid_model
                     message: 'The model "anthropic/claude-sonet-5" is not in this workspace''s platform models. Close matches: platform/anthropic/claude-sonnet-5, platform/anthropic/claude-opus-5, platform/anthropic/claude-haiku-5. See GET /nova/models for the list.'
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403':
+          description: |
+            The caller's roles do not allow `huma:manage` on this huma. The
+            body names the action and the resource.
+
+            Or `error: forbidden`: the huma's own service account, or its
+            office's, sent `strictSelfEdits`. Nothing is saved.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AccessDenied'
+                  - $ref: '#/components/schemas/Error'
+              examples:
+                ownSetting:
+                  summary: A huma tried to change this setting on itself
+                  value:
+                    success: false
+                    error: forbidden
+                    message: A huma cannot change its own strictSelfEdits setting. A person has to.
         '404': { $ref: '#/components/responses/HumaNotFound' }
         '409':
           description: '`error: huma_archived`. An archived huma cannot be changed here.'
@@ -3621,8 +3682,8 @@ paths:
         exists, each with whether it is on for this huma.
 
         `explicit: false` means nothing was ever saved for this huma, and then
-        every native skill counts as on. Three skills are `required` and are
-        always on: `skills`, `plugins` and `group-chats`.
+        every native skill counts as on. Four skills are `required` and are
+        always on: `skills`, `plugins`, `group-chats` and `my-instructions`.
 
         The list is the same wherever the huma runs. On managed agents some of
         these skills have no tools yet, so turning one on changes nothing there.
@@ -3687,8 +3748,8 @@ paths:
         Turns one native skill on or off. The first time you turn one off on a
         huma that never had a list saved, every other skill stays on.
 
-        The required skills (`skills`, `plugins`, `group-chats`) cannot be
-        turned off. An archived huma is not refused here.
+        The required skills (`skills`, `plugins`, `group-chats`,
+        `my-instructions`) cannot be turned off. An archived huma is not refused here.
 
         **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
       parameters:
@@ -3735,7 +3796,7 @@ paths:
                     description: Kept for older clients. Always `off`.
               example:
                 success: true
-                enabled: [crm, docs, group-chats, plugins, skills]
+                enabled: [crm, docs, group-chats, my-instructions, plugins, skills]
                 officeCopy: 'off'
         '400':
           description: |

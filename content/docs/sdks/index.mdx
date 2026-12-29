@@ -81,8 +81,10 @@ const answer = await sent.waitForAnswer();
 if (answer.outcome === 'answered') console.log(answer.message.content);
 ```
 
-`answer.outcome` is one of four values, and your code branches on it, never on the
-text. What each one means is on [The client](/docs/sdks/client#how-the-work-ended).
+`answer.outcome` is one of four values, and your code branches on it, never on the text. What each
+one means is on [The client](/docs/sdks/client#how-the-work-ended). A huma that asks another huma
+sends its real answer later: see [When the huma asks another
+huma](/docs/sdks/client#when-the-huma-asks-another-huma).
 
 ## How it relates to the API
 

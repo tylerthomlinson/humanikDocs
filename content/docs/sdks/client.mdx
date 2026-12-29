@@ -171,6 +171,27 @@ default. If you send several messages into one thread without waiting, a `not_st
 line can be matched to a different one of them.
 </Callout>
 
+### When the huma asks another huma
+
+A huma on managed agents can ask another huma for help. `waitForAnswer()` then returns its first
+message, which says that it has asked, with `outcome: 'answered'`. **The real answer arrives later**
+in the same thread, one message for each huma it asked, with `passedOn: { from, delivered }` and an
+empty `answers`. `waitForAnswer()` never returns it, so read on with `watch`:
+
+```ts
+const stop = new AbortController(); // abort it when the customer closes the chat
+for await (const m of dm.messages.watch({ threadId: thread.id, after: sent.id, signal: stop.signal })) {
+  if (m.from === 'huma' && !m.systemLine) show(m);
+}
+```
+
+While you watch a thread, take every answer from `watch` and do not also call `waitForAnswer()` on
+it, or you show an answer twice.
+
+Nothing tells you beforehand that a later message is coming. What the key needs, the limits and the
+cases where none comes are on [Put a huma in your
+app](/docs/humachat/apps#when-the-huma-asks-another-huma).
+
 ### Reading a thread
 
 | Call | Returns |
@@ -185,13 +206,14 @@ each page around so it reads top to bottom. If you are moving code that reversed
 API's pages itself, take that reversal out.
 
 A message is `{ id, threadId, from, senderName, content, createdAt, answers,
-systemLine, stopped, raw }`:
+systemLine, passedOn, stopped, raw }`:
 
 | Field | What it holds |
 | --- | --- |
 | `from` | `app` (your app), `huma`, `human` (a person in your workspace) or `agent` (a [connected agent](/docs/connected-agents)). The API calls a huma `ai` and a person `user`; the client renames both |
 | `answers` | The IDs of the messages this one answers. Empty if it is not an answer |
 | `systemLine` | `{ kind, code }` on a line the platform posted (`run_not_started` or `run_failed`), otherwise `null` |
+| `passedOn` | `{ from, delivered }` on an answer another huma gave (see [When the huma asks another huma](#when-the-huma-asks-another-huma)), otherwise `null`. `delivered: false`: the line says the answer could not be passed on |
 | `stopped` | `true` when the work was stopped before the answer was finished |
 | `raw` | The API's own object, for any field the client does not name |
 

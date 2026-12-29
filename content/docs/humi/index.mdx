@@ -99,11 +99,13 @@ engine. A new huma has the
 [Office Agent](/docs/access-control/roles#machine-identities) role on its
 workspace.
 
-**Its roles decide what it can do.** A tool call a huma makes is checked against
-the huma's own roles at the moment of the call. For databases, its allocations
-also decide which ones it can use at all; see [Databases a huma can use](/docs/humi/databases). Narrowing its roles narrows what
-it can do from its next call. The person talking to a huma needs permission to
-use that huma, and that person's own roles do not widen what the huma may do.
+**Its roles decide what it can do.** A tool call a huma makes is checked against the huma's own
+roles (on an office, [the office's](/docs/access-control/roles#humi-and-the-office-agent-role)) at
+the moment of the call. For databases, its allocations also decide which ones it can use at all;
+see [Databases a huma can use](/docs/humi/databases). Narrowing its roles narrows what it can do
+from its next call. The person talking to a huma needs permission to use that huma, and that
+person's own roles do not widen what the huma may do. Nor do they narrow it, except for [three
+things](/docs/access-control/who-started-the-run#three-things-that-need-the-starters-permission).
 
 **A huma can never hold the owner bypass.** The permission engine has one
 shortcut, reserved for the owner of the account. A huma's service account can
@@ -111,7 +113,10 @@ never satisfy it, so a huma is governed more strictly than a person, not less.
 
 **A huma can read itself without a grant.** Its own service account may read
 its own record, its setup and the names in its vault. It cannot change itself,
-use itself or reveal its own secret values without a grant.
+use itself or reveal its own secret values without a grant. One exception: on managed agents
+it can [change its own soul and operating
+text](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) when a person who may
+manage it asks.
 
 ## How a huma keeps secrets
 

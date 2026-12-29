@@ -167,7 +167,7 @@ approval again, the new card replaces its older open one, so only the latest is 
 
 A huma, on [managed agents](/docs/managed-agents) or on an [office](/docs/workplaces/offices),
 can send a message to your Nova while it works on something you asked it to do. It does this for
-changes you should approve, such as an edit to its own `SOUL.md` or to a text file in a database it
+changes you should approve, such as a new skill, or an edit to a text file in a database it
 was given. **It cannot do this from scheduled work, including a huma your own Nova scheduled task
 messaged**: see [Who started the run](/docs/access-control/who-started-the-run#scheduled-work). [Nova hands work to a huma](/docs/nova/employees#a-huma-asks-your-nova)
 explains when a huma uses it and when it can.
@@ -181,15 +181,18 @@ read in an email or on a web page. So the rules are stricter than anywhere else:
   workspace's phone numbers with who answers the calls and texts on each, the
   workspace's model list and its Tether machines. It can read text files in a database the huma was
   given. It cannot reach billing, access control, credential values, your contacts, messages, table
-  rows, SQL, your calendars, or any database the huma was not given, and it cannot delete a huma.
+  rows, SQL, your calendars, or any database the huma was not given. It cannot change whether the huma
+  asks before it changes its own instructions, and it cannot delete a huma.
 - **Every change waits for you.** Creating a huma, and changes to a huma's profile,
   where it runs, what it thinks with, identity files, settings, skills and native skills,
   voice, phone tools, protocols, schedules, gateways and plugins, giving it a database or a
   calendar or taking one away, picking or taking away the number it answers calls or texts on, archiving or restoring
   it, waking or recreating its office's machine, creating an office or a copy of
-  one, and editing or creating a text file, become a card in your Nova chat. The
-  card shows the exact change. Nothing happens until you tap **Approve**. A file change over 6,000
-  characters is refused, because the card could not show all of it.
+  one, and editing or creating a text file, become a card in your Nova chat. The card shows what
+  will be saved: for a soul, operating or file change, the old text and the new. A card for a document sums
+  the change up, for example a new PDF by its name and page count. Nothing happens until you tap
+  **Approve**. A change that takes over 6,000 characters on the card is refused, because the card could not
+  show all of it.
 - **Nothing the huma says counts as an answer.** A reply from the huma cannot
   approve or dismiss any card, yours included.
 - **When you approve, it is checked as you, at that moment.** If you no longer have the

@@ -36,11 +36,11 @@ a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova
 Using Nova at all needs `nova:manage` on the workspace. The permission each action needs is
 checked as you, every time. See [When Nova acts for you](/docs/access-control/acting-for-you).
 
-**What happens after an archive or a restore** is the same as in the console. Archiving
-switches off the huma's scheduled runs and takes its phone numbers from it. Restoring makes it
-active again where it ran, switches those scheduled runs back on, and does not start an office
-or give the numbers back. The full list is on
-[Archive, restore and delete](/docs/humi/archive-and-delete#restoring-a-huma).
+**What happens after an archive or a restore** is the same as in the console. Archiving switches
+off the huma's scheduled runs, and takes its phone numbers and the Humanik Cloud services it was
+given. Restoring makes it active again where it ran, switches those scheduled runs back on, and
+does not start an office or give the numbers and services back. The full list is on [Archive,
+restore and delete](/docs/humi/archive-and-delete#restoring-a-huma).
 
 ## Choosing what a huma thinks with
 
@@ -126,6 +126,7 @@ the huma, and every change needs `huma:manage`.
 | A greeting, a language, stability, similarity, speed, temperature | Saves only what you name, within the ranges on [Voice](/docs/humi/voice#the-settings) |
 | Turn talking in the app on or off; phone calls on or off; phone instructions | Saves it. Phone calls need a number for calls first (below) |
 | Let callers look up a contact | Lists every tool the huma could have on calls, then turns on or off only the ones you name. The rest of the list stays as it is |
+| Make it ask me before it changes its own instructions | Turns [that setting](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) on or off |
 | Turn off its CRM skill | Lists its [native skills](/docs/humi/skills#native-skills) and turns one on or off. Required ones stay on |
 | Which of its own skills are on; turn one off | Lists the huma's own skills, the ones made from its [plugins](/docs/humi/plugins) and [protocols](/docs/humi/protocols), each with its summary, where it came from and whether it is on, then turns the one you name on or off |
 
@@ -197,7 +198,7 @@ Nova is told not to say a database is read and write just because it gave it.
 taking it away removes that connection. See
 [A huma on an office](/docs/humi/databases#a-huma-on-an-office).
 
-**Nova gives databases, calendars and phone numbers.** Telegram bots, apps and websites are set
+**Nova gives databases, calendars, Humanik Cloud services and phone numbers.** Telegram bots, apps and websites are set
 up on the office's own pages. Nova lists them, and sends you to the right page to change them.
 Phone numbers are picked with their own tools, in the next section. An archived huma cannot be
 given anything.
@@ -275,7 +276,7 @@ Deleting cannot be undone; archiving can. See [Archive, restore and delete](/doc
 | [By text](/docs/nova/texting) or from a [scheduled task](/docs/nova/scheduled-tasks) | Done as you | The card waits in the app |
 | [A talk](/docs/nova/voice) | Done as you. Voice, phone tools, native skills, own skills, databases, calendars and phone numbers take Nova one extra step to find. Soul and Operating text, config and skill drafts are typed chat only | Refused: a talk cannot show a card. Ask in a chat |
 | A program, with an [API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key) | Done as the key's service account | Done at once, within the key's roles |
-| [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova) | Each change is a card for you | Refused |
+| [A huma asks your Nova](/docs/nova/employees#a-huma-asks-your-nova) | Each change is a card for you. Changing whether a huma asks before it changes its instructions is refused | Refused |
 
 ## What stays in the console
 
@@ -318,15 +319,18 @@ in the last column, as you.
 | `listHumaSkills` | Lists its own skills, made from its plugins and protocols, and whether each is on | `huma:inspect` |
 | `enableHumaSkill` | Turns one of its own skills on | `huma:manage` |
 | `disableHumaSkill` | Turns one of its own skills off | `huma:manage` |
+| `setHumaSelfEdits` | Chooses whether it [asks before changing its instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) | `huma:manage` |
 | `listHumaAllocations` | Lists what it is given, by kind, with what its roles let it do in each database | `huma:inspect` |
-| `allocateToHuma` | Gives it a database or a calendar | `huma:manage` |
-| `removeHumaAllocation` | Takes a database or a calendar away from it | `huma:manage` |
+| `allocateToHuma` | Gives it a database, a calendar or a Humanik Cloud service | `huma:manage`, and `cloudService:manage` for a service |
+| `removeHumaAllocation` | Takes a database, a calendar or a Humanik Cloud service away from it | `huma:manage` |
+| `listWorkspaceCloudServices` | Lists the workspace's Humanik Cloud services, to pick one to give | `cloudService:read` on the workspace |
 | `listHumaPhoneNumbers` | Lists the workspace's numbers, with what each can carry, the huma that answers its calls, the huma that answers its texts, whether it is assigned to Nova, and the office that holds it | `huma:inspect` |
 | `setHumaCallingNumber` | Picks or clears the number it answers calls on. Does not switch phone calls on | `huma:manage`, and `phone:manage` on the workspace |
 | `setHumaTextingNumber` | Picks or clears the number it answers texts on. Refuses a number assigned to Nova | `huma:manage`, and `phone:manage` on the workspace |
 
 Every permission without a scope is on the huma. In a talk, the voice, phone tool, native skill,
-own skill, database, calendar and phone number tools are reached with `findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
+own skill, database, calendar and phone number tools, and `setHumaSelfEdits`, are reached with
+`findTools` and `useTool`; see [Talk with Nova out loud](/docs/nova/voice).
 
 ## Next steps
 

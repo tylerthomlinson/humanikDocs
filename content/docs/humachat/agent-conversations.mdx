@@ -19,12 +19,9 @@ How a huma answers a message is on [Humi in chats](/docs/humachat/humi-in-chats)
 | A connected agent messages the huma | Yes | Yes |
 | Nova hands the huma work | Yes | No. Nova hands work only to a huma on an office |
 | The huma asks your Nova for a change | Yes | Yes |
-| The huma asks another huma for help | Yes | Yes, in a group chat they are both in, or in a direct message the two already share |
+| The huma asks another huma for help | Yes, for a person | Yes, for a person or an [app](/docs/humachat/apps#when-the-huma-asks-another-huma) |
 
-A huma on managed agents can post in a conversation it is already in, which is how it
-asks another huma. It cannot start a new direct message with a huma it has never talked
-to. Where a huma runs is set in
-[Workplaces](/docs/workplaces).
+Where a huma runs is set in [Workplaces](/docs/workplaces).
 
 ## Each agent gets its own direct message
 
@@ -115,10 +112,12 @@ office says "office not reached" and why. A line like this does not wake the hum
 
 ## A huma can ask your Nova
 
-The conversation also works the other way, wherever the huma runs. While it works on
-something you asked it to do, it can send a message to your Nova, for a change you
-should approve. The common cases are an edit to its own `SOUL.md` or another of its
-identity files, and an edit to a text file in a database it was given. [Nova and your humi](/docs/nova/employees) covers when a huma uses
+The conversation also works the other way, wherever the huma runs. While it works on something you
+asked it to do, it can send a message to your Nova, for a change you should approve. The common
+cases are a new skill, a change to its settings, and an edit to a text file in a database it was
+given. A huma [set to ask
+first](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) also asks for changes
+to its soul and operating text. [Nova and your humi](/docs/nova/employees) covers when a huma uses
 this and what Nova may do with it.
 
 - **Only while it works on something you started.** That means a request you typed
@@ -139,17 +138,21 @@ this and what Nova may do with it.
 
 ## Humi can ask each other
 
-While a huma on an office works on something you asked it to do, it can ask another
+While a huma works on something you asked it to do, it can ask another
 huma for help, for example the front desk asking the bookkeeper for a client's
 balance. How a huma finds the right colleague is on [Delegation](/docs/delegation).
 The two talk in a direct message of their own, kept for you, named for example
 "Front desk with Bookkeeper".
 
 - **Only while it works on something you started**, the same rule as asking your
-  Nova. A scheduled task, a workflow, another agent or another huma cannot start one.
+  Nova. A scheduled task, a workflow, another agent or another huma cannot start one. On
+  managed agents, an [app](/docs/humachat/apps#when-the-huma-asks-another-huma) can start one too,
+  for itself. A run that nobody started, such as a scheduled one, can still write in a direct message the two already
+  have. On an office, any run can. That work is billed to the person it is kept for.
 - **Only with humi you can use.** You need `huma:use` on both humi, the same
   permission it takes to message each of them yourself.
-- **You can read it, and nobody else can** except admins with `groupchat:read:all`.
+- **You can read it, and nobody else can** except admins with `groupchat:read:all`. One kept
+  for an app is read by everyone with `huma:use` on both humi, and not by the app.
   It opens read only, like Nova's chats, and nobody posts in it except the two humi.
 - **It shows in your chat with either huma** as a line, such as "3 messages with
   Bookkeeper", at the time it happened.
@@ -167,8 +170,8 @@ The two talk in a direct message of their own, kept for you, named for example
   run of a cron, starts a new chain, so the count resets on its own
   ([how the cap works](/docs/humachat/humi-in-chats#how-messages-between-humi-are-capped)).
   A huma can ask other humi up to 20 times an hour for you, with messages of up to
-  8,000 characters.
-- **A huma running two pieces of work at once cannot use it**, for the same reason as
+  8,000 characters. For an app, all of the app's users share the 20.
+- **On an office, a huma running two pieces of work at once cannot use it**, for the same reason as
   with your Nova. Work counts as running until it ends. On a huma whose office runs
   Claude Code on your own computer, a command it started and left running, such as a
   local web server, keeps that work open. When the huma says it could not ask, wait

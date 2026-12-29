@@ -99,12 +99,14 @@ an Anthropic-compatible endpoint. See
 | The run | What happens |
 | --- | --- |
 | A person is waiting on it, such as a message in HumaChat | The run fails with "Local device unavailable", and the reason |
-| Nobody is waiting on it, such as a scheduled run | The run moves to the huma's **Fallback model**, billed to your credit. The huma is told it fell back and says so |
+| Nobody is waiting on it, such as a scheduled run | The run moves to the huma's **Fallback model**, billed to your credit. The huma is told it fell back and says so. With the fallback turned off, the run fails with the reason |
 
-**The Fallback model** is set under **When the machine is offline (fallback)**,
-and Tether needs one. It is always a Humanik platform model, on Humanik's key. It
-is used the same way on managed agents and in an office. The full rules, by kind
-of run, are on
+**The platform fallback** is set under **When the machine cannot answer
+(fallback)**. It is on unless you turn it off, and while it is on it needs a
+**Fallback model**, always a Humanik platform model on Humanik's key. On an office
+the fallback cannot be turned off yet. How to turn it off, and when to, is on
+[When the machine cannot answer](/docs/devices/fallback#turning-the-platform-fallback-off).
+What each kind of run costs is on
 [Billing and fallback](/docs/managed-agents/billing-and-fallback).
 
 ### When your own key fails

@@ -65,8 +65,9 @@ The lowest limit on the path ends the run.
 
 humanikd has its own ceiling for one turn: **Longest a job may run** under
 **Frameworks › Claude Code** in the Humanik app, or `request_timeout` in
-`~/.humanikd/config.yaml`. It is 2 hours by default. A run can ask for less time
-than this, never more.
+`~/.humanikd/config.yaml`. It is 2 hours by default, which is also the most: from
+humanikd v0.1.54 a higher value is read as 2 hours. A run can ask for less time than
+this, never more.
 
 When your machine's limit is the one that ends a run, the run says so: "stopped
 by this machine's run time limit", with the limit and where to raise it.

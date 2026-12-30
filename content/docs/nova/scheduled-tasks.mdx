@@ -149,8 +149,8 @@ colleague's tasks run on, even when you can see their tasks.
 ### When the model is on your own machine
 
 If a scheduled run is set to use a machine of yours and that machine is off, or
-it is on but the run fails, the run finishes on the platform default model
-instead and is billed to credits. Nova is told this happened and is instructed
+it is on but the run fails, the run finishes on your fallback model
+instead (the platform default unless you chose another) and is billed to credits. Nova is told this happened and is instructed
 to say so in its report, and to skip, not fake, any step that needed that
 machine specifically, such as reading its files.
 
@@ -169,7 +169,8 @@ goes, and you are there to fix it.
 Running a Nova scheduled task off schedule queues it. It does not run in the moment you press
 the button: the scheduler picks it up on its next pass, a few seconds later. The
 API says the same thing by answering `202`, which means queued rather than
-finished.
+finished. Leave the task as it is until it starts: if you switch it off, change its schedule or
+delete it first, the run may not happen.
 
 A disabled task is not run this way, and the API returns `409`. Enable it first.
 Running something you switched off reads as a defect, and it would also make the

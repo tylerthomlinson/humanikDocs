@@ -25,7 +25,7 @@ Open the huma in the console, then **Overview**, then **Crons**. You need
 
 Each schedule has **Run now**, **Edit** and **Delete**. **Run now** fires it at
 once, through the same path as a timed fire, within about 15 seconds. Leave the schedule as it is until the run
-starts: switching it off, changing its timing or deleting it before then cancels that run.
+starts: if you switch it off, change its timing or delete it before then, that run may not happen.
 
 **You can ask Nova instead.** Nova lists a huma's schedules, makes and changes them, turns them on
 or off, deletes them and runs one now, wherever the huma runs, with your permissions. See
@@ -34,6 +34,14 @@ or off, deletes them and runs one now, wherever the huma runs, with your permiss
 **The huma can do it too.** Ask the huma in its chat, and it works with its own schedules, and with
 no other huma's. For another huma's schedule, it can ask your Nova, which shows you a card for each
 change.
+
+**Through the API.** [Create a schedule](/docs/api-reference/humi/schedules/createHumaSchedule) with a
+[service account](/docs/access-control/service-accounts) key that holds `huma:manage` on the huma. The
+other operations list, change, delete and run one. For a schedule made with a key, no person's chat
+gets the answers, and
+[List schedules](/docs/api-reference/humi/schedules/listHumaSchedules) shows only whether the last run
+succeeded. If you need the answer, have the message tell the huma where to put it, for example in a
+database it can write to.
 
 ## When a schedule fires
 
@@ -77,7 +85,7 @@ Nobody is watching a scheduled run, so it never leaves a card waiting.
 
 **A scheduled run cannot ask your Nova for a change.** No person started it, so there is no Nova
 to ask, and the huma says so in its answer. It also cannot open a direct message with another
-huma, or change its own instructions. Reply in the thread, and the huma can do these from that
+huma, change its own instructions, or explain its own settings. Reply in the thread, and the huma can do these from that
 run. See [Who started the run](/docs/access-control/who-started-the-run).
 
 A scheduled run cannot make new schedules, and cannot run one now. It can list, change and delete
@@ -87,7 +95,8 @@ the huma's own.
 
 If the huma is already in as many conversations as it may have at once, or a
 schedule that keeps one chat is still running, that fire is **skipped**, not
-queued. A schedule that fires once is tried again a minute later. How many
+queued. A schedule that fires once is tried again every minute, for up to an hour after
+its set time. After that it is switched off without having run. How many
 conversations a huma may be in at once is on [Limits](/docs/managed-agents/limits).
 
 ## When the huma thinks with your machine
@@ -107,6 +116,7 @@ the scheduled run fails with the reason instead. See
 | Archived | Switched off, and switched on again when it is restored |
 | Deleted | Deleted |
 | Moved to an office | Keep working there |
+| Failed to start 10 times in a row (a repeating schedule) | That schedule is switched off. Switch it on again when the cause is fixed. A run still going after 60 minutes is recorded as failed and counts too, even if it finishes later. A run that started and failed within 60 minutes does not count, and neither does a skipped fire |
 
 A schedule you switched off yourself stays off. A one-time schedule whose time
 passed while it was paused stays off.
@@ -116,7 +126,7 @@ passed while it was paused stays off.
 - **A fire is not exact to the second.** It can start a few seconds after the
   set time.
 - **A skipped fire is not made up later**, except a one-time schedule, which is
-  tried again a minute later.
+  tried again every minute for up to an hour.
 
 ## Next steps
 

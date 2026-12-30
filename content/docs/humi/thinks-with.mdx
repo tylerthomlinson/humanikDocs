@@ -136,6 +136,13 @@ it needs `huma:inspect`; changing it needs `huma:manage`. A value outside its
 range is refused with `400` and `invalid_input`, and a message that names the
 setting.
 
+**You can ask instead of reading.** Ask [Nova](/docs/nova/managing-humi) "how is the front desk set
+up?", or ask a huma on managed agents "how are you set up?". Either one lists what is on this page,
+each with its value and what it does. Both need `huma:inspect` on the huma: being able to chat with
+it is not enough. A huma cannot do this in a scheduled run, in a talk out loud or a phone call, for an app, for another huma, or when
+several people wrote at once. See
+[What needs the starter's permission](/docs/access-control/who-started-the-run#what-needs-the-starters-permission).
+
 | Setting | Range | Used on managed agents |
 | --- | --- | --- |
 | **Model** | Set on Thinks with | Yes |
@@ -148,7 +155,7 @@ setting.
 | **Memory search** | On or off | As memory on or off: off leaves its memory out of each run. Managed agents read and write memory but do not search it |
 | **Timezone** | An IANA name, for example `America/New_York` | Yes |
 | **Ask before changing its instructions** | On or off | Yes. Off by default, and applies at once. A huma on an office does not follow it. See [When a huma changes its own instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) |
-| **Web search** | On or off | Yes |
+| **Web search** | On or off | No. The switch works on an office |
 | **Tool profile**, **Browser**, **Web fetch** | On an office | No |
 | **Reset**: daily at an hour, after a quiet time, or never | On an office | No |
 

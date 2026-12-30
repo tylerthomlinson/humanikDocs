@@ -30,7 +30,7 @@ row.
 | Piece | What it is for |
 | --- | --- |
 | **Namespace and table** | Where each submission is stored as a row. The row is your record of what arrived |
-| **Source** | Gives you two web addresses. The **Live URL** writes rows. The **Test URL** only captures a payload so you can build the mapping |
+| **Source** | Gives you two web addresses. The **Live URL** writes rows. The **Test URL** only captures a payload so you can build the mapping. Nova can [turn a source off](/docs/namespaces/sources#turning-a-source-off-and-on-again) and on again with the same addresses |
 | **Key mapping** | Says which field in the JSON fills which column. Nested fields are read with dots, such as `contact.email` |
 | **Transform** (optional) | One SQL `SELECT` that runs on each record before it is written. Used here to drop a repeated delivery |
 | **Pipeline and custom fields** | Where the deal goes in the CRM, and any extra contact fields you want to fill |

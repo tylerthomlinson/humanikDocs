@@ -37,7 +37,7 @@ curl "$HOS_API/w/ws_a1b2c3/humas" \
 | Action | Covers |
 | --- | --- |
 | `huma:read` | List humi, read one huma's directory entry and where it runs, list workplaces |
-| `huma:inspect` | Read what is inside a huma: its full record, documents, memory, settings, skills, drafts, plugins, protocols, change notices and allocations |
+| `huma:inspect` | Read what is inside a huma: its full record, documents, memory, settings, skills, drafts, plugins, protocols, change notices, allocations and schedules |
 | `huma:use` | Run a huma, start a [tool session](/docs/managed-agents/tool-sessions) on it, and with `phone:call` have it call someone |
 | `huma:manage` | Every change to a huma |
 | `vault:list`, `vault:write` | The huma's vault, at `workspace/{workspaceId}/huma/{humaId}/vault` |
@@ -73,6 +73,7 @@ These operations set humi up and run them. To talk with a huma, use HumaChat.
 | **Your own software with a huma inside it**: a support chat on your site, an assistant in your app, an internal order desk | A service account key and [HumaChat](/docs/api-reference/humachat). See [Put a huma in your app](/docs/humachat/apps) | The main way. HumaChat already keeps the conversation, threads, history, a queue for messages sent while the huma works, and files, and it is the same chat your people use in the app. Your software builds none of it |
 | **A link to an AI agent platform**, such as Grok Bot or Dots | [Connected agents](/docs/connected-agents) | The agent signs in with a code a person approves, and joins one workspace as a member |
 | **A job with no conversation**, such as a nightly task from your server or from CI | [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma), below | It starts one run and answers at once |
+| **Work that repeats**, such as a check every morning | [Create a schedule](/docs/api-reference/humi/schedules/createHumaSchedule) | Humanik starts the run at the set time, so your server does not have to. See [Scheduled runs](/docs/managed-agents/scheduled-runs) |
 | **A huma that phones someone** | [Have a huma call someone](/docs/api-reference/humi/phone-calls/placeHumaCall) | The huma calls from its own number for the reason you give. The request is the approval. See [A huma's phone calls](/docs/phone/huma-calls) |
 | **Your own agent using a huma's tools** | [Start a tool session](/docs/api-reference/humi/tool-sessions/startHumaToolSession) | Any MCP client gets the huma's tools, skills and memory, as the huma, for up to 120 minutes. See [Agents outside the loop](/docs/managed-agents/outside-the-loop) |
 | **A program that talks to Nova** | [Nova's API](/docs/api-reference/nova) with a key | Nova operates the platform with the key's roles |
@@ -94,7 +95,7 @@ while the first is running answers `409` `run_in_progress`, and a huma over its
 limit of chats at once answers `429` `huma_busy`. Your code retries.
 
 **Nobody counts as having started it.** In a run started with a key, the huma cannot open a
-direct message with another huma, ask a person's Nova or change its own instructions. See
+direct message with another huma, ask a person's Nova, change its own instructions or explain its settings. See
 [Who started the run](/docs/access-control/who-started-the-run).
 
 **For a conversation, use HumaChat.** When your software and a huma go back and

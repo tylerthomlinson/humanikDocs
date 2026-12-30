@@ -250,17 +250,19 @@ larger than 256 KB is listed without its body.
 ## Turning a source off and on again
 
 Ask [Nova](/docs/nova) to turn a source off, or on again. Both need `datasource:manage` on the
-namespace. The console has no control for this, and the source still reads **Active** there while
-it is off.
+namespace. The console has no control for this on a database's source.
 
 While a source is off:
 
-- **Both URLs answer `403`**, *Ingestion is disabled for this source.*
-- **Nothing becomes a row.** A payload sent to the Live URL is listed under **Payloads → Live** as
-  **Rejected**. One sent to the Test URL is not captured.
+- **The Live URL still answers `200`.** The sender is not told. The payload is listed under
+  **Payloads → Live** as **Rejected**, with *Ingestion is disabled for this source.* A payload that
+  does not match the key mapping is answered `422`, as always.
+- **The Test URL answers `403`**, with the same message, and nothing is captured.
+- **Nothing becomes a row.**
 
 When it is on again, **it has the same Test and Live URLs**, so the sending system needs no change.
-Payloads refused while it was off are not stored afterwards. Send them again if you need them.
+Payloads that arrived while it was off are not stored afterwards. Because the sender saw a `200`, it
+will not send them again on its own: resend them if you need them.
 
 ## Importing a spreadsheet
 

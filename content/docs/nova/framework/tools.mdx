@@ -48,14 +48,17 @@ identity on each call.
 
 ## The list for one turn
 
-The list is made **once, at the start of the turn**, and kept for every pass.
+The list of tools a run may use is made **once, at the start of the turn**.
 
 1. **The Nova Framework's own tools** come first.
 2. **The Humanik tools** come from the `hos` MCP server. The Humanik API builds the
    list for this run: a huma gets the tools its native skills turn on, without the ones
    its roles rule out for the whole workspace. A tool that depends on one item, or on who
-   started the run, is listed and checked when it is called. Nova is given every tool except
-   the few made only for humi, and each call is checked against the person's own permissions.
+   started the run, is listed and checked when it is called. Nova may use every tool except
+   the few made only for humi. To keep each model call small, Nova starts with its always-on
+   tools and loads the rest by skill when the work needs them, so the list the model sees can
+   grow during a turn. When Nova thinks with a machine through [Tether](/docs/devices), the
+   whole list is sent. Each call is checked against the person's own permissions.
 3. **A huma's plugin tools** are added from its active plugins.
 4. **Web search** is added where the model can use it.
 
@@ -66,7 +69,7 @@ the next turn. Permissions are still checked again on every call.
 
 | Kind | Checked by | Against | When the check says no |
 | --- | --- | --- | --- |
-| **Humanik tool** | The Humanik API | The roles of whoever the run acts for, read at the time of the call. For [three things](/docs/access-control/who-started-the-run#three-things-that-need-the-starters-permission), whoever started the run | The call is refused, and the refusal is the result |
+| **Humanik tool** | The Humanik API | The roles of whoever the run acts for, read at the time of the call. For [a few things](/docs/access-control/who-started-the-run#what-needs-the-starters-permission), whoever started the run | The call is refused, and the refusal is the result |
 | **A call that needs approval** | The Humanik API | Your approval rules | It is held as a card, and the run waits for you. See [What Nova asks you to approve](/docs/nova/approvals) |
 | **The Nova Framework's own tool** | The Humanik API, for anything it reads or saves | The run's identity | The call fails, and the error is the result |
 | **Plugin tool** | The Nova Framework | That the plugin belongs to this huma | The call fails, and the error is the result |

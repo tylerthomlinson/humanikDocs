@@ -152,7 +152,7 @@ components:
         Left out until it is set, which means on, with the platform default model.
       properties:
         enabled: { type: boolean }
-        model: { type: string }
+        model: { type: string, description: 'A platform model. Left out: the platform default.' }
 
     NovaCronSchedule:
       type: object
@@ -176,7 +176,7 @@ components:
               description: Milliseconds between runs.
             anchorMs:
               type: integer
-              description: Optional epoch milliseconds to count the interval from.
+              description: Optional epoch milliseconds of the first run. A time in the past runs it at once. Left out, runs fall on multiples of the interval counted from 1 January 1970 UTC, so a 24 hour interval runs at midnight UTC.
         - type: object
           required: [kind, expr]
           properties:
@@ -1022,7 +1022,7 @@ paths:
                       Present when the last reply ran on your machine (Tether). For
                       Tether Runtime, `usedTokens` is what the agent reported, and
                       `model` is the model it really called. See
-                      [Claude Code on your machine](/docs/managed-agents/context-and-compaction#claude-code-on-your-machine).
+                      [The Claude Code adapter](/docs/managed-agents/context-and-compaction#the-claude-code-adapter).
                     properties:
                       runtime: { type: string, const: tether }
                       framework:
@@ -1687,7 +1687,8 @@ paths:
       summary: Get model preference
       tags: [Preferences]
       description: |
-        Which model the caller has chosen in this workspace.
+        Which model the caller has chosen in this workspace, the model for
+        scheduled tasks, and the [platform fallback](/docs/devices/fallback).
 
         **Permission:** `nova:read` @ `workspace/{workspaceId}`
       parameters:
@@ -1786,7 +1787,7 @@ paths:
                       fallback: { $ref: '#/components/schemas/NovaPlatformFallback' }
                       updatedAt: { type: string, format: date-time }
         '400':
-          description: '`workspaceId` is missing, nothing to change was sent, or `fallback` is not valid.'
+          description: '`workspaceId` is missing, nothing to change was sent, or `fallback` is not valid: a field other than `enabled` and `model`, an `enabled` that is not true or false, or a `model` that is not in the catalogue or could not be checked.'
           content:
             application/json:
               schema:

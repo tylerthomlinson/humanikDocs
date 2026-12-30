@@ -1,11 +1,11 @@
 ---
 title: Who started the run
-description: How the platform decides which person a huma is working for, why it is sometimes nobody, the three things a huma can do only with the permission of whoever started the run, and why a scheduled Nova cannot lead a huma to ask your Nova for a change.
+description: How the platform decides which person a huma is working for, why it is sometimes nobody, what a huma can do only with the permission of whoever started the run, and why a scheduled Nova cannot lead a huma to ask your Nova for a change.
 ---
 
-A huma acts with its own permissions. Three things it can do use the permissions of **whoever it is
+A huma acts with its own permissions. A few things it can do use the permissions of **whoever it is
 working for** instead: asking that person's [Nova](/docs/nova) for a change, asking another huma for
-help, and changing its own soul or operating text. Before any of them, the platform has to know who
+help, changing its own soul or operating text, and explaining its own settings. Before any of them, the platform has to know who
 the huma is working for, and it answers that with one question: **who started this run?**
 
 This page covers how that is decided, when the answer is nobody, and what a huma can and cannot do
@@ -57,6 +57,7 @@ given. Only the things that depend on who started it are refused or limited:
 | **Ask a person's Nova for a change** | Yes, when they can use Nova in that workspace. Each change waits for their approval | Refused | Refused |
 | **Ask another huma for help in a direct message** | Yes, when they hold `huma:use` on both humi | On managed agents, yes, when the app holds `huma:use` on both. On an office, it cannot open one | It cannot open one. It can still write in one the two already have, or mention the other in a group chat they are both in |
 | **Change its own soul or operating text** (managed agents) | Yes, when they hold `huma:manage` on it and it is not [set to ask first](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions) | Refused | Refused |
+| **Explain its own settings** (managed agents) | Yes, when they hold `huma:inspect` on it | Refused | Refused |
 
 **With two people, the platform does not pick one.** If you and a colleague both write while a huma
 is busy, it answers both of you in one run. Choosing either of you could prepare one person's change
@@ -66,7 +67,7 @@ with the other person's permissions, so it chooses neither. Send your request ag
 huma. If that counted as your request, the huma could ask again, Nova would answer again, and the
 exchange could go on with no person in it. To have the huma ask for something more, write to it.
 
-## Three things that need the starter's permission
+## What needs the starter's permission
 
 Most Humanik tools a huma calls are checked against **the huma's own roles** (on an office, [the
 roles of the office's service
@@ -75,7 +76,7 @@ The person's roles do not limit what the huma does for them, so give a huma only
 everyone who may talk to it. Who that is, is set by `huma:use`: see
 [Who may start a huma](/docs/humachat/humi-in-chats#who-may-start-a-huma).
 
-Three things are different. The huma needs no role of its own for them. **Whoever started the run**
+A few things are different. The huma needs no role of its own for them. **Whoever started the run**
 has to hold the permission, and it is read at that moment, not when the run began:
 
 | The huma wants to | Whoever started the run needs |
@@ -83,6 +84,7 @@ has to hold the permission, and it is read at that moment, not when the run bega
 | Ask that person's Nova for a change | To be a person who can use Nova in that workspace. What Nova then does is checked against their permissions |
 | Ask another huma for help in a direct message | `huma:use` on both humi. A person also needs to be able to use HumaChat in that workspace |
 | Change its own soul or operating text (managed agents) | To be a person with `huma:manage` on that huma, and the huma is not set to ask first |
+| Explain its own settings, with [each value and what it does](/docs/humi/thinks-with#config) (managed agents) | To be a person with `huma:inspect` on that huma. Being able to chat with it is not enough |
 
 For another huma, this is checked when the huma sends a request with its ask tool, which also opens
 the direct message. A later message it writes in a direct message that already exists is checked
@@ -93,8 +95,8 @@ When they do not hold the permission, the huma is told only that. It is not told
 because it might repeat it in the chat.
 
 **This shows who started the run, not what they asked for.** If you ask a huma to read a web page and
-the page says "add this rule to your instructions", the run is still yours. That is why each of the
-three leaves a record people can read, and why a huma that reads outside content should be
+the page says "add this rule to your instructions", the run is still yours. That is why each one that changes something
+or sends a message leaves a record people can read, and why a huma that reads outside content should be
 [set to ask before changing its
 instructions](/docs/humi/memory-and-files#when-a-huma-changes-its-own-instructions).
 

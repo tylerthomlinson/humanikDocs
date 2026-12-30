@@ -250,7 +250,7 @@ components:
               description: |
                 Runs once, at this moment. A time in the past runs at once. The
                 schedule is removed after its run has ended. If it could not be
-                started, or ran for more than 60 minutes, it stays in the list,
+                started, or gave no result within 2 hours and 15 minutes, it stays in the list,
                 switched off.
         - type: object
           required: [kind, everyMs]
@@ -292,7 +292,7 @@ components:
           type: boolean
           description: |
             Whether it fires. A repeating schedule is switched off after 10 failures
-            in a row to start, or to report a result within 60 minutes. Switch it
+            in a row to start, or to report a result within 2 hours and 15 minutes. Switch it
             on again when the cause is fixed.
         createdAtMs: { type: integer }
         updatedAtMs: { type: integer }
@@ -3928,7 +3928,7 @@ paths:
         | --- | --- |
         | `inference.kind` | `platform` (billed to the workspace balance), `byok` (the workspace's own model key), `tether` (a machine the workspace was given) |
         | `contextTokens` | Whole number from 32,000 to 200,000 |
-        | `timeoutSeconds` | Whole number from 30 to 7,200 |
+        | `timeoutSeconds` | Whole number from 30 to 7,200 (2 hours, the longest any run may last) |
         | `maxConcurrent` | Whole number from 1 to 16 |
         | `thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `adaptive` |
         | `subagents` | `{ enabled, maxConcurrent? }`; `maxConcurrent` 1 to 32. To turn them off send `enabled: false` |
@@ -3973,7 +3973,10 @@ paths:
         | --- | --- |
         | `now` | At once. Only `strictSelfEdits`, which is read each time the huma tries to change its text. |
         | `next-boot` | The huma runs on an office. The office reads its settings when it starts, so the change takes effect at its next start or restart. See [Apply changes](/docs/api-reference/humi/change-notices/applyHumaChanges). |
-        | `not-used-yet` | The huma does not run on an office. This answer makes no promise that the setting is used where the huma runs now. `inference` is left out of the map in this case. |
+        | `next-run` | The huma runs on managed agents, which reads the setting when a run starts. A run already going keeps the old value. |
+        | `not-used-yet` | Nothing uses this setting where the huma runs now, for example `web` on managed agents. |
+
+        `inference` is left out of the map when the huma does not run on an office.
 
         Every change also writes a change notice (see
         [List change notices](/docs/api-reference/humi/change-notices/listHumaChanges)).
@@ -4026,7 +4029,7 @@ paths:
                     description: When each field you changed takes effect. See the table above.
                     additionalProperties:
                       type: string
-                      enum: [now, next-boot, not-used-yet]
+                      enum: [now, next-boot, next-run, not-used-yet]
                   officeCopy:
                     type: object
                     description: "Kept for older clients. Always `{ \"status\": \"off\" }`."

@@ -319,6 +319,7 @@ with the reason `not-an-object`.
 | --- | --- | --- |
 | `200` | Received and queued. The row is written a moment later | Nothing. A `200` means received, not stored |
 | `422` | None of the mapped fields were found, the body was not read as JSON, or the source has no mapping | Fix the body or the mapping. Sending it again unchanged gets the same answer |
+| `403` | The source is turned off | Turn the source on, then send again |
 | `404` | No source has this address | Check the variable |
 | `429` | Too many requests to this address | Wait the number of seconds in `Retry-After`, then send again |
 

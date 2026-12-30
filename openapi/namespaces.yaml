@@ -464,9 +464,8 @@ components:
           type: string
           enum: [active, disabled]
           description: |
-            `disabled` when the source is turned off. While it is off, its Test URL
-            answers `403`, and its Live URL answers `200` and the payload is listed
-            as rejected. No call in this reference turns a source off or on.
+            `disabled` when the source is turned off. While it is off, both of its
+            URLs answer `403`, and a payload sent to the Live URL is listed as rejected. No call in this reference turns a source off or on.
         scope:
           type: string
           enum: [namespace]
@@ -2943,7 +2942,7 @@ paths:
 
         **A `200` from the Live URL means received, not stored.** Storing
         happens a moment later and can still fail, for example when the
-        transform rejects the record or the source is turned off. Those outcomes are in
+        transform rejects the record. Those outcomes are in
         [List live payloads](/docs/api-reference/namespaces/payloads/listSourcePayloads),
         not returned to the sender.
 
@@ -2988,9 +2987,8 @@ paths:
                     type: string
         '403':
           description: |
-            Test URL only. The source is turned off, and nothing was captured. The
-            Live URL answers `200` for a source that is off: no row is written, and
-            the payload is listed as rejected in
+            The source is turned off. No row is written and nothing is captured. A
+            payload sent to the Live URL is listed as rejected in
             [List live payloads](/docs/api-reference/namespaces/payloads/listSourcePayloads).
           content:
             application/json:

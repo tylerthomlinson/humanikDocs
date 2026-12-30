@@ -190,6 +190,7 @@ when you need to.
 | --- | --- | --- |
 | `200` with `{}` | Received and queued. It becomes a row a moment later | Nothing. If a row does not appear, look under **Payloads → Live** |
 | `422` | None of the mapped fields were found, or the source has no key mapping | Send the mapped fields at the top level of the JSON body. Resending it unchanged gets the same answer |
+| `403` | [The source is off](#turning-a-source-off-and-on-again) | Turn it on, then send again |
 | `404` | No source has this address | Check the URL |
 | `429` | Too many requests to this address | Wait the number of seconds in `Retry-After`, then resend |
 
@@ -254,15 +255,15 @@ namespace. The console has no control for this on a database's source.
 
 While a source is off:
 
-- **The Live URL still answers `200`.** The sender is not told. The payload is listed under
-  **Payloads → Live** as **Rejected**, with *Ingestion is disabled for this source.* A payload that
-  does not match the key mapping is answered `422`, as always.
-- **The Test URL answers `403`**, with the same message, and nothing is captured.
+- **The Live URL answers `403`**, with *Ingestion is disabled for this source.* The payload is listed
+  under **Payloads → Live** as **Rejected**.
+- **The Test URL answers `403`** too, and nothing is captured.
 - **Nothing becomes a row.**
 
 When it is on again, **it has the same Test and Live URLs**, so the sending system needs no change.
-Payloads that arrived while it was off are not stored afterwards. Because the sender saw a `200`, it
-will not send them again on its own: resend them if you need them.
+Payloads that arrived while it was off are not stored afterwards. Some systems send a refused payload
+again on their own, and some switch a webhook off on their side after many errors. If nothing arrives
+after you turn the source on, check the webhook in the sending system.
 
 ## Importing a spreadsheet
 

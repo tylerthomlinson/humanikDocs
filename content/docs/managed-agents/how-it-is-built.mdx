@@ -79,7 +79,7 @@ is going applies from the next run.
 | **The framework's own tools** | 13 for a huma: loading a skill, reading and saving memory, listing and applying protocols, opening and posting files, a to-do list, asking you a question, and summarizing. See [Tools](/docs/nova/framework/tools) | In the agent loop. Anything they save goes through the Humanik API |
 | **Humanik tools** | Workspace tools from the huma's native skills: contacts, chats, documents, workflows and more | On the Humanik API, checked against the huma's roles |
 | **Plugin tools** | The huma's own [plugins](/docs/plugins), one call at a time | In the tool run layer, each call in a fresh process |
-| **Web search** | Searching the web | Through the managed agents service. Offered when the huma's model is a Claude model; left out when its model runs through OpenRouter |
+| **Web search** | Searching the web | Through the managed agents service. Offered only when the huma thinks with a Claude model on your workspace's own Anthropic key. Every platform model runs through OpenRouter, where it is left out |
 
 A Humanik tool is offered only when the huma's own roles allow it on the
 workspace. A tool the huma may not use is left out of the run, so the model

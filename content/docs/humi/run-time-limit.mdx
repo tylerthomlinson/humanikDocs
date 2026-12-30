@@ -1,6 +1,6 @@
 ---
 title: Run time limit
-description: How long one huma turn may run, on a cloud model and on your own machine through Tether, where the limit is set, and what ends a run early.
+description: The longest one huma run may last (2 hours), the default on a cloud model and on your own machine through Tether, which page to change it on, and what ends a run early.
 ---
 
 **Run time limit (`timeoutSeconds`)** is how long one turn may run, from the
@@ -8,11 +8,23 @@ moment the run starts to the final reply. It covers every model call, every tool
 call and the reply. It is a total, not a quiet time: a turn that is busy still
 counts down.
 
-You set it on the huma's **Config** page, under **Context and limits**, from 30
-to 7200 seconds (2 hours). A huma with no value set gets the default for how it
-thinks.
+**No run may last longer than 2 hours**, on a cloud model or on your own machine.
+Inside that, each huma has its own limit.
+
+## Where to change it
+
+| What you want to change | Where |
+| --- | --- |
+| How long one huma may work on a turn | Open the huma, then **Config**. Under **Agent**, set **Run limits**: the first number is the time limit in seconds, from 30 to 7200 (2 hours). A higher number is saved as 7200 |
+| How long your machine works on any one job | In the Humanik app on that machine: **Frameworks › Claude Code**, then **Longest a job may run** |
+| The same, with the API | `timeoutSeconds` in a huma's config. A number above 7200 is refused. See the [Humi API reference](/docs/api-reference/humi) |
+
+You need permission to edit the huma. On managed agents a change applies from the
+next run, and a run already going keeps its old limit.
 
 ## The default
+
+A huma with no value set gets the default for how it thinks.
 
 | The huma thinks with | Default | Why |
 | --- | --- | --- |
@@ -21,6 +33,22 @@ thinks.
 
 A value you save always wins over the default. The **Config** page shows the
 default when nothing is saved.
+
+## What the limit means in the cloud and on your machine
+
+**On a cloud model**, Humanik Cloud runs the turn and stops it when the time is up.
+
+**On Tether Runtime**, your machine runs the turn. The time that is left is sent
+with the work, so your machine stops by itself when the time is up, even if its
+connection to Humanik Cloud is gone. Your machine can also have a shorter limit of
+its own.
+
+**On a schedule**, the same limits apply. The result is recorded when the run ends.
+If no result arrives within 2 hours and 15 minutes, the run is recorded as failed.
+See [Scheduled runs](/docs/managed-agents/scheduled-runs).
+
+**Work that needs more than 2 hours** has to be split: ask for one part per message,
+or let a schedule do one part each time.
 
 ## What ends a run
 

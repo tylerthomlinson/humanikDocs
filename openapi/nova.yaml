@@ -2166,6 +2166,9 @@ paths:
                 properties:
                   success: { type: boolean, const: true }
                   cron: { $ref: '#/components/schemas/NovaCron' }
+                  droppedRunAskedAt:
+                    type: integer
+                    description: 'Present only when this took away a run asked for with Run now that had not started. When it was asked for, in epoch milliseconds. That run may not happen.'
         '400':
           description: |
             `workspaceId` is missing, or no changeable field was supplied.
@@ -2208,6 +2211,9 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean, const: true }
+                  droppedRunAskedAt:
+                    type: integer
+                    description: 'Present only when this took away a run asked for with Run now that had not started. When it was asked for, in epoch milliseconds. That run may not happen.'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

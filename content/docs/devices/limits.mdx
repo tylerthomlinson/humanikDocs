@@ -55,9 +55,9 @@ conversations.
 
 A Tether Runtime turn must finish within the time the run has left:
 
-- **For a huma on managed agents**, its **Run time limit** setting, 2 hours by default on Tether
-  Runtime, which you can set from 30 seconds to 2 hours. See
-  [Run time limit](/docs/humi/run-time-limit).
+- **For a huma on managed agents**, its run time limit: open the huma, then **Config**, **Run limits**.
+  It is 2 hours by default on Tether Runtime, which is also the most. See
+  [Run time limit](/docs/humi/run-time-limit#where-to-change-it).
 - **For Nova**, 2 hours.
 - **On the machine**, **Longest a job may run** under **Frameworks › Claude
   Code** (`request_timeout`, 2 hours by default).
@@ -65,7 +65,7 @@ A Tether Runtime turn must finish within the time the run has left:
 Whichever is shorter wins. When the machine's limit is the shorter one, the run
 says "stopped by this machine's run time limit". A machine set up before humanikd
 v0.1.43 had `request_timeout: 30m` written in its file. humanikd v0.1.44 or later
-changes it to `2h` the first time it starts. A huma doing long work on your machine needs a higher run limit.
+changes it to `2h` the first time it starts. A huma doing long work on your machine needs both limits high enough.
 
 ### Only the newest message is sent
 

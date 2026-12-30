@@ -116,7 +116,7 @@ the scheduled run fails with the reason instead. See
 | Archived | Switched off, and switched on again when it is restored |
 | Deleted | Deleted |
 | Moved to an office | Keep working there |
-| Failed to start 10 times in a row (a repeating schedule) | That schedule is switched off. Switch it on again when the cause is fixed. A run still going after 60 minutes is recorded as failed and counts too, even if it finishes later. A run that started and failed within 60 minutes does not count, and neither does a skipped fire |
+| Failed to start 10 times in a row (a repeating schedule) | That schedule is switched off. Switch it on again when the cause is fixed. A run that gives no result within 2 hours and 15 minutes is recorded as failed and counts too. A run may last [2 hours at most](/docs/humi/run-time-limit), so this means its result was lost. A run that started and then failed does not count, and neither does a skipped fire |
 
 A schedule you switched off yourself stays off. A one-time schedule whose time
 passed while it was paused stays off.

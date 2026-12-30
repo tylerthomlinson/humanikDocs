@@ -53,6 +53,10 @@ widen it.
 **Sleep** decides when humanikd keeps the computer awake: never, while a job runs
 (the default), or all the time.
 
+After the computer wakes, humanikd connects again by itself. When jobs use Claude in
+Chrome, it also checks the linked Chrome about a minute later
+([When humanikd checks again](/docs/devices/frameworks/claude-code/browser-connection#when-humanikd-checks-again)).
+
 ## Service
 
 **Service** is the background service that runs humanikd and starts it when you

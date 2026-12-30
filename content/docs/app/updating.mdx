@@ -17,6 +17,10 @@ Overview** say when humanikd or the app is out of date. In a terminal,
 `humanikd upgrade` checks for a newer release and prints the command, and
 `humanikd version` shows the installed version and whether a newer one exists.
 
+humanikd and the app look for a new release when they start and after the computer
+wakes. The app also looks when you bring its window to the front. After a wake or in the
+window, they look at most once an hour. They never install one by themselves.
+
 ## Update from the app
 
 **This machine › Updates › Update now** updates humanikd and, when it is older

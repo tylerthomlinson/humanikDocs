@@ -239,25 +239,27 @@ humanikd chrome unlink          # remove the link (browser jobs are then refused
 ```
 
 The check needs humanikd v0.1.42 or later. An older humanikd links from the list
-alone. It can read a link saved by a newer one, but it ignores a mark that the link
-is on another computer, so do not go back to an older version with such a link.
+alone. It can read a link saved by a newer one, but it ignores that the link is paused,
+so do not go back to an older version with such a link.
 
 ## What is not guaranteed
 
 - **Not verified is not proof of the wrong computer.** It means the check could not
-  run. A link stays usable while it is not verified.
+  run. Jobs still cannot use the link until it passes, because nothing shows where the
+  browser is.
 - **Each Chrome profile is its own browser.** When two profiles on this computer pass,
   Chrome does not say which is which. Each row shows when that profile connected: the
   profile you opened last connected last.
 - **The check is on macOS so far.** Windows and Linux use the same address and should
   behave the same way. A work-managed Chrome that blocks `127.0.0.1` gives a link that
-  is not verified.
+  is not verified, so jobs cannot use it.
 - **A repair opens Chrome.** With **Keep this link working** on, humanikd may start
   Chrome on this computer when a job needs it. Starting Chrome is measured on macOS
   only so far.
-- **A check opens a tab.** On start and reconnect, a verified link opens one tab on
-  this computer at most every 10 minutes. Linking, and checking a link that is not
-  verified yet, open a tab in each candidate, including on your other computers.
+- **A check opens a tab.** After a start or a wake, humanikd opens a tab in the linked
+  Chrome for a moment, at most every 10 minutes. Linking opens one in each candidate,
+  including on your other computers. So does looking for this computer's Chrome after
+  the linked one did not pass, when **Keep this link working** is on.
 - **The link covers which browser, not what a job does there.** Sites and logins
   are covered on [Claude in Chrome](/docs/devices/claude-in-chrome), and shared
   tabs on [Let jobs use your browser](/docs/devices/browser#one-browser-many-jobs).

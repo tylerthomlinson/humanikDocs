@@ -113,39 +113,30 @@ check existed, from the list alone, and marks the link **Not verified**:
 | One candidate that opened the page, and the page never reached this computer | Asks you to choose it, with the warning that it may be another computer. Most often Chrome on this computer is closed, and the one listed is your other computer |
 | Several candidates, none passed | Asks you to choose, with a warning that one may be another computer with the same system |
 
-A job uses a verified and an unverified link the same way. The check before each
-browser action holds jobs to the linked browser in both cases. Not verified only
-means humanikd could not prove the linked browser is on this computer.
+A job cannot use a link that never passed the check, because nothing shows that the
+browser is on this computer. When a job first selects it, humanikd checks it again:
+if it passes, the job goes on, and if not, the job is refused and told why. A Chrome
+that blocks `127.0.0.1` cannot pass, so use browser-use on that computer instead.
 
 ## When humanikd checks again
 
-The link is checked again, and only these three times (a repair, below, is separate):
+| When | How often |
+| --- | --- |
+| You press **Check**, or run `humanikd chrome verify` | Each time |
+| humanikd starts, or the computer wakes | Once the computer has been awake for 60 seconds, at most every 10 minutes |
+| A job selects a link that is paused or not verified | At once, without the 60 seconds |
 
-| When | What is checked | How often |
-| --- | --- | --- |
-| You press **Check**, or run `humanikd chrome verify` | The link, now | Each time |
-| humanikd starts | The link, in the background. Serving work is never held up | At most once every 10 minutes |
-| humanikd reconnects to Humanik | The link, in the background | At most once every 10 minutes |
+humanikd waits for 60 seconds because a sleeping computer wakes by itself for a few
+seconds at a time. A check that starts then is cut off. If the computer sleeps during a
+check, a failed result is dropped and the check runs again after the next wake.
 
-A verified link is checked by itself: one browser, one tab. A link that is not
-verified yet is checked with every candidate, because only then can humanikd tell
-which one is here.
-
-Each run has 90 seconds to finish. A check on start or reconnect is skipped when
-the last one was less than 10 minutes ago, so restarting humanikd several times
-does not open a tab each time.
+A page that arrives is proof. A page that does not arrive is not: Chrome may be closed,
+or the computer may be going to sleep. So a failed check alone never stops browser jobs:
 
 | What the check finds | What changes |
 | --- | --- |
-| The linked browser opened the page here | The link is verified now, with the time of this check |
-| No answer (Chrome closed, the extension signed out or reinstalled) | Nothing. The link stays as it was |
-| The linked browser opened the page, and the page never reached this computer | The link is marked as on another computer. Browser jobs here are refused until you link again |
-
-The last row needs proof, not a missing answer. For a verified link, `127.0.0.1`
-worked on this computer before, so a page that opens and never arrives means
-another computer. For a link that was never verified, the link is marked only when
-another candidate passed in the same check: that proves the check works here and
-the linked browser is not this one.
+| The linked browser opened the page here | The link is verified now, with the time of this check. If jobs were paused, they work again |
+| It did not, after two tries | With **Keep this link working** on, humanikd looks for this computer's Chrome (next section). With it off, nothing changes |
 
 ## When the link repairs itself
 
@@ -154,27 +145,29 @@ Claude extension, and Chrome is not connected while it is closed. When you link,
 the app asks whether humanikd may **keep this link working**. Your answer is saved
 with the link and stays until you change it with the **Keep this link working**
 switch on the Browser card, or `humanikd chrome repair on|off`. Links made before
-v0.1.45 have it off until you turn it on. The repair runs during jobs from humanikd
-v0.1.46; in v0.1.45 the switch is saved but a job is not repaired, so update.
+v0.1.45 have it off until you turn it on.
 
-With it on, this is what happens when a job selects the linked Chrome and Chrome
-answers that it is not connected:
+With it on, humanikd runs the check above on each other browser with this computer's
+system when the linked one does not pass:
 
-1. humanikd lists the browsers on your Claude account. If the linked one is back,
-   the job is told to select it again.
-2. It runs the check above on each browser with this computer's system.
-3. If none passes, it opens Chrome on this computer, waits up to 60 seconds for it
-   to connect, and runs the check once more.
-4. If exactly one browser passes, humanikd links it in place of the old one and
-   tells the job its id. The job goes on with it.
-5. If none passes, or more than one Chrome profile here passes, nothing changes and
-   the job is told why. Several profiles are your choice, so you link again in the
-   app.
+| Browsers that pass | What humanikd does |
+| --- | --- |
+| One | Links it in place of the old one. A running job is told the new id and goes on |
+| None | Keeps the link as it is and tries again after the next wake, or in the next job |
+| Several | Pauses browser jobs here and shows a notification. These are Chrome profiles on this computer, so you press **Link again** and choose |
 
-A browser that fails the check is never linked, so Chrome on your other computers
-is never used. One repair runs at a time: a second job waiting for the browser
-uses the first one's result. Each repair, and the old and new id, is recorded in
-**This machine › Logs** with the **Browser** filter.
+- **Chrome is opened only for a job.** When a job needs the browser and Chrome is not
+  connected, humanikd opens Chrome on this computer and waits up to 60 seconds for it.
+  After a wake it never opens Chrome.
+- **The link can move to another Chrome profile.** If the profile you linked is closed and
+  one other profile here passes, humanikd links that one. If your profiles are signed in to
+  different accounts, you may want this switch off.
+- **Your other computers are never linked.** A browser there cannot pass the check. A tab may
+  open in it for a moment, only after the linked browser did not pass. No job runs there.
+
+One check or repair runs at a time: a second job waiting for the browser uses the first
+one's result. Each one, with the old and new id, is recorded in **This machine › Logs**
+with the **Browser** filter.
 
 With it off, a job that finds this computer's Chrome not connected stops and says
 so, and you open Chrome or link again yourself.
@@ -222,8 +215,8 @@ fail the check, so they are not offered.
 | You see | It means | What to do |
 | --- | --- | --- |
 | **Verified**, with a time | The linked browser opened a page on this computer at that time | Nothing |
-| **Not verified** | The link was made from the list alone | Open Chrome on this computer and press **Check** |
-| **This link points to Chrome on another computer** | A check proved the linked browser is not here. Browser jobs are refused | Press **Link again** |
+| **Not verified** | The link was made from the list alone. Jobs cannot use it until it passes | Open Chrome on this computer and press **Check** |
+| **Browser jobs here are paused** | The linked Chrome did not pass the last check | Open Chrome here and press **Check**, or press **Link again** and choose |
 | A list of Chrome profiles to choose from | Several profiles on this computer passed | Press **Use this profile** on the one jobs should use |
 | **Keep this link working**, on or off | Whether humanikd may repair the link by itself (see above). The last repair, if any, is shown with its time | Turn it on or off with the switch |
 | A list with a warning that one may be another computer | The check could not run | Choose the one on this computer. The link will be **Not verified** |

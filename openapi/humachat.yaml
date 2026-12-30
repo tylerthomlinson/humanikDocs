@@ -514,10 +514,75 @@ components:
                 Present, and `true`, when the message says that the answer
                 could not be passed on.
           required: [from]
+        call:
+          $ref: '#/components/schemas/MessageCall'
+        email:
+          $ref: '#/components/schemas/MessageEmail'
         createdAt:
           type: string
           format: date-time
       required: [id, senderId, senderType, senderName, content, createdAt]
+
+    MessageCall:
+      type: object
+      description: |
+        On a phone call (`source: "voice-call"`). Returned by
+        [List messages](/docs/api-reference/humachat/messages/listMessages), not
+        by [Check my inbox](/docs/api-reference/humachat/conversations/getInbox).
+        The call's message is stored when the call starts and is updated as it
+        goes on, so read it again for the transcript and the final status.
+      properties:
+        callSid:
+          type: string
+          description: The call's ID.
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        status:
+          type: string
+          enum: [queued, ringing, in-progress, completed, no-answer, busy, failed, canceled]
+        fromNumber:
+          type: string
+          examples: ['+14165550142']
+        toNumber:
+          type: string
+          examples: ['+14165550100']
+        durationSec:
+          type: integer
+          description: Set when the call has ended.
+        hasRecording:
+          type: boolean
+          description: Present, and `true`, when the call has a recording.
+        transcript:
+          type: array
+          description: What was said, in order. Absent when there is no transcript.
+          items:
+            type: object
+            properties:
+              speaker:
+                type: string
+                description: '`ai`, `human`, or a label such as `Speaker 1` when the speaker is not known.'
+              text: { type: string }
+              t: { type: string, format: date-time }
+            required: [speaker, text, t]
+      required: [callSid, direction, status, fromNumber, toNumber]
+
+    MessageEmail:
+      type: object
+      description: |
+        On an email (`source: "email"`). `content` holds the plain text.
+        Returned by the same endpoint as `call`.
+      properties:
+        messageId:
+          type: string
+          description: The email's own ID, which a reply refers to. Not the ID of this message.
+        fromAddress: { type: string }
+        toAddress: { type: string }
+        subject: { type: string }
+        html:
+          type: string
+          description: The HTML body, when the email had one.
+      required: [fromAddress, toAddress, subject]
 
     Mention:
       type: object
@@ -2418,6 +2483,10 @@ paths:
         **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
         you must be in the conversation. A conversation with a customer needs
         `contact:read` on the workspace instead of membership.
+
+        In a conversation with a customer, a phone call carries `call` (its
+        status and transcript) and an email carries `email` (its subject,
+        addresses and HTML).
 
         Get the conversation ID first:
 

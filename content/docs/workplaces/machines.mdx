@@ -43,7 +43,7 @@ Cloud, the tool calls it sends back run where the huma runs:
 | --- | --- | --- |
 | **Humanik tools** | Run on Humanik's servers | Run in the office |
 | **Plugin calls** | Run in a fresh process that holds the secret for that one call | Run in the office, with the credential it holds |
-| **When the machine cannot answer** | A person's run fails; a run nobody is watching uses the platform model | The office uses its fallback model when the machine cannot be reached |
+| **When the machine cannot answer** | A person's run fails; a run nobody is watching uses the fallback model, or fails when the [platform fallback is off](/docs/devices/fallback#turning-the-platform-fallback-off) | The office uses its fallback model when the machine cannot be reached |
 
 The details are on [How a tool call travels](/docs/devices/tool-calls) and
 [When the machine cannot answer](/docs/devices/fallback).
@@ -55,6 +55,6 @@ The details are on [How a tool call travels](/docs/devices/tool-calls) and
   <Card title="Cloud Hands" href="/docs/devices/cloud-hands" description="How a turn on your machine uses Humanik's tools without holding a secret." />
   <Card title="Set up a machine" href="/docs/devices/setup" description="Add it, install humanikd, assign it to the workspace, choose it in Thinks with." />
   <Card title="What your machine holds" href="/docs/devices/trust" description="Its key, its own accounts, and what it never holds." />
-  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail and which move to the platform model." />
+  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail, which move to a platform model, and how to turn that off." />
   <Card title="What Tether costs" href="/docs/devices/billing" description="$0 for what your machine answers. A fallback is billed as platform." />
 </Cards>

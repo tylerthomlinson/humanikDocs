@@ -23,7 +23,7 @@ info:
     | Action | Lets the caller |
     | --- | --- |
     | `huma:read` | See that a huma exists: its directory entry and where it runs |
-    | `huma:inspect` | Read what is inside it: documents, memory, settings, skills, plugins, protocols, change notices |
+    | `huma:inspect` | Read what is inside it: documents, memory, settings, skills, plugins, protocols, change notices, schedules |
     | `huma:use` | Run it, talk to it out loud, and start a tool session on it |
     | `huma:manage` | Change it |
 
@@ -57,6 +57,8 @@ tags:
     description: Create, list, read, change, archive and delete humi.
   - name: Placing and running
     description: Where a huma runs, and how to send it work.
+  - name: Schedules
+    description: Work a huma does at a set time, once or again and again.
   - name: Documents and memory
     description: A huma's soul and operating text, their versions, and its memory files.
   - name: Settings
@@ -191,6 +193,17 @@ components:
       schema:
         type: string
         enum: [databases, calendars, cloudServices]
+    HumaScheduleIdPath:
+      name: cronId
+      in: path
+      required: true
+      description: |
+        The schedule. IDs come from
+        [List schedules](/docs/api-reference/humi/schedules/listHumaSchedules).
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,128}$'
+        examples: [cron_7Kd2mP9x]
 
   schemas:
     Error:
@@ -213,7 +226,7 @@ components:
             | 429 | `huma_busy`, `call_limit_reached` |
             | 500 | `internal_error`, `office_copy_failed` |
             | 501 | `not_supported_yet`, `managed_not_live`, `voice_not_live`, `tool_sessions_not_live` |
-            | 502 | `compile_failed`, `vault_unavailable`, `run_not_started`, `voice_agent_sync_failed`, `voice_agent_unreachable`, `call_not_placed`, `tool_session_not_started` |
+            | 502 | `compile_failed`, `vault_unavailable`, `run_not_started`, `voice_agent_sync_failed`, `voice_agent_unreachable`, `call_not_placed`, `tool_session_not_started`, `cron_not_scheduled` |
             | 503 | `models_unavailable` |
         message:
           type: string
@@ -222,6 +235,109 @@ components:
         success: false
         error: huma_not_found
         message: Huma not found
+
+    HumaScheduleTiming:
+      type: object
+      description: When it runs. Exactly one shape, chosen by `kind`.
+      oneOf:
+        - type: object
+          required: [kind, at]
+          properties:
+            kind: { type: string, const: at }
+            at:
+              type: string
+              format: date-time
+              description: |
+                Runs once, at this moment. A time in the past runs at once. The
+                schedule is removed after its run has ended. If it could not be
+                started, or ran for more than 60 minutes, it stays in the list,
+                switched off.
+        - type: object
+          required: [kind, everyMs]
+          properties:
+            kind: { type: string, const: every }
+            everyMs:
+              type: integer
+              exclusiveMinimum: 0
+              description: Milliseconds between runs.
+            anchorMs:
+              type: integer
+              description: Optional epoch milliseconds of the first run. A time in the past runs it at once. Left out, runs fall on multiples of the interval counted from 1 January 1970 UTC, so a 24 hour interval runs at midnight UTC.
+        - type: object
+          required: [kind, expr]
+          properties:
+            kind: { type: string, const: cron }
+            expr:
+              type: string
+              description: A cron expression.
+              examples: ['0 9 * * 1-5']
+            tz:
+              type: string
+              description: |
+                The IANA time zone the expression is read in. Left out on a new
+                schedule, it is the workspace's. Left out on a change, the schedule
+                keeps the zone it has. If it has none, a new expression gets the
+                workspace's.
+              examples: [America/Toronto]
+
+    HumaSchedule:
+      type: object
+      required: [id, name, enabled, createdAtMs, updatedAtMs, schedule, sessionTarget, payload]
+      properties:
+        id: { type: string }
+        humaId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        enabled:
+          type: boolean
+          description: |
+            Whether it fires. A repeating schedule is switched off after 10 failures
+            in a row to start, or to report a result within 60 minutes. Switch it
+            on again when the cause is fixed.
+        createdAtMs: { type: integer }
+        updatedAtMs: { type: integer }
+        schedule: { $ref: '#/components/schemas/HumaScheduleTiming' }
+        sessionTarget:
+          type: string
+          enum: [isolated, main]
+          description: '`isolated`: a new chat each time. `main`: one chat the schedule keeps using.'
+        payload:
+          type: object
+          properties:
+            kind: { type: string }
+            message: { type: string, description: What the huma is told each time. }
+        state:
+          type: object
+          description: Empty until there is something to report.
+          properties:
+            nextRunAtMs: { type: integer }
+            lastRunAtMs:
+              type: integer
+              description: |
+                When the last recorded run was started, in epoch milliseconds. It
+                changes when that run has ended, and also when a fire was skipped
+                or could not be started.
+            lastStatus: { type: string, enum: [ok, error, skipped], description: '`skipped`: the huma was busy, so nothing ran.' }
+            lastError: { type: string }
+        createdBy:
+          type: string
+          description: |
+            Who made it, when known. The service account, when it was made with a
+            key. Not in the answer to Create a schedule.
+        pausedBy:
+          type: string
+          enum: [huma-unplaced, huma-archived]
+          description: |
+            Set while Humanik keeps it switched off because the huma has no
+            workplace or is archived. It is switched on again when that ends. Not in
+            the answer to Create a schedule.
+
+    DroppedRunAskedAt:
+      type: integer
+      description: |
+        Set only when this change took away a **Run now** that had not started:
+        when that run was asked for, in epoch milliseconds. The run may not
+        happen. Ask again if you still want it.
 
     AccessDenied:
       type: object
@@ -2891,6 +3007,325 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HumaRunError' }
+
+  /w/{workspaceId}/humas/{humaId}/crons:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+    get:
+      tags: [Schedules]
+      summary: List schedules
+      operationId: listHumaSchedules
+      description: |
+        Every schedule of this huma, wherever the huma runs. For a huma on an
+        office, the list also holds that office's schedules that name no huma.
+        Those cannot be changed here.
+
+        `partial` is `true` when some could not be read just now, so the list may
+        be short. Try again.
+
+        Guide: [Scheduled runs](/docs/managed-agents/scheduled-runs).
+
+        **Permission:** `huma:inspect` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, crons, partial]
+                properties:
+                  success: { type: boolean, const: true }
+                  crons:
+                    type: array
+                    items: { $ref: '#/components/schemas/HumaSchedule' }
+                  partial: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: '`error: cron_not_scheduled`. Humanik Cloud could not be reached.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [Schedules]
+      summary: Create a schedule
+      operationId: createHumaSchedule
+      description: |
+        Gives the huma a message at a set time, once or again and again. The
+        schedule belongs to the huma, so it keeps working after the huma moves.
+
+        For a huma on managed agents, the answer of each run is posted in the
+        HumaChat chat of whoever made the schedule, only when that is a person who
+        can use the huma. See
+        [Where the answer appears](/docs/managed-agents/scheduled-runs#where-the-answer-appears).
+
+        A one-time schedule (`kind: at`) is removed after its run has ended, so it is
+        no longer in the list.
+
+        **Sending the same request twice makes two schedules.** List the schedules
+        before you send it again after a `500` or `502`.
+
+        ```bash
+        curl -X POST "$HOS_API/w/ws_a1b2c3/humas/3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90/crons" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "name": "Invoice check",
+            "schedule": { "kind": "cron", "expr": "0 9 * * 1-5", "tz": "America/Toronto" },
+            "message": "Check yesterday'"'"'s invoices and list any that are unpaid."
+          }'
+        ```
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`.
+        For a huma on an office, also `office:manage` on that office.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, schedule, message]
+              properties:
+                name: { type: string, minLength: 1 }
+                description: { type: string }
+                schedule: { $ref: '#/components/schemas/HumaScheduleTiming' }
+                message: { type: string, minLength: 1, description: What the huma is told each time. }
+                enabled: { type: boolean, default: true }
+                sessionTarget: { type: string, enum: [isolated, main], default: isolated }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, cron, route]
+                properties:
+                  success: { type: boolean, const: true }
+                  cron: { $ref: '#/components/schemas/HumaSchedule' }
+                  route:
+                    type: object
+                    description: Where the huma runs now.
+                    required: [kind]
+                    properties:
+                      kind: { type: string, enum: [managed, office] }
+                      officeId: { type: string }
+        '400':
+          description: |
+            `error: invalid_input`. A field is missing or has the wrong form, or the
+            timing cannot be used, for example a cron expression or time zone that
+            is not valid. `message` says which. Nothing was created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            You lack `huma:manage` on the huma (`error: Forbidden`), or the huma
+            runs on an office and you lack `office:manage` there (`error: forbidden`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/HumaNotFound' }
+        '409':
+          description: '`error: huma_not_placed` (it has no workplace) or `huma_archived`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: '`error: internal_error`. A server failure. The schedule may have been made: list the schedules before you send it again.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '501':
+          description: '`error: not_supported_yet`. The huma runs on a machine only.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: |
+            `error: cron_not_scheduled`. Humanik Cloud could not be reached or did not
+            take the schedule. `message` says why.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/{humaId}/crons/{cronId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+      - $ref: '#/components/parameters/HumaScheduleIdPath'
+    patch:
+      tags: [Schedules]
+      summary: Change a schedule
+      operationId: updateHumaSchedule
+      description: |
+        Changes only the fields you send. `enabled: false` switches it off and
+        keeps it. Switching an `every` schedule with a past `anchorMs` on again
+        runs it at once.
+
+        **If a Run now has not started yet, switching the schedule off or changing
+        its timing means that run may not happen.** The answer then carries
+        `droppedRunAskedAt`.
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1 }
+                description: { type: string }
+                enabled: { type: boolean }
+                schedule: { $ref: '#/components/schemas/HumaScheduleTiming' }
+                message: { type: string, minLength: 1 }
+                sessionTarget: { type: string, enum: [isolated, main] }
+            example: { enabled: false }
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, cron]
+                properties:
+                  success: { type: boolean, const: true }
+                  cron: { $ref: '#/components/schemas/HumaSchedule' }
+                  droppedRunAskedAt: { $ref: '#/components/schemas/DroppedRunAskedAt' }
+        '400':
+          description: |
+            `error: invalid_input`. A field has the wrong form, or the timing cannot
+            be used, for example a cron expression or time zone that is not valid.
+            `message` says which. Nothing was changed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found`. This huma has no schedule with that id.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: '`error: cron_not_scheduled`. Humanik Cloud could not be reached or did not take the change.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [Schedules]
+      summary: Delete a schedule
+      operationId: deleteHumaSchedule
+      description: |
+        Deletes it for good. If a **Run now** had not started yet, it may not
+        happen, and `result.droppedRunAskedAt` says when it was asked for.
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, result]
+                properties:
+                  success: { type: boolean, const: true }
+                  result:
+                    type: object
+                    required: [cronId, deleted]
+                    properties:
+                      cronId: { type: string }
+                      deleted: { type: boolean, const: true }
+                      droppedRunAskedAt: { $ref: '#/components/schemas/DroppedRunAskedAt' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: not_found`. This huma has no schedule with that id.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: '`error: cron_not_scheduled`. Humanik Cloud could not be reached. Nothing was deleted.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /w/{workspaceId}/humas/{humaId}/crons/{cronId}/run:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceIdPath'
+      - $ref: '#/components/parameters/HumaIdPath'
+      - $ref: '#/components/parameters/HumaScheduleIdPath'
+    post:
+      tags: [Schedules]
+      summary: Run a schedule now
+      operationId: runHumaScheduleNow
+      description: |
+        Asks for one run now. It starts within about 15 seconds, and does the
+        real work. The answer means the run was asked for, not that it started.
+        `state.lastRunAtMs` and `state.lastStatus` in
+        [List schedules](/docs/api-reference/humi/schedules/listHumaSchedules)
+        change after the run has ended.
+
+        A repeating schedule keeps its next time. A one-time schedule
+        (`kind: at`) is used up: it runs now, and not again at its set time.
+
+        **Leave the schedule as it is until it starts.** If you switch it off, change
+        its timing or delete it first, the run may not happen.
+
+        A huma that runs on a machine only cannot be started by a schedule: the
+        call is accepted and the run fails.
+
+        **Permission:** `huma:manage` @ `workspace/{workspaceId}/huma/{humaId}`
+      responses:
+        '200':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, result]
+                properties:
+                  success: { type: boolean, const: true }
+                  result:
+                    type: object
+                    required: [cronId, triggered]
+                    properties:
+                      cronId: { type: string }
+                      triggered: { type: boolean, const: true }
+        '400':
+          description: '`error: invalid_input`. The schedule is switched off, or the id is not valid.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`error: huma_not_found`, or `not_found` when this huma has no schedule with that id.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: '`error: huma_not_placed` or `huma_archived`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          description: '`error: cron_not_scheduled`. Humanik Cloud did not start it.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /w/{workspaceId}/humas/{humaId}/files/{name}:
     get:

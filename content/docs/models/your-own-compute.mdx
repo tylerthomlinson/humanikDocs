@@ -178,7 +178,9 @@ reported its models has no rows in the model list, so saving it for a huma is
 refused until it has.
 
 **There is no failover to another machine.** When a machine cannot answer, work
-fails or falls back to the cloud, never to a second machine.
+fails or falls back to the cloud, never to a second machine. To make sure it never runs in the
+cloud, [turn the platform fallback off](/docs/devices/fallback#turning-the-platform-fallback-off). An
+office does not use that switch yet.
 
 **A machine goes offline about ninety seconds after it stops answering.** Nothing
 polls it; its absence is the signal. See

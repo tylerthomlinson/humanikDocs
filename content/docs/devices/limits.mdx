@@ -75,7 +75,7 @@ on the machine, in a session tied to the workspace and the chat.
 
 This means a message that never reached the machine is not in its session. That
 happens when a run failed before it reached the machine, when a run fell back to
-the platform model, or when the chat started before the huma thought with this
+a platform model, or when the chat started before the huma thought with this
 machine. If the huma seems to have missed something said earlier, repeat it in a
 new message.
 
@@ -88,7 +88,8 @@ compaction when one is due. See
 ## Errors and fixes
 
 These are the errors a person sees when a run on the machine fails. Runs nobody
-is watching on managed agents fall back instead; see
+is watching on managed agents fall back instead, unless the
+[platform fallback is off](/docs/devices/fallback#turning-the-platform-fallback-off); see
 [When the machine cannot answer](/docs/devices/fallback).
 
 | What you see | Cause | What to do |
@@ -121,7 +122,7 @@ the run mode needs, the way humanikd will use it, and spends no model quota.
 ## Next steps
 
 <Cards>
-  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail and which move to the platform model." />
+  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail, which move to a platform model, and how to turn that off." />
   <Card title="Claude Code" href="/docs/devices/frameworks/claude-code" description="The model, the time limit and the ceiling on the machine." />
   <Card title="Run modes" href="/docs/devices/run-modes" description="Ollama for Tether Model, Claude Code for Tether Runtime." />
 </Cards>

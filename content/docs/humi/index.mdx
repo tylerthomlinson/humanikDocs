@@ -43,6 +43,7 @@ or on managed agents.
 | **Its own vault** | Secret values for its plugins, never shared with another huma | [Vault and secrets](/docs/humi/vault) |
 | **Its roles** | What it may do in the workspace, through its own service account | [A huma acts with its own permissions](#a-huma-acts-with-its-own-permissions) |
 | **Its chats** | The conversations people have with it | [Chats](/docs/humi/chats) |
+| **Its schedules** | Messages it is given at a set time, once or again and again | [Scheduled runs](/docs/managed-agents/scheduled-runs) |
 | **Voice** | It talks out loud in the app, and answers and makes phone calls on a number of its own, on managed agents | [Voice](/docs/humi/voice) |
 
 **Asset allocations** are listed on the huma too, in tabs: **Databases**,
@@ -104,8 +105,8 @@ roles (on an office, [the office's](/docs/access-control/roles#humi-and-the-offi
 the moment of the call. For databases, its allocations also decide which ones it can use at all;
 see [Databases a huma can use](/docs/humi/databases). Narrowing its roles narrows what it can do
 from its next call. The person talking to a huma needs permission to use that huma, and that
-person's own roles do not widen what the huma may do. Nor do they narrow it, except for [three
-things](/docs/access-control/who-started-the-run#three-things-that-need-the-starters-permission).
+person's own roles do not widen what the huma may do. Nor do they narrow it, except for [a few
+things](/docs/access-control/who-started-the-run#what-needs-the-starters-permission).
 
 **A huma can never hold the owner bypass.** The permission engine has one
 shortcut, reserved for the owner of the account. A huma's service account can
@@ -180,7 +181,8 @@ you may read, with filters for where each one runs and **Show archived**.
 Ask [Nova](/docs/nova) and it can list your humi and read one, create a huma,
 change its name and profile, move it to another workplace, set what it thinks
 with, set up its voice, phone tools, native skills and its own skills, give it databases and calendars, pick the numbers it answers calls and texts on, read and change its soul and
-operating text, read its config and change it for a huma on an office, write skill drafts, and archive, restore or
+operating text, explain its settings, turn its platform fallback on or off, change its other config
+for a huma on an office, make and run its schedules, write skill drafts, and archive, restore or
 delete it. It acts as you, with your own permissions.
 
 | What | How Nova does it |

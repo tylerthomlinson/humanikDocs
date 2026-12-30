@@ -25,6 +25,8 @@ a huma asks your Nova for a change, is on [Nova hands work to a huma](/docs/nova
 | Run it somewhere else | Moves it to managed agents, to a blank [office](/docs/workplaces/offices), or to no workplace, the same move as **Change run location**. See [Moving a huma](/docs/workplaces/moving-a-huma) | `huma:manage` on the huma, and `office:manage` on each office it leaves or goes to |
 | Think with another model or machine | Sets its [Thinks with](/docs/humi/thinks-with), from your workspace's model list (next section) | `huma:manage` on the huma |
 | Which machines a huma can think with | Lists the workspace's [Tether](/docs/devices) machines, with each one's owner, whether it is online, its Tether mode and its models (see [Thinking with a machine](#thinking-with-a-machine)) | `huma:read` on the workspace, and `nova:read` on the workspace to see the models |
+| How it is set up | Lists its settings, each with its value and what it does (see [Choosing what a huma thinks with](#choosing-what-a-huma-thinks-with)) | `huma:inspect` on the huma |
+| Turn its platform fallback on or off | Sets it, or changes the fallback model | `huma:manage` on the huma |
 | Archive it, or bring it back | Archives or restores it. See [Archive, restore and delete](/docs/humi/archive-and-delete) | `huma:manage` on the huma |
 | Delete it | Shows a card. The huma is deleted only when you tap **Approve** | `huma:manage` on the huma, and more for its vault and its office (below) |
 | Its Soul or Operating text, skill drafts or plugins | Reads and changes them. See [Memory and files](/docs/humi/memory-and-files), [Skills](/docs/humi/skills) and [Plugins](/docs/humi/plugins) | `huma:inspect` to read, `huma:manage` to change |
@@ -64,8 +66,8 @@ model's other names, such as a dated version, find the same model. The console c
 way when you save on the huma's **Thinks with** page, and so does the API: see
 [Thinks with](/docs/humi/thinks-with).
 
-**The fallback model is always a platform model.** It is used for runs nobody is waiting on,
-such as scheduled runs, when the machine is offline, and on an office when the
+**The fallback model is always a platform model.** While the platform fallback is on, it is used for
+runs nobody is waiting on, such as scheduled runs, when the machine is offline, and on an office when the
 workspace's own key fails, as
 [Thinks with](/docs/humi/thinks-with#when-the-machine-is-offline) describes.
 
@@ -75,8 +77,10 @@ answer, and no credit is spent. It is on unless you turn it off, and Nova can se
 huma on a machine. See
 [Turning the platform fallback off](/docs/devices/fallback#turning-the-platform-fallback-off).
 
-**Nova can explain every setting.** Ask "how is the front desk set up?" and Nova lists the huma's
-settings, each with its value and what it does.
+**Nova can explain a huma's settings.** Ask "how is the front desk set up?" and Nova lists each
+setting with its value, what it does, and whether it has no effect where the huma runs now. The list
+leaves out its Soul and Operating text, plugins, databases, calendars, voice, phone numbers and schedules: ask
+for those by name.
 
 **A machine must be in the list to be picked.** A machine shows there once it has been given to
 the workspace and has reported its models, also while it is offline, marked offline, with the
@@ -113,7 +117,7 @@ the console's Workplaces page. For each machine it shows:
 then saves the huma's Thinks with as Tether, with that machine and one of its models, and a
 platform fallback model for when the machine is offline. The Tether mode is read from the
 machine. An offline machine can still be picked; until it connects again, runs nobody is waiting
-on use the fallback model, as
+on use the fallback model while the platform fallback is on, as
 [Thinks with](/docs/humi/thinks-with#when-the-machine-is-offline) describes.
 
 Listing the machines needs `huma:read` on the workspace. Seeing their models also needs
@@ -274,10 +278,12 @@ managed agents and for one on an office, and it is the same list as the huma's *
 | A new time, name or message | Changes only what you name. A schedule given a new cron expression keeps its time zone, unless you name another | `huma:manage` on the huma |
 | Turn one off, or on again | Does it. The schedule is kept | `huma:manage` on the huma |
 | Delete one | Deletes it | `huma:manage` on the huma |
-| Run one now | Starts it within about 15 seconds, once. When it runs next does not change | `huma:manage` on the huma |
+| Run one now | Starts it within about 15 seconds, once. A repeating schedule keeps its next time. A one-time schedule is used up: it does not run again at its set time | `huma:manage` on the huma |
 
 - **Run now does the real work.** The huma sends, writes and spends as it does at the set time. The
-  schedule must be on. If it is off, ask Nova to turn it on first.
+  schedule must be on. If it is off, ask Nova to turn it on first. Leave it as it is until the run
+  starts: if it is switched off, given a new time or deleted before then, the run may not happen, and Nova
+  tells you so.
 - **Where you read the results.** For a huma on managed agents, each run of a schedule you asked for
   is posted in your own HumaChat chat with the huma, while you hold `huma:use` on it. See [Where the
   answer appears](/docs/managed-agents/scheduled-runs#where-the-answer-appears). For a huma on an

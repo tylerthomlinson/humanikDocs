@@ -33,7 +33,7 @@ build it:
 | **Threads** | One conversation holds many threads, each with its own history and its own memory for the huma. One thread per customer keeps their conversations apart |
 | **History** | Every message is kept. Read it back at any time with [List messages](/docs/api-reference/humachat/messages/listMessages) |
 | **A queue** | A message sent while the huma is working is never refused. It waits, and the huma answers it next |
-| **Files** | Send files from your workspace's buckets with a message |
+| **Files** | Upload files with a message, or send ones from your workspace's buckets. The huma can read them |
 | **The same chat your people use** | Your team can read what your app and the huma said, in the console |
 
 To run a huma on a job with no conversation, such as a nightly task from your
@@ -206,7 +206,10 @@ The answer is your own message, stored. It says nothing about the huma yet. Keep
 - **Do not retry a send that returned `201`.** Every call adds a message and starts
   more work.
 - **An archived thread refuses messages** with `400` until it is restored.
-- **Files:** send `files` with the IDs of files in your workspace's
+- **Files from your app or its users:** upload them with
+  [Upload files into a conversation](/docs/api-reference/humachat/messages/uploadMessageFiles),
+  up to 20 at a time. Each file is its own message; wait for the answer with the first one's ID.
+- **Files already in a bucket:** send `files` with the IDs of files in your workspace's
   [buckets](/docs/api-reference/buckets). The key then also needs `datasource:read` on
   each file's namespace. See
   [Send a message](/docs/api-reference/humachat/messages/sendMessage).

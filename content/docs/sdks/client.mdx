@@ -150,6 +150,25 @@ If you sent the message earlier, wait for it by ID:
 const answer = await dm.waitForAnswer({ threadId, messageId });
 ```
 
+### Sending files
+
+```ts
+import { readFile } from 'node:fs/promises';
+
+const sent = await dm.messages.send({
+  threadId: thread.id,
+  content: 'Is this quote complete?', // may be left out
+  files: [{ name: 'quote.pdf', type: 'application/pdf', data: await readFile('quote.pdf') }],
+});
+const answer = await sent.waitForAnswer();
+```
+
+An entry in `files` is a `File`, or `{ name, data, type }` where `data` is bytes or a `Blob`. Up to
+20 files, 50 MB each, 100 MB together. It needs `@humanikio/sdk` 0.10.0 or later.
+
+**Each file is stored as its own message.** `sent` is the first one, with the text, and
+`sent.messages` is all of them. `sent.waitForAnswer()` waits for the one answer to them all.
+
 ### How the work ended
 
 | `answer.outcome` | Meaning | Also on `answer` |
@@ -206,7 +225,7 @@ each page around so it reads top to bottom. If you are moving code that reversed
 API's pages itself, take that reversal out.
 
 A message is `{ id, threadId, from, senderName, content, createdAt, answers,
-systemLine, passedOn, stopped, raw }`:
+systemLine, passedOn, stopped, attachment, album, raw }`:
 
 | Field | What it holds |
 | --- | --- |
@@ -215,6 +234,8 @@ systemLine, passedOn, stopped, raw }`:
 | `systemLine` | `{ kind, code }` on a line the platform posted (`run_not_started` or `run_failed`), otherwise `null`. In a group, `run_not_started` with `no_huma_access` means your key lacks `huma:use` on that huma. Every code is in [step 7](/docs/humachat/apps#7-lines-that-are-not-the-humas-words) |
 | `passedOn` | `{ from, delivered }` on an answer another huma gave (see [When the huma asks another huma](#when-the-huma-asks-another-huma)), otherwise `null`. `delivered: false`: the line says the answer could not be passed on |
 | `stopped` | `true` when the work was stopped before the answer was finished |
+| `attachment` | `{ url, fileName, mimeType, sizeBytes, kind }` when the message is a file, otherwise `null`. `kind` is `image`, `video`, `audio` or `file`. `url` is a signed link: anyone who has it can open the file until it expires |
+| `album` | `{ id, index, size }` when files were sent together, otherwise `null`. They share `id`, and `index` is each file's place |
 | `raw` | The API's own object, for any field the client does not name |
 
 ## Stopping

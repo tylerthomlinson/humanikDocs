@@ -25,11 +25,11 @@ Two packages: `@humanikio/sdk` for your server, and `@humanikio/react` for the b
 
 | Import | What it is | Use it when |
 | --- | --- | --- |
-| `@humanikio/sdk` | **The client.** `new Humanik()` and the HumaChat calls: open the direct message, threads, send, read, wait for the answer, stop. Also `humanik.namespace(id)`: tables, rows, search and SQL | Your server talks to the huma itself: a job, a form handler, a script. Or it reads and writes your data, for a dashboard or a form |
+| `@humanikio/sdk` | **The client.** `new Humanik()` and the HumaChat calls: open the direct message, threads, send (with files), read, wait for the answer, stop. Also `humanik.namespace(id)`: tables, rows, search and SQL | Your server talks to the huma itself: a job, a form handler, a script. Or it reads and writes your data, for a dashboard or a form |
 | `@humanikio/sdk/server` | **The route handlers.** One route on your server that gives each signed-in user of your app their own threads with the huma, with limits. `createHumaGroupHandler`, for [group chats](/docs/sdks/groups) with several humi. And `createDataHandler`, one route that runs your app's named queries on a namespace as the signed-in user | People in a browser chat with the huma, or see their own rows, through your app |
 | `@humanikio/sdk/server/next` | The route handler as a Next.js app router route | Your app is on Next.js |
 | `@humanikio/sdk/server/express` | The route handler as Express middleware | Your app is on Express |
-| `@humanikio/react` | **The React hooks.** `useHumaChat` and `useHumaThreads`, for the chat in the browser, `useHumaGroups` and `useHumaGroup` for [group chats](/docs/sdks/groups), and `useQuery` and `useMutation` for [your rows](/docs/sdks/data-hooks). They talk to your route handlers, never to Humanik | Your app's front end is React |
+| `@humanikio/react` | **The React hooks.** `useHumaChat` and `useHumaThreads`, for the chat in the browser, `useFileTray` for [drag and drop of files](/docs/sdks/react#files), `useHumaGroups` and `useHumaGroup` for [group chats](/docs/sdks/groups), and `useQuery` and `useMutation` for [your rows](/docs/sdks/data-hooks). They talk to your route handlers, never to Humanik | Your app's front end is React |
 
 Everything from `@humanikio/sdk` runs only on your server, because it holds your
 [service account](/docs/access-control/service-accounts) key. `@humanikio/react` is a

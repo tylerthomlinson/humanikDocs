@@ -400,7 +400,9 @@ components:
       properties:
         url:
           type: string
-          description: Where to download the file.
+          description: |
+            Where to download the file: a signed link. Anyone who has it can open
+            the file, with no sign-in, until it expires.
         fileName:
           type: string
         mimeType:
@@ -767,6 +769,25 @@ components:
                 action: contact:read
                 resource: workspace/ws_a1b2c3
 
+    TooManyCreates:
+      description: |
+        Too many new chats and group chats in a short time. The limit is for each
+        caller, and a service account key is one caller: 300 at once, then one a
+        second. Wait the seconds in `retryAfter`, which is also the `Retry-After`
+        header.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                properties:
+                  retryAfter:
+                    type: integer
+                    description: Seconds to wait before you try again.
+          examples:
+            limited:
+              value: { success: false, error: Rate limit exceeded, message: Too many requests. Please retry after 1 seconds., retryAfter: 1 }
     ServerError:
       description: Server side failure. Safe to retry with backoff.
       content:
@@ -981,6 +1002,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyCreates'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -2201,7 +2224,9 @@ paths:
 
         ## Sending files
 
-        `files` posts files that are already in one of your workspace's
+        To send files from your own computer or server, use
+        [Upload files into a conversation](/docs/api-reference/humachat/messages/uploadMessageFiles).
+        `files` here posts files that are already in one of your workspace's
         [buckets](/docs/api-reference/buckets). Each one is copied into the
         conversation, so the people in it can open and download it like any file
         sent in the app, and a later change to the bucket's copy does not change
@@ -2663,6 +2688,169 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/NotAMember'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /group-chats/{groupChatId}/messages/attachment:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+    post:
+      tags: [Messages]
+      summary: Upload files into a conversation
+      operationId: uploadMessageFiles
+      description: |
+        Sends files from your computer or your server as a message, with text if
+        you want it. To send a file that is already in one of your workspace's
+        buckets, use `files` on
+        [Send a message](/docs/api-reference/humachat/messages/sendMessage).
+
+        **Permission:** the same as Send a message: `groupchat:send` @
+        `workspace/{id}/groupchat/{id}`, and you must be in the conversation. A
+        direct message with a huma also needs `huma:use` on it. What starts a
+        huma's work, and how its reply arrives, are the same too.
+
+        ```bash
+        curl -X POST "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages/attachment" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -F workspaceId=ws_a1b2c3 \
+          -F content='The two photos of the roof' \
+          -F files=@front.jpg \
+          -F files=@back.jpg
+        ```
+
+        **Each file becomes its own message.** Files sent together share
+        `album.id`, which is the ID of the first message. The text and the
+        mentions are on the first message only. A huma starts once for all of
+        them, and its answer names the first message in `replyTo`, so that is the
+        ID to wait on.
+
+        **Limits:** 20 files, 50 MB each, 100 MB together. Check the size of each
+        file before you send it. If one file is refused, nothing is sent.
+
+        **`attachment.url` is a signed link.** Anyone who has it can open the
+        file, with no sign-in, for one year.
+
+        Sending is not idempotent: do not retry a send that returned `201`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                workspaceId:
+                  type: string
+                  description: |
+                    The workspace the conversation belongs to, from
+                    `GET /workspaces`. Required unless your credential carries a
+                    workspace scope.
+                  examples: [ws_a1b2c3]
+                files:
+                  type: array
+                  maxItems: 20
+                  description: |
+                    The files. Repeat the field once for each. One file may also be
+                    sent in a field named `file`.
+                  items:
+                    type: string
+                    format: binary
+                content:
+                  type: string
+                  description: The text to send with the files. May be left out.
+                threadId:
+                  type: string
+                  description: |
+                    The chat inside the conversation to send to. Leave it out for
+                    `main`. From
+                    [List chats](/docs/api-reference/humachat/chats/listThreads).
+                  examples: [main]
+                mentions:
+                  type: string
+                  description: |
+                    The same list as `mentions` on Send a message, written as JSON
+                    text. At most 100. An entry with no `memberId`, or with an
+                    unknown `type`, is left out without an error.
+                  examples: ['[{"memberId":"3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90","displayName":"Marketing","type":"direct"}]']
+                replyToMessageId:
+                  type: string
+                  description: |
+                    Reply to a message in the same chat. From the `id` of a message
+                    in [List messages](/docs/api-reference/humachat/messages/listMessages).
+                  examples: [msg_5c2e]
+      responses:
+        '201':
+          description: The files, as stored messages.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  message:
+                    $ref: '#/components/schemas/Message'
+                  messages:
+                    type: array
+                    description: |
+                      Every message made, in order, when you sent two or more files.
+                      `message` is the first. Absent for one file.
+                    items:
+                      $ref: '#/components/schemas/Message'
+              examples:
+                oneFile:
+                  value:
+                    success: true
+                    message:
+                      id: msg_7a1b
+                      senderId: uid_2b8f
+                      senderType: human
+                      senderName: Sam
+                      content: The signed quote
+                      threadId: main
+                      attachment: { url: 'https://storage.googleapis.com/...', fileName: quote.pdf, mimeType: application/pdf, sizeBytes: 48213 }
+                      attachmentKind: file
+                      createdAt: '2026-12-30T14:31:02.115Z'
+        '400':
+          description: A field is missing or invalid. Nothing was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingWorkspace:
+                  value: { success: false, error: workspaceId is required }
+                noFile:
+                  value: { success: false, error: file is required }
+                emptyFile:
+                  value: { success: false, error: File is empty }
+                tooLargeTogether:
+                  value: { success: false, error: Files together must be under 100MB }
+                badMentions:
+                  value: { success: false, error: mentions must be a JSON list }
+                tooManyMentions:
+                  value: { success: false, error: At most 100 mentions per message }
+                noConversation:
+                  value: { success: false, error: Group chat not found }
+                noThread:
+                  value: { success: false, error: Thread not found }
+                archivedThread:
+                  value: { success: false, error: Thread is archived. Restore it before sending. }
+                noReplyTarget:
+                  value: { success: false, error: The message you replied to was not found }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: |
+            The caller lacks `groupchat:send`, is not in this conversation, or, in
+            a direct message with a huma, lacks `huma:use` on it. Nothing was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noHumaUse:
+                  summary: A direct message with a huma you may not use
+                  value: { success: false, error: You don't have access to this huma. }
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -3154,6 +3342,8 @@ paths:
               examples:
                 single:
                   value: { success: false, error: This conversation has a single thread. }
+        '429':
+          $ref: '#/components/responses/TooManyCreates'
         '500':
           $ref: '#/components/responses/ServerError'
 

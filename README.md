@@ -39,6 +39,12 @@ Adding a system: drop its spec in `openapi/`, add one line to `apis` in
 `src/lib/openapi.ts`, and add its folder to
 `content/docs/api-reference/meta.json`.
 
+## When an SDK is released
+
+`content/docs/sdks/*` describes `@humanikio/sdk` and `@humanikio/react`. A route or field the SDK
+calls is added to `openapi/` **before** the SDK release; the SDK pages are published **after** npm
+has the version. Every place to update is listed in the SDK repo, `docs/releasing.md`.
+
 ## Checks
 
 ```bash

@@ -93,6 +93,8 @@ Bun.serve({ fetch: (req) => handler.handle(req) });
 | `limits.maxChars` | 100,000 | Characters in one message, and in a thread title |
 | `limits.perMinute` | 30 | Messages one user may send in any 60 seconds |
 | `limits.perDay` | 1,000 | Messages one user may send in one day (UTC) |
+| `limits.createsPerDay` | 100 | Empty threads one user may make in one day (UTC). A thread made by its first message is not counted |
+| `files` | Off | Lets your users send files (see [Files](#files)). `true`, or your own limits: `{ maxFiles, maxFileBytes, maxTotalBytes }` |
 | `limiter` | `memoryLimiter()` | Where the limit counts are kept (see [Limits](#limits)) |
 | `whenBusy` | `'refuse'` | A send to a thread where the huma is still working: `'refuse'` answers `409 run_in_progress`; `'queue'` lets HumaChat queue it |
 | `context(req, body)` | None | Text the huma should know about the page, sent above each message (see [Context](#context)) |
@@ -229,7 +231,7 @@ user's own sign-in (a cookie, for example). No Humanik key ever reaches the brow
 | `GET /threads/:id` | What the huma is doing in it now, and its text so far | `200`, `{ status, archived, progress, workingOn, queued }`. `progress` is `{ text, updatedAt }` or `null`. `workingOn` and `queued` are the IDs of the messages it is answering and has waiting |
 | `PATCH /threads/:id` `{ title }` | Renames it, in HumaChat and in the user's list | `200`, the thread |
 | `DELETE /threads/:id` | Archives it in HumaChat and takes it off the user's list | `200`, `{ id, archived: true }` |
-| `GET /threads/:id/messages` | The newest 100 messages, oldest first | `200`, `{ messages, nextCursor }` |
+| `GET /threads/:id/messages` | The newest 100 messages, oldest first. With `?cursor=<nextCursor>`, the 100 before those | `200`, `{ messages, nextCursor }`. `nextCursor` is `null` at the start of the thread |
 | `GET /threads/:id/messages?after=<id>&wait=<s>` | One long-poll for messages newer than `after` | `200`, `{ messages, timedOut }` |
 | `POST /threads/:id/messages` `{ text, page? }` | Sends. `:id` of `new` makes the thread first, named from the first line of the text, up to 60 characters | `202`, `{ threadId, messageId }` |
 | `POST /threads/:id/stop` | Stops the huma's answer in that thread. Right after a send, it tries again for about 5 seconds while the work starts | `200`, `{ stopped }`, or `409 run_not_started` |
@@ -239,7 +241,7 @@ Every answer is `{ "success": true, "data": ... }` or
 `message`.
 
 A thread is `{ id, title, createdAt, lastMessageAt, status }`. A message is
-`{ id, role, content, createdAt, answers, systemLine, passedOn, stopped }`, where `role` is
+`{ id, role, content, createdAt, answers, systemLine, passedOn, stopped, attachment, album }`, where `role` is
 `user` (your user's own message), `assistant` (the huma or a connected agent) or
 `system` (a person in your workspace wrote in the thread). Sender IDs, your app's name
 and the service account never reach the browser.
@@ -254,14 +256,17 @@ platform's line, not the huma's words: show the matching text from
 To show the huma's text so far, also call `GET /threads/:id` every few seconds while you
 wait and show `progress.text`.
 
+To send files, post the same route a form (`multipart/form-data`) with `text`, `page` as JSON
+text, and `files` once for each file. The answer then also has `messages`, one for each file.
+
 Then keep calling with `after` set to the newest message while the chat is open. A huma that
 [asks another huma](/docs/humachat/apps#when-the-huma-asks-another-huma) sends its real answer
 later, with an empty `answers` and `passedOn` set.
 
 ## Limits
 
-The limits count **sends only**, for each user, and are checked before the handler
-calls HumaChat, so a refused message costs nothing. HumaChat itself takes a message of
+The limits count each user's sends, and the empty threads they make. They are checked before the
+handler calls HumaChat, so a refused message costs nothing. HumaChat itself takes a message of
 any length up to its 1 MB request size, so `maxChars` is your own choice. For an app
 only your staff sign in to, set the rate limits higher.
 
@@ -270,6 +275,7 @@ only your staff sign in to, set the rate limits higher.
 | Characters in one message | 100,000 | `400 message_too_long` |
 | Messages in any 60 seconds | 30 | `429 rate_limited`, with `retryAfter` in seconds |
 | Messages in one day (UTC) | 1,000 | `429 daily_cap`, with `retryAfter` in seconds |
+| Empty threads made in one day (UTC) | 100 | `429 create_cap`, with `retryAfter` in seconds. Needs `@humanikio/sdk` 0.10.0 |
 
 **`memoryLimiter()` counts in the server's memory.** On a server with several
 processes, each counts on its own, so a user can send up to the limit once for each
@@ -283,11 +289,58 @@ interface RateLimiter {
 }
 ```
 
+With the `redis` package, for example:
+
+```ts
+import { createClient } from 'redis';
+import type { RateLimiter } from '@humanikio/sdk/server';
+
+const redis = createClient({ url: process.env.REDIS_URL });
+await redis.connect();
+
+export const redisLimiter: RateLimiter = {
+  async hit(key, limit, windowSeconds) {
+    const k = `huma-limit:${key}`;
+    // One transaction: the count can never be left without an end time.
+    const [, count, ttl] = await redis.multi().set(k, 0, { EX: windowSeconds, NX: true }).incr(k).ttl(k).exec();
+    return Number(count) <= limit ? null : Math.max(1, Number(ttl));
+  },
+};
+```
+
 The handler calls it with two keys for each send: `<userId>:per-minute` with a 60 second
-window, and `<userId>:per-day:<YYYY-MM-DD>` (the UTC date) with a one day window. Count
-each key in its own window.
+window, and `<userId>:per-day:<YYYY-MM-DD>` (the UTC date) with a one day window. For an empty
+thread or a new group the key is `<userId>:creates:<YYYY-MM-DD>`, also with a one day window.
+Count each key in its own window.
 
 A message the limiter refuses is not counted. A message it lets through is counted even if the send is then refused, for example with `run_in_progress`.
+
+## Files
+
+Files are off until you turn them on, because each upload is held in your server's memory
+while it is passed to HumaChat. It needs `@humanikio/sdk` 0.10.0 or later.
+
+```ts
+const MB = 1024 * 1024;
+
+const handler = createHumaChatHandler({
+  // ...the settings above
+  files: { maxFiles: 10, maxFileBytes: 20 * MB, maxTotalBytes: 40 * MB },
+});
+```
+
+`files: true` uses HumaChat's own limits, which are also the most you can set: 20 files, 50 MB
+each, 100 MB together. A send with files counts as one message in the [limits](#limits), and its
+text may be empty.
+
+**Check what your host allows.** Many hosts refuse a large request before it reaches your code.
+Vercel Functions, for example, take at most 4.5 MB in one request. Set `maxTotalBytes` below your host's limit, so your user sees `files_too_large` and not a
+failed request.
+
+**A file's link works without signing in.** `attachment.url` on a message is a signed link, so the
+browser can show an image from it. Anyone who has the link can open the file until it expires.
+
+**The handler does not check what is in a file.** The type is what the browser says it is.
 
 ## Context
 
@@ -313,12 +366,15 @@ put it in the context yourself.
 | --- | --- | --- |
 | `400` | `invalid_request` | The body or a parameter is wrong, or the browser gave up on the request |
 | `400` | `message_too_long` | Over `limits.maxChars` |
+| `400` | `files_not_allowed` | The send has files and `files` is off |
+| `400` | `too_many_files` | Over `files.maxFiles` |
+| `413` | `files_too_large` | One file, or all of them together, is over the limit |
 | `401` | `unauthorized` | `auth()` returned `null` |
 | `404` | `not_found` | No such route, or a thread the user does not own |
 | `409` | `run_in_progress` | `whenBusy: 'refuse'` and the huma is still working in that thread |
 | `409` | `thread_archived` | The thread is archived |
 | `409` | `run_not_started` | A stop came before the huma's work started, even after 5 seconds of trying. Try the stop again in a moment |
-| `429` | `rate_limited`, `daily_cap` | Over a limit, or HumaChat itself is limiting. `retryAfter` says how many seconds to wait |
+| `429` | `rate_limited`, `daily_cap`, `create_cap` | Over a limit, or HumaChat itself is limiting. `retryAfter` says how many seconds to wait |
 | `500` | `internal_error` | Your `auth()`, `context()` or ownership store threw |
 | `410` | `after_not_found` | The message a long-poll starts after is no longer in the thread, because the chat was cleared. Read the thread again |
 | `502` | `huma_unavailable` | HumaChat answered with an error, for example `403` when your key no longer holds `huma:use` on the huma. The details go to `onError` only |
@@ -334,11 +390,6 @@ showed, and the next history read shows whether it arrived.
 
 ## What is not guaranteed
 
-- **Older history through the routes.** `GET /threads/:id/messages` returns the newest
-  100 messages. For more, call [the client](/docs/sdks/client#reading-a-thread) on your
-  server.
-- **A limit on making threads.** `POST /threads` is not counted by the limits; only
-  sends are.
 - **Deleting a thread.** `DELETE` archives it in HumaChat: the history is kept, and the
   people in your workspace can still read it. To delete it for everyone, call
   `dm.threads.delete()` from your server with a key that holds `groupchat:manage`.

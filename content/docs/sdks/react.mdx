@@ -118,15 +118,16 @@ retry: send the user to sign in again.
 | Returns | What it is |
 | --- | --- |
 | `messages` | The thread, oldest first, including the user's own message from the moment it is sent |
-| `send(text, { page })` | Resolves to `{ threadId, messageId }`, or `null` when the send was refused (see `error`). It never rejects |
+| `send(text, { page, files })` | Resolves to `{ threadId, messageId }`, or `null` when the send was refused (see `error`). It never rejects |
 | `stop()` | Stops the huma's answer. Returns `{ stopped }`, where `stopped` is `false` when nothing was running, or `null` when the stop failed (see `error`). It never rejects |
 | `status` | `loading`, `idle`, `sending`, `waiting`, `working` or `stopping`. `working`: the huma is busy in this thread on something none of this user's messages wait for. See [When the huma is already working](#when-the-huma-is-already-working) |
 | `error` | The last failure, or `null`. Cleared on the next send |
 | `threadId` | The thread on screen. Set after the first send when the hook started with none |
+| `hasOlder`, `loadingOlder`, `loadOlder()` | Older messages: whether there are any, whether a page is loading, and load the next 100 at the top. See [Older messages](#older-messages) |
 | `draft` | `{ text, updatedAt }`: what the huma has written so far while a message waits, or `null`. See [The draft](#the-draft) |
 
 A message is the route handler's message (`id`, `role`, `content`, `createdAt`,
-`answers`, `systemLine`, `passedOn`, `stopped`) plus `pending`.
+`answers`, `systemLine`, `passedOn`, `stopped`, `attachment`, `album`) plus `pending`.
 
 ## How a message travels
 
@@ -223,6 +224,69 @@ While nothing waits for an answer, it starts no request in a hidden tab. An answ
 opens the thread again. **Each open chat holds one request on your server during that time**, so lower
 `followFor` if that matters where you host. This needs `@humanikio/react` 0.7.0 and `@humanikio/sdk` 0.9.0.
 
+## Older messages
+
+A chat opens on its newest 100 messages. While `hasOlder` is `true`, `loadOlder()` adds the 100
+before them at the top of `messages`:
+
+```tsx
+{chat.hasOlder && (
+  <button disabled={chat.loadingOlder} onClick={() => void chat.loadOlder()}>Load older</button>
+)}
+```
+
+It resolves to `true` when messages were added. When it fails it resolves to `false`, `error` says
+why, and you can call it again. Loading older messages does not change `status` and does not call
+`onAnswer`. The hook does not scroll: keep the user's place in the list yourself. It needs
+`@humanikio/react` 0.8.0 and `@humanikio/sdk` 0.10.0 or later. `useHumaGroup` has the same three.
+
+## Files
+
+`useFileTray` holds the files that wait to go with the next message, whether your user dropped,
+pasted or picked them. Turn on [`files`](/docs/sdks/route-handler#files) on your route handler first.
+It needs `@humanikio/react` 0.8.0 and `@humanikio/sdk` 0.10.0 or later.
+
+```tsx
+import { useFileTray, useHumaChat } from '@humanikio/react';
+
+const chat = useHumaChat({ api: '/api/huma' });
+const tray = useFileTray({ maxTotalBytes: 40 * 1024 * 1024 }); // the same limits as your handler
+
+async function submit() {
+  if (await chat.send(text, { files: tray.files })) {
+    setText('');
+    tray.clear(); // only now: a refused send keeps the files
+  }
+}
+
+return (
+  <div {...tray.dropProps}>
+    {tray.isDragging && <p>Drop to attach</p>}
+    {tray.files.map((f, i) => (
+      <button key={i} onClick={() => tray.remove(i)}>{f.name} ×</button>
+    ))}
+    {tray.leftOut.map((f, i) => <p key={i}>{f.name} was not added: {f.reason}</p>)}
+    <textarea value={text} onChange={(e) => setText(e.target.value)} onPaste={tray.onPaste} />
+    <input type="file" multiple onChange={(e) => tray.add(e.target.files ?? [])} />
+    <button onClick={() => void submit()}>Send</button>
+  </div>
+);
+```
+
+| From `useFileTray` | What it is |
+| --- | --- |
+| `files`, `add(files)`, `remove(index)`, `clear()` | The waiting files, and how to change them |
+| `leftOut` | Files from the last add that did not fit: `{ name, size, reason }`, where `reason` is `too_big`, `too_many`, `over_total` or `empty` |
+| `dropProps`, `isDragging` | Spread `dropProps` on the element that takes the drop. `isDragging` is `true` while files are held over it |
+| `onPaste` | For the text box. Pasted files join the tray; pasted text stays text |
+
+It takes `maxFiles` (20), `maxFileBytes` (50 MB), `maxTotalBytes` (100 MB) and `disabled`.
+
+**Each file is its own line in `messages`**, with `attachment` set to
+`{ url, fileName, mimeType, sizeBytes, kind }`. Files sent together share `album.id` and are in
+order by `album.index`, and the text is on the first. The user's own files show at once, from the
+browser's copy. Show an image when `kind` is `image`, and a link for the rest.
+
 ## Platform lines and stopped answers
 
 When the huma's work could not start, or failed, the platform posts a line in the huma's
@@ -304,11 +368,15 @@ more times. `status` stays `stopping` until the cut-short answer arrives with
 | --- | --- | --- |
 | `invalid_request` | 400 | Empty text, or a body the handler refused |
 | `message_too_long` | 400 | Over the handler's `limits.maxChars` |
+| `files_not_allowed` | 400 | The handler's `files` setting is off |
+| `too_many_files` | 400 | More files than the handler allows |
+| `files_too_large` | 413 | One file, or all of them together, is over the handler's limit |
 | `unauthorized` | 401 | Your `auth()` returned `null`: sign the user in again |
 | `not_found` | 404 | Not one of this user's threads |
 | `run_in_progress` | 409 | The huma is still answering in this thread (the handler's `whenBusy: 'refuse'`) |
 | `thread_archived` | 409 | The thread is archived: start a new one |
 | `run_not_started` | 409 | A stop came too early, after every retry |
+| `create_cap` | 429 | The user made too many empty threads or groups today. `retryAfter` is in seconds |
 | `rate_limited`, `daily_cap` | 429 | Too many messages. `retryAfter` is in seconds |
 | `internal_error` | 500 | Your `auth()`, `context()` or ownership store threw |
 | `after_not_found` | 410 | The chat was cleared while it was open. The hook takes the old messages off the screen and reads the thread again by itself, so it never shows as `error` |
@@ -330,7 +398,8 @@ long-poll open, and while a message waits it also reads `GET /threads/:id` every
 - **Text letter by letter.** The draft is read every `draftInterval` (3 seconds by
   default), and once a minute after `answerTimeout`, so it moves in steps. A huma on an
   office has no draft. The answer itself arrives whole, when the huma finishes.
-- **Files.** The hooks send text only.
+- **Progress of an upload.** A message with files stays `pending` until every file is stored; the
+  hooks do not say how far it is.
 - **That a failed send did not arrive.** After `network_error` on a send, the message can
   be in the thread.
 - **That the huma is free in other threads.** A thread's status covers that thread. A huma busy in

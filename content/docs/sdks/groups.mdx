@@ -142,8 +142,9 @@ On Express, mount it with `toExpressRouter(handler)` from `@humanikio/sdk/server
 | `groups` | **Required.** Your `GroupStore`: which user is in which group. `memoryGroups()` keeps it in memory, for development only |
 | `author` | The user's name on their messages, shown to the humi and the group's other users. Default `User`. The browser never sets it |
 | `unmentioned` | Who a message with no mention wakes: `all` (the default, as for a person in HumaChat) or `nobody` |
-| `limits` | `maxChars` (100,000), `perMinute` (30) and `perDay` (1,000) sends per user |
+| `limits` | `maxChars` (100,000), `perMinute` (30) and `perDay` (1,000) sends per user, and `createsPerDay` (100): the groups and empty threads one user may make in a day |
 | `context` | A line about the page, added above each message and taken off on the way back, as in the chat handler |
+| `files` | Lets your users send files. Off by default; the same setting as [on the chat handler](/docs/sdks/route-handler#files) |
 | `maxWait` | Seconds a long-poll is held, 1 to 50. Default 25 |
 
 **A user who makes a group is in it.** To share a group with another of your users, call
@@ -193,8 +194,8 @@ huma of the group that your users should be able to start.
 | `POST /groups/:id/members` `{ humaId }`, `DELETE /groups/:id/members/:humaId` | Add a huma; take one out |
 | `GET /groups/:id/threads`, `POST` `{ title? }` | The group's threads, each with `status` and `workingBy`; a new thread |
 | `GET`, `PATCH`, `DELETE /groups/:id/threads/:threadId` | Live status; rename; archive |
-| `GET .../messages`, with `?after=<id>&wait=<s>` to wait | The lines, or one long-poll for new ones |
-| `POST .../messages` `{ text, mentions? }` | Send. `mentions` is huma ids or `['all']`. A thread id of `new` makes the thread first |
+| `GET .../messages`, with `?cursor=<nextCursor>` for older ones, or `?after=<id>&wait=<s>` to wait | The newest 100 lines, the 100 before the cursor, or one long-poll for new ones |
+| `POST .../messages` `{ text, mentions? }` | Send. With files, a form: `mentions` as JSON text, and `files` once for each. `mentions` is huma ids or `['all']`. A thread id of `new` makes the thread first |
 | `POST .../stop` `{ humaId? }` | Stop one huma, or every huma working in the thread |
 
 Each line comes back with `author` (`{ name, isYou }`) when one of your users wrote it, or `huma`
@@ -231,7 +232,8 @@ function Groups() {
 | From `useHumaGroup` | What it is |
 | --- | --- |
 | `messages` | Every line in the open thread, oldest first, from everyone, kept live. Your user's own line shows the moment it is sent |
-| `send(text, { mentions? })` | Sends. Without `mentions`, the hook reads them from the text the way the console does: `@all`, or `@` and a huma's name |
+| `send(text, { mentions?, files? })` | Sends. For `files`, use [`useFileTray`](/docs/sdks/react#files). Without `mentions`, the hook reads them from the text the way the console does: `@all`, or `@` and a huma's name |
+| `hasOlder`, `loadingOlder`, `loadOlder()` | [Older messages](/docs/sdks/react#older-messages), 100 at a time |
 | `working`, `draft` | The humi working in the open thread now, and the text so far of one on [managed agents](/docs/workplaces/managed-agents) |
 | `stop(humaId?)` | Stops one huma, or every huma working in the thread |
 | `threads`, `threadId`, `select(id)` | The group's threads, and which is open. `select(null)` starts a new one on the next send |
